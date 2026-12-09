@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!--
+==========================================================================================
+  TABLERO DE PREDIOS  ·  VERSIÓN 4  ·  tablero_predios_v4.html
+  Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
+------------------------------------------------------------------------------------------
+  NOVEDADES DE LA VERSIÓN 4 (inspiradas en geovisores de catastro y visores ArcGIS/QGIS web)
+     · Mapas base solo Esri (satélite, satélite con etiquetas, topográfico, calles, gris
+       claro) o sin mapa base; se recuerda la última elección. Se quitó OpenStreetMap.
+     · Barra de herramientas del mapa: desplazamiento (mano), extensión de la capa,
+       medir área y perímetro, ir a coordenada (lat/lon o UTM) e identificar el predio,
+       mi ubicación, pantalla completa e imprimir.
+     · Transparencia de la capa y etiquetas de predios en el mapa (al acercarse).
+     · Selección por radio (km) alrededor del punto A.
+     · Contorno de predios claro sobre imágenes satelitales para que se distingan.
+------------------------------------------------------------------------------------------
+  INSTRUCCIONES DE USO
+  1. Abra este archivo con doble clic en un navegador moderno (Chrome, Edge o Firefox)
+     con conexión a internet (para las librerías y los mapas base).
+  2. Cargue una cobertura de predios con el botón "Cargar cobertura" o arrastrándola
+     sobre el mapa. Formatos aceptados:
+       · .zip con .shp + .shx + .dbf + .prj (+ .cpg opcional)
+       · Archivos sueltos seleccionados juntos (.shp + .dbf + .prj + .cpg)
+       · (Añadido) .kml / .kmz con polígonos (p. ej. exportados desde Google Earth o QGIS)
+     Si falta el .prj se pedirá el sistema de coordenadas (UTM 18S/19S WGS84, SIRGAS-Chile,
+     PSAD56 o geográficas). Si las tildes o la "ñ" se ven mal, cambie la codificación en
+     la pestaña Resumen (UTF-8 / ISO-8859-1 / Windows-1252).
+  3. Sin shapefile a mano: use "Datos de ejemplo" (10 predios ficticios en el Biobío).
+  4. Pestañas del panel lateral:
+       · Resumen:    indicadores, gráficos, simbología temática, campo identificador.
+       · Filtros:    filtros por campo (AND), búsqueda rápida, selección y exportación.
+       · Tabla:      tabla paginada, ordenable y con búsqueda; clic en fila = zoom.
+       · Distancias: inicio/llegada por clic, por predio o por coordenadas; ruta OSRM;
+                     medición libre; distancia media de varios predios seleccionados
+                     a un punto (media, media ponderada por superficie, mediana, mín/máx);
+                     origen A con varios destinos y ranking por distancia de ruta OSRM.
+     · Botón con icono de mano (arriba a la izquierda del mapa): modo desplazamiento, para
+       mover el mapa sin seleccionar predios ni activar herramientas.
+  5. En el mapa: clic = seleccionar predio y ver atributos; Ctrl/Shift + clic = selección
+     múltiple; tecla Esc = salir de cualquier herramienta activa.
+  Notas: las áreas se calculan con Turf.js (geodésicas, en hectáreas) una sola vez al
+  cargar. Pensado para coberturas de hasta ~20.000 polígonos (renderer canvas de Leaflet).
+  La ruta por camino usa el servicio público router.project-osrm.org (sin garantía).
+==========================================================================================
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de predios v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* ===== Leaflet 1.9.4 CSS (incrustado para que funcione sin hojas de estilo externas) ===== */
+ .leaflet-pane, .leaflet-tile, .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-tile-container, .leaflet-pane > svg, .leaflet-pane > canvas, .leaflet-zoom-box, .leaflet-image-layer, .leaflet-layer { position: absolute; left: 0; top: 0; } .leaflet-container { overflow: hidden; } .leaflet-tile, .leaflet-marker-icon, .leaflet-marker-shadow { -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-user-drag: none; } .leaflet-tile::selection { background: transparent; } .leaflet-safari .leaflet-tile { image-rendering: -webkit-optimize-contrast; } .leaflet-safari .leaflet-tile-container { width: 1600px; height: 1600px; -webkit-transform-origin: 0 0; } .leaflet-marker-icon, .leaflet-marker-shadow { display: block; } .leaflet-container .leaflet-overlay-pane svg { max-width: none !important; max-height: none !important; } .leaflet-container .leaflet-marker-pane img, .leaflet-container .leaflet-shadow-pane img, .leaflet-container .leaflet-tile-pane img, .leaflet-container img.leaflet-image-layer, .leaflet-container .leaflet-tile { max-width: none !important; max-height: none !important; width: auto; padding: 0; } .leaflet-container img.leaflet-tile { mix-blend-mode: plus-lighter; } .leaflet-container.leaflet-touch-zoom { -ms-touch-action: pan-x pan-y; touch-action: pan-x pan-y; } .leaflet-container.leaflet-touch-drag { -ms-touch-action: pinch-zoom; touch-action: none; touch-action: pinch-zoom; } .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom { -ms-touch-action: none; touch-action: none; } .leaflet-container { -webkit-tap-highlight-color: transparent; } .leaflet-container a { -webkit-tap-highlight-color: rgba(51, 181, 229, 0.4); } .leaflet-tile { filter: inherit; visibility: hidden; } .leaflet-tile-loaded { visibility: inherit; } .leaflet-zoom-box { width: 0; height: 0; -moz-box-sizing: border-box; box-sizing: border-box; z-index: 800; } .leaflet-overlay-pane svg { -moz-user-select: none; } .leaflet-pane { z-index: 400; } .leaflet-tile-pane { z-index: 200; } .leaflet-overlay-pane { z-index: 400; } .leaflet-shadow-pane { z-index: 500; } .leaflet-marker-pane { z-index: 600; } .leaflet-tooltip-pane { z-index: 650; } .leaflet-popup-pane { z-index: 700; } .leaflet-map-pane canvas { z-index: 100; } .leaflet-map-pane svg { z-index: 200; } .leaflet-vml-shape { width: 1px; height: 1px; } .lvml { behavior: url(#default#VML); display: inline-block; position: absolute; } .leaflet-control { position: relative; z-index: 800; pointer-events: visiblePainted; pointer-events: auto; } .leaflet-top, .leaflet-bottom { position: absolute; z-index: 1000; pointer-events: none; } .leaflet-top { top: 0; } .leaflet-right { right: 0; } .leaflet-bottom { bottom: 0; } .leaflet-left { left: 0; } .leaflet-control { float: left; clear: both; } .leaflet-right .leaflet-control { float: right; } .leaflet-top .leaflet-control { margin-top: 10px; } .leaflet-bottom .leaflet-control { margin-bottom: 10px; } .leaflet-left .leaflet-control { margin-left: 10px; } .leaflet-right .leaflet-control { margin-right: 10px; } .leaflet-fade-anim .leaflet-popup { opacity: 0; -webkit-transition: opacity 0.2s linear; -moz-transition: opacity 0.2s linear; transition: opacity 0.2s linear; } .leaflet-fade-anim .leaflet-map-pane .leaflet-popup { opacity: 1; } .leaflet-zoom-animated { -webkit-transform-origin: 0 0; -ms-transform-origin: 0 0; transform-origin: 0 0; } svg.leaflet-zoom-animated { will-change: transform; } .leaflet-zoom-anim .leaflet-zoom-animated { -webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1); -moz-transition: -moz-transform 0.25s cubic-bezier(0,0,0.25,1); transition: transform 0.25s cubic-bezier(0,0,0.25,1); } .leaflet-zoom-anim .leaflet-tile, .leaflet-pan-anim .leaflet-tile { -webkit-transition: none; -moz-transition: none; transition: none; } .leaflet-zoom-anim .leaflet-zoom-hide { visibility: hidden; } .leaflet-interactive { cursor: pointer; } .leaflet-grab { cursor: -webkit-grab; cursor: -moz-grab; cursor: grab; } .leaflet-crosshair, .leaflet-crosshair .leaflet-interactive { cursor: crosshair; } .leaflet-popup-pane, .leaflet-control { cursor: auto; } .leaflet-dragging .leaflet-grab, .leaflet-dragging .leaflet-grab .leaflet-interactive, .leaflet-dragging .leaflet-marker-draggable { cursor: move; cursor: -webkit-grabbing; cursor: -moz-grabbing; cursor: grabbing; } .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-image-layer, .leaflet-pane > svg path, .leaflet-tile-container { pointer-events: none; } .leaflet-marker-icon.leaflet-interactive, .leaflet-image-layer.leaflet-interactive, .leaflet-pane > svg path.leaflet-interactive, svg.leaflet-image-layer.leaflet-interactive path { pointer-events: visiblePainted; pointer-events: auto; } .leaflet-container { background: #ddd; outline-offset: 1px; } .leaflet-container a { color: #0078A8; } .leaflet-zoom-box { border: 2px dotted #38f; background: rgba(255,255,255,0.5); } .leaflet-container { font-family: "Helvetica Neue", Arial, Helvetica, sans-serif; font-size: 12px; font-size: 0.75rem; line-height: 1.5; } .leaflet-bar { box-shadow: 0 1px 5px rgba(0,0,0,0.65); border-radius: 4px; } .leaflet-bar a { background-color: #fff; border-bottom: 1px solid #ccc; width: 26px; height: 26px; line-height: 26px; display: block; text-align: center; text-decoration: none; color: black; } .leaflet-bar a, .leaflet-control-layers-toggle { background-position: 50% 50%; background-repeat: no-repeat; display: block; } .leaflet-bar a:hover, .leaflet-bar a:focus { background-color: #f4f4f4; } .leaflet-bar a:first-child { border-top-left-radius: 4px; border-top-right-radius: 4px; } .leaflet-bar a:last-child { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; border-bottom: none; } .leaflet-bar a.leaflet-disabled { cursor: default; background-color: #f4f4f4; color: #bbb; } .leaflet-touch .leaflet-bar a { width: 30px; height: 30px; line-height: 30px; } .leaflet-touch .leaflet-bar a:first-child { border-top-left-radius: 2px; border-top-right-radius: 2px; } .leaflet-touch .leaflet-bar a:last-child { border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; } .leaflet-control-zoom-in, .leaflet-control-zoom-out { font: bold 18px 'Lucida Console', Monaco, monospace; text-indent: 1px; } .leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out { font-size: 22px; } .leaflet-control-layers { box-shadow: 0 1px 5px rgba(0,0,0,0.4); background: #fff; border-radius: 5px; } .leaflet-control-layers-toggle { background-image: url(images/layers.png); width: 36px; height: 36px; } .leaflet-retina .leaflet-control-layers-toggle { background-image: url(images/layers-2x.png); background-size: 26px 26px; } .leaflet-touch .leaflet-control-layers-toggle { width: 44px; height: 44px; } .leaflet-control-layers .leaflet-control-layers-list, .leaflet-control-layers-expanded .leaflet-control-layers-toggle { display: none; } .leaflet-control-layers-expanded .leaflet-control-layers-list { display: block; position: relative; } .leaflet-control-layers-expanded { padding: 6px 10px 6px 6px; color: #333; background: #fff; } .leaflet-control-layers-scrollbar { overflow-y: scroll; overflow-x: hidden; padding-right: 5px; } .leaflet-control-layers-selector { margin-top: 2px; position: relative; top: 1px; } .leaflet-control-layers label { display: block; font-size: 13px; font-size: 1.08333em; } .leaflet-control-layers-separator { height: 0; border-top: 1px solid #ddd; margin: 5px -10px 5px -6px; } .leaflet-default-icon-path { background-image: url(images/marker-icon.png); } .leaflet-container .leaflet-control-attribution { background: #fff; background: rgba(255, 255, 255, 0.8); margin: 0; } .leaflet-control-attribution, .leaflet-control-scale-line { padding: 0 5px; color: #333; line-height: 1.4; } .leaflet-control-attribution a { text-decoration: none; } .leaflet-control-attribution a:hover, .leaflet-control-attribution a:focus { text-decoration: underline; } .leaflet-attribution-flag { display: inline !important; vertical-align: baseline !important; width: 1em; height: 0.6669em; } .leaflet-left .leaflet-control-scale { margin-left: 5px; } .leaflet-bottom .leaflet-control-scale { margin-bottom: 5px; } .leaflet-control-scale-line { border: 2px solid #777; border-top: none; line-height: 1.1; padding: 2px 5px 1px; white-space: nowrap; -moz-box-sizing: border-box; box-sizing: border-box; background: rgba(255, 255, 255, 0.8); text-shadow: 1px 1px #fff; } .leaflet-control-scale-line:not(:first-child) { border-top: 2px solid #777; border-bottom: none; margin-top: -2px; } .leaflet-control-scale-line:not(:first-child):not(:last-child) { border-bottom: 2px solid #777; } .leaflet-touch .leaflet-control-attribution, .leaflet-touch .leaflet-control-layers, .leaflet-touch .leaflet-bar { box-shadow: none; } .leaflet-touch .leaflet-control-layers, .leaflet-touch .leaflet-bar { border: 2px solid rgba(0,0,0,0.2); background-clip: padding-box; } .leaflet-popup { position: absolute; text-align: center; margin-bottom: 20px; } .leaflet-popup-content-wrapper { padding: 1px; text-align: left; border-radius: 12px; } .leaflet-popup-content { margin: 13px 24px 13px 20px; line-height: 1.3; font-size: 13px; font-size: 1.08333em; min-height: 1px; } .leaflet-popup-content p { margin: 17px 0; margin: 1.3em 0; } .leaflet-popup-tip-container { width: 40px; height: 20px; position: absolute; left: 50%; margin-top: -1px; margin-left: -20px; overflow: hidden; pointer-events: none; } .leaflet-popup-tip { width: 17px; height: 17px; padding: 1px; margin: -10px auto 0; pointer-events: auto; -webkit-transform: rotate(45deg); -moz-transform: rotate(45deg); -ms-transform: rotate(45deg); transform: rotate(45deg); } .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: white; color: #333; box-shadow: 0 3px 14px rgba(0,0,0,0.4); } .leaflet-container a.leaflet-popup-close-button { position: absolute; top: 0; right: 0; border: none; text-align: center; width: 24px; height: 24px; font: 16px/24px Tahoma, Verdana, sans-serif; color: #757575; text-decoration: none; background: transparent; } .leaflet-container a.leaflet-popup-close-button:hover, .leaflet-container a.leaflet-popup-close-button:focus { color: #585858; } .leaflet-popup-scrolled { overflow: auto; } .leaflet-oldie .leaflet-popup-content-wrapper { -ms-zoom: 1; } .leaflet-oldie .leaflet-popup-tip { width: 24px; margin: 0 auto; -ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)"; filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678); } .leaflet-oldie .leaflet-control-zoom, .leaflet-oldie .leaflet-control-layers, .leaflet-oldie .leaflet-popup-content-wrapper, .leaflet-oldie .leaflet-popup-tip { border: 1px solid #999; } .leaflet-div-icon { background: #fff; border: 1px solid #666; } .leaflet-tooltip { position: absolute; padding: 6px; background-color: #fff; border: 1px solid #fff; border-radius: 3px; color: #222; white-space: nowrap; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.4); } .leaflet-tooltip.leaflet-interactive { cursor: pointer; pointer-events: auto; } .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before, .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { position: absolute; pointer-events: none; border: 6px solid transparent; background: transparent; content: ""; } .leaflet-tooltip-bottom { margin-top: 6px; } .leaflet-tooltip-top { margin-top: -6px; } .leaflet-tooltip-bottom:before, .leaflet-tooltip-top:before { left: 50%; margin-left: -6px; } .leaflet-tooltip-top:before { bottom: 0; margin-bottom: -12px; border-top-color: #fff; } .leaflet-tooltip-bottom:before { top: 0; margin-top: -12px; margin-left: -6px; border-bottom-color: #fff; } .leaflet-tooltip-left { margin-left: -6px; } .leaflet-tooltip-right { margin-left: 6px; } .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { top: 50%; margin-top: -6px; } .leaflet-tooltip-left:before { right: 0; margin-right: -12px; border-left-color: #fff; } .leaflet-tooltip-right:before { left: 0; margin-left: -12px; border-right-color: #fff; } @media print { .leaflet-control { -webkit-print-color-adjust: exact; print-color-adjust: exact; } } 
+</style>
+<style>
+/* VOICE: herramienta de trabajo forestal, sobria y precisa.
+   IDEA: una carta de manejo predial: mapa grande, ficha lateral con cifras.
+   PICTURE: el propio mapa de predios ocupa la pantalla.
+   COLOUR and TYPE: verde bosque dominante, tierra/ocre de apoyo, naranja para selección. Source Sans 3.
+   LAYOUT: barra superior, panel lateral plegable con pestañas, mapa al resto. */
+
+/* ===== 1. VARIABLES Y BASE ===== */
+:root{
+  color-scheme:light;
+  --forest:#1d3a29; --forest2:#2c5a3c; --leaf:#3f7d45; --moss:#86a35a; --earth:#8a6a45;
+  --ochre:#c48a26; --sand:#eee8da; --paper:#fbfaf6; --ink:#1e2a22; --muted:#66705f;
+  --line:#dcd4c2; --sel:#e06d14; --danger:#b3261e; --warn:#a86b00; --ok:#2f7a3a;
+  --side:410px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 "Source Sans 3",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ochre);outline-offset:2px}
+
+/* ===== 2. BARRA SUPERIOR ===== */
+header{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--forest);color:#f3efe3;box-shadow:0 1px 0 rgba(0,0,0,.25);position:relative;z-index:1100}
+header h1{font-size:18px;font-weight:700;margin:0 8px 0 4px;white-space:nowrap;letter-spacing:.2px}
+header h1 small{font-weight:400;opacity:.7;font-size:13px;margin-left:6px}
+.hbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#f3efe3;white-space:nowrap}
+.hbtn:hover{background:rgba(255,255,255,.14)}
+.hbtn.primary{background:var(--ochre);border-color:var(--ochre);color:#1b1408;font-weight:600}
+.hbtn.primary:hover{background:#d69b33}
+.hbtn svg{width:16px;height:16px}
+header .spacer{flex:1}
+header select{height:36px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:#284a35;color:#f3efe3;padding:0 8px}
+#layerName{font-size:13px;opacity:.85;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== 3. LAYOUT PRINCIPAL ===== */
+main{position:absolute;top:56px;left:0;right:0;bottom:0;display:flex}
+aside{width:var(--side);flex:none;display:flex;flex-direction:column;background:var(--paper);border-right:1px solid var(--line);transition:margin-left .2s ease;z-index:1000}
+body.collapsed aside{margin-left:calc(-1 * var(--side))}
+#map{flex:1;height:100%;background:#dfe5da}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--sand)}
+.tabs button{flex:1;padding:11px 4px;border:0;background:none;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--forest);border-bottom-color:var(--leaf);background:var(--paper)}
+.tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--sel);color:#fff;font-size:11px;line-height:18px}
+.panel{display:none;flex:1;overflow:auto;padding:12px 14px 40px}
+.panel.on{display:block}
+h2{font-size:15px;margin:16px 0 8px;color:var(--forest)}
+h2:first-child{margin-top:2px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>label{flex:1}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:6px 0 3px}
+select.i,input.i{width:100%;height:34px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 8px}
+.btn{height:32px;padding:0 11px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--leaf);background:#f3f7ef}
+.btn.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.btn.green{background:var(--forest2);color:#fff;border-color:var(--forest2)}
+.btn.warn{color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+
+/* ===== 4. TARJETAS KPI ===== */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;color:var(--forest);line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.wide{grid-column:1/-1}
+.kpi.sel .v{color:var(--sel)}
+.fig{position:relative;height:250px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}
+.fig.h{height:200px}
+.note{background:#fff8e6;border:1px solid #ecd9a8;border-radius:6px;padding:8px 10px;font-size:12.5px;margin:8px 0}
+.note.err{background:#fdeceb;border-color:#f0c2bd}
+.note.ok{background:#eef6ea;border-color:#c9e0c0}
+
+/* ===== 5. ESTADO VACÍO / ZONA DE CARGA ===== */
+.drop{border:2px dashed var(--moss);border-radius:10px;padding:18px;text-align:center;background:#f4f7ee;color:var(--forest)}
+.drop b{display:block;font-size:15px;margin-bottom:4px}
+#dragOverlay{position:fixed;inset:56px 0 0 0;background:rgba(29,58,41,.75);color:#fff;font-size:22px;font-weight:700;display:none;align-items:center;justify-content:center;z-index:3000;border:4px dashed #e7d9a8}
+body.dragging #dragOverlay{display:flex}
+
+/* ===== 6. FILTROS ===== */
+details.flt{border:1px solid var(--line);border-radius:7px;background:#fff;margin-bottom:6px}
+details.flt>summary{padding:8px 10px;cursor:pointer;display:flex;gap:6px;align-items:center;list-style:none}
+details.flt>summary::-webkit-details-marker{display:none}
+details.flt>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.flt[open]>summary::before{transform:rotate(90deg)}
+details.flt.active>summary{background:#eef6ea;font-weight:600}
+.tb{font-size:10.5px;padding:1px 6px;border-radius:8px;background:var(--sand);color:var(--earth);margin-left:auto}
+.fbody{padding:4px 10px 10px}
+.vals{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 6px;margin-top:6px}
+.vals label{display:flex;gap:6px;align-items:center;padding:2px 0;font-size:13px}
+.vals label span.c{margin-left:auto;color:var(--muted);font-size:12px}
+.range2{position:relative;height:30px}
+.range2 input[type=range]{position:absolute;left:0;right:0;top:6px;width:100%;pointer-events:none;-webkit-appearance:none;appearance:none;background:none}
+.range2 input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--leaf);border:2px solid #fff;box-shadow:0 0 0 1px var(--leaf)}
+.range2 input[type=range]::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border-radius:50%;background:var(--leaf);border:2px solid #fff}
+.range2 .track{position:absolute;left:0;right:0;top:13px;height:4px;background:var(--line);border-radius:2px}
+.range2 .fill{position:absolute;top:13px;height:4px;background:var(--leaf);border-radius:2px}
+
+/* ===== 7. TABLA ===== */
+.tblwrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--line);border-radius:7px;background:#fff}
+table.t{border-collapse:collapse;font-size:12.5px;width:max-content;min-width:100%}
+table.t th{position:sticky;top:0;background:var(--sand);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+table.t th.n,table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t td{padding:4px 8px;border-bottom:1px solid #eee7d8;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+table.t tr:hover td{background:#f3f7ef;cursor:pointer}
+table.t tr.sel td{background:#fde7d3}
+table.t tr.flash td{background:#ffe9a8}
+.pager{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:8px 0}
+
+/* ===== 8. DISTANCIAS ===== */
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:6px 0}
+.seg button{flex:1;border:0;background:#fff;padding:7px 4px;font-size:13px}
+.seg button.on{background:var(--leaf);color:#fff}
+.dbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}
+.dbox .big{font-size:24px;font-weight:700;color:var(--forest);font-variant-numeric:tabular-nums}
+.ac{position:relative}
+.ac ul{position:absolute;z-index:20;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#fff;border:1px solid var(--line);border-radius:6px;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12);display:none}
+.ac ul li{padding:6px 8px;cursor:pointer;font-size:13px}
+.ac ul li:hover{background:#f3f7ef}
+.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pt.a{background:#1f9d3a}.pt.b{background:#d32f2f}
+
+/* ===== 9. ELEMENTOS DEL MAPA ===== */
+.leaflet-container{font-family:inherit}
+.mapbox{background:rgba(255,255,255,.93);border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.3);padding:6px 9px;font-size:12px;line-height:1.4}
+.coords{font-variant-numeric:tabular-nums;min-width:250px}
+.legend{max-height:300px;overflow:auto;max-width:260px}
+.legend .it{display:flex;gap:6px;align-items:center}
+.legend i{width:14px;height:12px;border:1px solid rgba(0,0,0,.25);flex:none}
+.tip{font-weight:600}
+.pin{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.pin span{transform:rotate(45deg);color:#fff;font-weight:700;font-size:12px}
+.pin.a{background:#1f9d3a}.pin.b{background:#d32f2f}
+.vx{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #7b3fa0}
+.dlabel{background:#1d3a29;color:#fff;border:0;font-weight:700;padding:3px 7px}
+.dlabel::before{display:none}
+.popt{border-collapse:collapse;font-size:12px}
+.popt td{padding:2px 6px;border-bottom:1px solid #eee;vertical-align:top}
+.popt td:first-child{color:#666;white-space:nowrap}
+.popt tr.hl td{background:#eef6ea;font-weight:700}
+#modeBar{pointer-events:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1050;background:var(--forest);color:#fff;padding:7px 14px;border-radius:20px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3);display:none;white-space:nowrap}
+#modeBar button{pointer-events:auto;margin-left:10px;border:0;background:var(--ochre);color:#1b1408;border-radius:12px;padding:2px 10px;font-weight:600}
+.leaflet-container.crosshair{cursor:crosshair}
+.leaflet-container.pan,.leaflet-container.pan .leaflet-interactive{cursor:grab!important}
+.leaflet-container.pan.leaflet-dragging,.leaflet-container.pan.leaflet-dragging .leaflet-interactive{cursor:grabbing!important}
+.toolctl a{display:flex!important;align-items:center;justify-content:center;width:34px!important;height:34px!important;color:#1d3a29}
+.toolctl a.on{background:var(--leaf);color:#fff}
+.toolctl a svg{width:18px;height:18px}
+.pin.d{background:#2b6cb0}.pin.d.best{background:#e06d14}
+table.t tr.best td{background:#fde7d3;font-weight:700}
+
+/* ===== 10. CARGA, MODAL Y AVISOS ===== */
+#loading{position:fixed;inset:0;background:rgba(251,250,246,.75);display:none;align-items:center;justify-content:center;z-index:4000}
+#loading .box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 22px;min-width:300px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+#loading .bar{height:6px;background:var(--sand);border-radius:3px;margin-top:10px;overflow:hidden}
+#loading .bar div{height:100%;background:var(--leaf);width:0;transition:width .15s}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:4100}
+#modal .box{background:#fff;border-radius:10px;padding:18px 20px;width:min(460px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#modal h3{margin:0 0 6px;color:var(--forest)}
+#toasts{position:fixed;right:14px;top:66px;z-index:4200;display:flex;flex-direction:column;gap:8px;max-width:min(420px,90vw)}
+.toast{background:#fff;border-left:5px solid var(--leaf);border-radius:6px;padding:9px 12px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:13px}
+.toast.error{border-color:var(--danger)}.toast.warn{border-color:var(--warn)}
+
+/* ===== 11. RESPONSIVE (notebook / tablet) ===== */
+@media (max-width:900px){
+  :root{--side:min(400px,92vw)}
+  aside{position:absolute;top:0;bottom:0;left:0;box-shadow:4px 0 16px rgba(0,0,0,.2)}
+  header h1 small,#layerName{display:none}
+}
+@media (max-width:600px){
+  header{gap:6px;padding:0 8px}
+  header h1{font-size:15px}
+  .hbtn .tx{display:none}
+  .coords{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
+/* ===== 12. VERSIÓN 4: etiquetas, barra de herramientas, impresión ===== */
+.ver{display:inline-block;font-size:11px;font-weight:700;background:var(--ochre);color:#1b1408;border-radius:4px;padding:1px 5px;vertical-align:3px;margin-left:2px}
+.toolctl a+a{border-top:1px solid #ccc}
+.plabel{background:none;border:0;box-shadow:none;color:#173322;font-weight:700;font-size:11.5px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;padding:0}
+.dark .plabel{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.plabel::before{display:none}
+.popbtn{margin-top:6px;border:1px solid #2c5a3c;background:#2c5a3c;color:#fff;border-radius:5px;padding:3px 9px;cursor:pointer}
+input[type=range].op{width:100%;accent-color:var(--leaf)}
+#map.nobase{background:#f4f2ec}
+@media print{
+  header .hbtn,header select,header label,#btnToggle,aside,#toasts,#modeBar,.leaflet-control-zoom,.toolctl{display:none!important}
+  main{top:56px} body{overflow:visible} #map{height:calc(100vh - 70px)}
+  header{background:#fff;color:#000;box-shadow:none;border-bottom:2px solid #1d3a29}
+  #layerName{display:inline!important;color:#000;opacity:1}
+}
+</style>
+<!-- ===== LIBRERÍAS (CDN) ===== -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/shpjs@4.0.4/dist/shp.min.js"></script>
+<script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
+<script src="https://unpkg.com/@turf/turf@7.1.0/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+</head>
+<body>
+
+<!-- ===== BARRA SUPERIOR ===== -->
+<header>
+  <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <h1>Tablero de predios <span class="ver" title="Versión 4">v4</span><small>Biobío · cobertura predial</small></h1>
+  <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
+  <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
+  <input type="file" id="fileInput" multiple accept=".zip,.shp,.shx,.dbf,.prj,.cpg,.kml,.kmz" hidden>
+  <span id="layerName"></span>
+  <span class="spacer"></span>
+  <label for="selBase" class="small" style="opacity:.8">Mapa base</label>
+  <select id="selBase">
+    <option value="sat">Esri satélite</option>
+    <option value="hyb">Esri satélite + etiquetas</option>
+    <option value="topo">Esri topográfico</option>
+    <option value="street">Esri calles</option>
+    <option value="gray">Esri gris claro</option>
+    <option value="none">Sin mapa base</option>
+  </select>
+</header>
+
+<main>
+  <!-- ===== PANEL LATERAL ===== -->
+  <aside id="side">
+    <nav class="tabs" role="tablist">
+      <button data-tab="resumen" class="on">Resumen</button>
+      <button data-tab="filtros">Filtros <span class="badge" id="fBadge" hidden></span></button>
+      <button data-tab="tabla">Tabla</button>
+      <button data-tab="dist">Distancias</button>
+    </nav>
+
+    <!-- RESUMEN -->
+    <section class="panel on" id="p-resumen">
+      <div id="emptyState">
+        <h2>Comience cargando una cobertura</h2>
+        <div class="drop" id="dropZone">
+          <b>Arrastre aquí su shapefile</b>
+          .zip (shp, shx, dbf, prj, cpg), archivos sueltos o KML/KMZ<br><br>
+          <button class="btn green" id="btnLoad2">Elegir archivos…</button>
+          <button class="btn" id="btnSample2">Cargar datos de ejemplo</button>
+        </div>
+        <p class="small muted">Todo se procesa en su navegador; ningún archivo se envía a un servidor.</p>
+      </div>
+      <div id="summary" hidden>
+        <div id="srcInfo" class="small muted"></div>
+        <div id="validInfo"></div>
+        <div class="kpis" id="kpis"></div>
+
+        <h2>Gráfico por categoría</h2>
+        <div class="row">
+          <label><span class="f">Campo</span><select class="i" id="selBarField"></select></label>
+          <label><span class="f">Medida</span><select class="i" id="selBarMetric"><option value="area">Superficie (ha)</option><option value="count">N° de predios</option></select></label>
+        </div>
+        <p class="small muted" style="margin:4px 0">Clic en una barra para filtrar por esa categoría.</p>
+        <div class="fig"><canvas id="chBar"></canvas></div>
+
+        <h2>Histograma de tamaños de predio (ha)</h2>
+        <div class="fig h"><canvas id="chHist"></canvas></div>
+
+        <h2>Simbología temática</h2>
+        <div class="row">
+          <label><span class="f">Colorear por</span><select class="i" id="selTheme"><option value="">— Sin simbología —</option></select></label>
+          <label><span class="f">Tipo</span><select class="i" id="selThemeMode"><option value="auto">Automático</option><option value="cat">Categórico</option><option value="q">Rangos (cuantiles)</option><option value="eq">Rangos (intervalos iguales)</option></select></label>
+        </div>
+
+        <h2>Configuración de la capa</h2>
+        <label class="f" for="rngOp">Transparencia del relleno <span id="opVal"></span></label>
+        <input type="range" class="op" id="rngOp" min="0" max="100" step="5" value="100">
+        <label class="small" style="display:block;margin:6px 0"><input type="checkbox" id="chkLabels"> Mostrar etiquetas de predios en el mapa (con el campo identificador, al acercarse)</label>
+        <label class="f" for="selLabel">Campo identificador (tooltip, listas)</label>
+        <select class="i" id="selLabel"></select>
+        <label class="f" for="selAreaField">Campo de superficie del .dbf (para comparar)</label>
+        <select class="i" id="selAreaField"></select>
+        <div id="encWrap">
+          <label class="f" for="selEnc">Codificación de atributos</label>
+          <select class="i" id="selEnc">
+            <option value="auto">Automática (.cpg o UTF-8 → Windows-1252)</option>
+            <option value="utf-8">UTF-8</option>
+            <option value="iso-8859-1">ISO-8859-1 (Latin-1)</option>
+            <option value="windows-1252">Windows-1252</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTROS -->
+    <section class="panel" id="p-filtros">
+      <div class="nodata small muted">Cargue una cobertura para ver los filtros.</div>
+      <div class="hasdata" hidden>
+        <label class="f" for="quick">Búsqueda rápida por ID, nombre o rol</label>
+        <input class="i" id="quick" type="search" placeholder="Ej.: 123-45, Fundo El Roble…">
+        <div id="quickInfo" class="small muted"></div>
+
+        <h2>Selección</h2>
+        <div id="selInfo" class="small"></div>
+        <div class="btns">
+          <button class="btn" id="btnRect" title="Dos clics en el mapa definen las esquinas">Seleccionar por rectángulo</button>
+          <button class="btn" id="btnSelFiltered">Seleccionar filtrados</button>
+          <button class="btn" id="btnZoomSel">Zoom a selección</button>
+          <button class="btn" id="btnInvert">Invertir selección</button>
+          <button class="btn warn" id="btnClearSel">Limpiar selección</button>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <label style="flex:0 0 110px"><span class="f">Radio (km)</span><input class="i" id="radKm" value="5" inputmode="decimal"></label>
+          <button class="btn" id="btnRadius" style="align-self:flex-end" title="Selecciona los predios cuyo punto interior está a esa distancia o menos del punto A">Seleccionar en radio desde A</button>
+        </div>
+        <p class="small muted" style="margin:2px 0 0">Clic en el mapa selecciona un predio; Ctrl o Shift + clic suma o quita predios.</p>
+
+        <h2>Exportar</h2>
+        <div class="btns">
+          <button class="btn" id="btnExpGeo">GeoJSON</button>
+          <button class="btn" id="btnExpCsv">CSV</button>
+        </div>
+        <p class="small muted" style="margin:2px 0 0" id="expInfo"></p>
+
+        <h2 class="row" style="justify-content:space-between">Filtros por campo <button class="btn warn" id="btnClearF">Limpiar filtros</button></h2>
+        <p class="small muted" style="margin-top:0">Los filtros se combinan con lógica Y (AND).</p>
+        <div id="filterList"></div>
+      </div>
+    </section>
+
+    <!-- TABLA -->
+    <section class="panel" id="p-tabla">
+      <div class="nodata small muted">Cargue una cobertura para ver la tabla de atributos.</div>
+      <div class="hasdata" hidden>
+        <div class="row">
+          <input class="i" id="tblSearch" type="search" placeholder="Buscar en la tabla…" style="flex:1">
+          <label class="small" style="flex:none"><input type="checkbox" id="tblOnlySel"> Solo seleccionados</label>
+        </div>
+        <div class="pager"><span id="tblInfo" class="small muted"></span>
+          <span><button class="btn" id="pgPrev" aria-label="Página anterior">‹</button> <span id="pgNum" class="small"></span> <button class="btn" id="pgNext" aria-label="Página siguiente">›</button></span></div>
+        <div class="tblwrap"><table class="t" id="tbl"></table></div>
+      </div>
+    </section>
+
+    <!-- DISTANCIAS -->
+    <section class="panel" id="p-dist">
+      <h2>Punto de inicio y de llegada</h2>
+      <div class="seg" id="dMode">
+        <button data-m="click" class="on">Clic en mapa</button>
+        <button data-m="predio">Predios</button>
+        <button data-m="coord">Coordenadas</button>
+      </div>
+      <div id="dm-click">
+        <p class="small muted">Active la herramienta y haga clic en el mapa: el primer clic fija el <span class="pt a"></span>inicio y el segundo la <span class="pt b"></span>llegada. Los marcadores se pueden arrastrar.</p>
+        <button class="btn" id="btnDistClick">Activar clic en mapa</button>
+      </div>
+      <div id="dm-predio" hidden>
+        <label class="f"><span class="pt a"></span>Predio de inicio</label>
+        <div class="ac"><input class="i" id="acA" placeholder="Escriba el identificador…" autocomplete="off"><ul></ul></div>
+        <label class="f"><span class="pt b"></span>Predio de llegada</label>
+        <div class="ac"><input class="i" id="acB" placeholder="Escriba el identificador…" autocomplete="off"><ul></ul></div>
+        <label class="f">Punto representativo del predio</label>
+        <select class="i" id="selPtMode"><option value="pof">Punto interior (turf.pointOnFeature)</option><option value="cent">Centroide</option></select>
+        <div class="btns"><button class="btn green" id="btnUsePredios">Usar predios</button></div>
+      </div>
+      <div id="dm-coord" hidden>
+        <label class="f">Formato</label>
+        <select class="i" id="selCoordFmt"><option value="ll">Lat/Lon decimal (WGS84)</option><option value="utm">UTM Este/Norte (WGS84 / SIRGAS)</option></select>
+        <div id="cf-ll">
+          <div class="row"><label><span class="f"><span class="pt a"></span>Inicio lat</span><input class="i" id="aLat" placeholder="-37,4693"></label><label><span class="f">Inicio lon</span><input class="i" id="aLon" placeholder="-72,3527"></label></div>
+          <div class="row"><label><span class="f"><span class="pt b"></span>Llegada lat</span><input class="i" id="bLat" placeholder="-36,8270"></label><label><span class="f">Llegada lon</span><input class="i" id="bLon" placeholder="-73,0498"></label></div>
+        </div>
+        <div id="cf-utm" hidden>
+          <label class="f">Huso (hemisferio sur)</label>
+          <select class="i" id="selHuso"><option value="18">18S</option><option value="19" selected>19S</option></select>
+          <div class="row"><label><span class="f"><span class="pt a"></span>Inicio Este</span><input class="i" id="aE" placeholder="734000"></label><label><span class="f">Inicio Norte</span><input class="i" id="aN" placeholder="5850000"></label></div>
+          <div class="row"><label><span class="f"><span class="pt b"></span>Llegada Este</span><input class="i" id="bE"></label><label><span class="f">Llegada Norte</span><input class="i" id="bN"></label></div>
+        </div>
+        <div class="btns"><button class="btn green" id="btnUseCoords">Aplicar coordenadas</button></div>
+      </div>
+
+      <div class="dbox" id="dResult"><span class="muted small">Defina un inicio y una llegada para calcular la distancia.</span></div>
+      <div class="btns">
+        <button class="btn" id="btnOsrm" disabled>Ruta por camino (OSRM)</button>
+        <button class="btn" id="btnMeasure">Medición libre</button>
+        <button class="btn warn" id="btnClearDist">Limpiar medición</button>
+      </div>
+      <div id="osrmRes"></div>
+      <div id="measRes"></div>
+
+      <!-- Distancia media de varios predios a un punto -->
+      <h2>Distancia media de predios a un punto</h2>
+      <p class="small muted" style="margin-top:0">1) Fije el punto: use el <span class="pt a"></span>inicio de arriba o el botón de abajo. 2) Seleccione varios predios (Ctrl/Shift + clic en el mapa, rectángulo o filtros). 3) Calcule.</p>
+      <div class="btns">
+        <button class="btn" id="btnRefPt">Elegir punto en el mapa</button>
+        <button class="btn" id="btnRect2">Seleccionar por rectángulo</button>
+        <button class="btn" id="btnSelFilt2">Seleccionar filtrados</button>
+      </div>
+      <div id="avgStatus" class="small"></div>
+      <label class="f" for="selAvgRef">Medir hasta</label>
+      <select class="i" id="selAvgRef">
+        <option value="pof">Punto interior del predio (turf.pointOnFeature)</option>
+        <option value="cent">Centroide del predio</option>
+        <option value="edge">Borde más cercano (0 si el punto está dentro)</option>
+      </select>
+      <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="chkSpokes" checked> Dibujar líneas del punto a cada predio</label>
+      <div class="btns"><button class="btn green" id="btnDistSel">Calcular distancia media</button><button class="btn" id="btnAvgCsv">Exportar CSV</button></div>
+      <div id="distSelRes"></div>
+
+      <!-- Origen A y varios destinos por ruta OSRM -->
+      <h2>Origen A y varios destinos: el más cercano por camino</h2>
+      <p class="small muted" style="margin-top:0">El <span class="pt a"></span>origen A es el punto de inicio de arriba. Agregue destinos con clic en el mapa o desde los predios seleccionados; luego calcule las rutas con OSRM (perfil driving).</p>
+      <div class="btns">
+        <button class="btn" id="btnDestClick">Agregar destinos con clic</button>
+        <button class="btn" id="btnDestSel">Agregar predios seleccionados</button>
+        <button class="btn warn" id="btnDestClear">Quitar destinos</button>
+      </div>
+      <div id="destStatus" class="small"></div>
+      <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="chkAllRoutes"> Dibujar la ruta de todos los destinos (no solo del más cercano)</label>
+      <div class="btns"><button class="btn green" id="btnDestCalc">Calcular rutas OSRM</button><button class="btn" id="btnDestCsv">Exportar CSV</button></div>
+      <div id="destRes"></div>
+    </section>
+  </aside>
+
+  <div id="map"></div>
+  <div id="modeBar"><span id="modeTxt"></span><button id="modeExit">Salir (Esc)</button></div>
+</main>
+
+<div id="dragOverlay">Suelte los archivos para cargar la cobertura</div>
+<div id="loading"><div class="box"><div id="loadMsg">Cargando…</div><div class="bar"><div id="loadBar"></div></div></div></div>
+<div id="modal"><div class="box" id="modalBox"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+/* =====================================================================================
+   0. VERIFICACIÓN DE LIBRERÍAS
+   ===================================================================================== */
+const missingLibs = [['L','Leaflet'],['JSZip','JSZip'],['shp','shpjs'],['proj4','proj4js'],['turf','Turf.js'],['Chart','Chart.js']]
+  .filter(([g]) => typeof window[g] === 'undefined').map(([,n]) => n);
+if (missingLibs.length) {
+  document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;z-index:9999;top:0;left:0;right:0;padding:14px;background:#b3261e;color:#fff;font-size:15px">No se pudieron cargar las librerías: ' + missingLibs.join(', ') + '. Revise su conexión a internet y recargue la página.</div>');
+}
+
+/* =====================================================================================
+   1. UTILIDADES (formato chileno, escape HTML, avisos, carga)
+   ===================================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/** Número con formato chileno: miles con "." y decimales con "," */
+function fmt(n, d = 2) {
+  if (n == null || !isFinite(n)) return '–';
+  const s = Math.abs(n).toFixed(d);
+  const [a, b] = s.split('.');
+  return (n < 0 && +s !== 0 ? '-' : '') + a.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (b ? ',' + b : '');
+}
+const fmtHa = n => fmt(n, n >= 100 ? 1 : 2) + ' ha';
+const parseNum = s => { if (s == null) return NaN; s = String(s).trim(); if (/,/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); return parseFloat(s); };
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const sleep0 = () => new Promise(r => setTimeout(r, 0));
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+function toast(msg, type = 'info', ms = 7000) {
+  const d = document.createElement('div');
+  d.className = 'toast ' + type; d.innerHTML = msg;
+  $('#toasts').appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+function showLoading(msg, pct) {
+  $('#loading').style.display = 'flex'; $('#loadMsg').textContent = msg;
+  $('#loadBar').style.width = (pct == null ? 0 : Math.round(pct * 100)) + '%';
+}
+const hideLoading = () => { $('#loading').style.display = 'none'; };
+
+function downloadText(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* =====================================================================================
+   2. ESTADO GLOBAL
+   ===================================================================================== */
+const S = {
+  loadId: 0,
+  feats: [],            // features GeoJSON válidas (WGS84)
+  recIdx: null,         // índice de registro DBF de cada feature (para recodificar)
+  fields: [],           // nombres de campos
+  types: {},            // campo -> 'text' | 'number' | 'date'
+  decs: {},             // decimales sugeridos por campo numérico
+  area: null,           // Float64Array: área calculada (ha) — caché
+  bbox: [],             // [minX,minY,maxX,maxY] por feature — caché
+  cent: [],             // centroide [lon,lat] — caché
+  pof: [],              // punto interior (perezoso)
+  layers: [], styleKey: [],
+  labelField: null, areaField: null, areaFactor: 1,
+  filters: {}, quick: '', mask: null, nActive: 0,
+  sel: new Set(), opac: 1,
+  theme: null,
+  mode: 'normal',
+  src: {},              // info de origen (nombre, crs, codificación)
+  dbfBuf: null, issues: null, kinks: null,
+  numCols: {}, quickIdx: null, searchIdx: null,
+};
+
+/* =====================================================================================
+   3. SISTEMAS DE COORDENADAS (proj4) — opciones comunes en Chile
+   ===================================================================================== */
+const CRS_OPTS = [
+  { id: 'EPSG:32718', name: 'WGS84 / UTM huso 18S (EPSG:32718)', def: '+proj=utm +zone=18 +south +datum=WGS84 +units=m +no_defs' },
+  { id: 'EPSG:32719', name: 'WGS84 / UTM huso 19S (EPSG:32719)', def: '+proj=utm +zone=19 +south +datum=WGS84 +units=m +no_defs' },
+  { id: 'EPSG:5362', name: 'SIRGAS-Chile 2002 / UTM 18S (EPSG:5362)', def: '+proj=utm +zone=18 +south +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs' },
+  { id: 'EPSG:5361', name: 'SIRGAS-Chile 2002 / UTM 19S (EPSG:5361)', def: '+proj=utm +zone=19 +south +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs' },
+  // PSAD56: parámetros de traslación generales (EPSG). Puede haber desplazamientos de decenas de metros.
+  { id: 'EPSG:24878', name: 'PSAD56 / UTM 18S (EPSG:24878)', def: '+proj=utm +zone=18 +south +ellps=intl +towgs84=-288,175,-376,0,0,0,0 +units=m +no_defs' },
+  { id: 'EPSG:24879', name: 'PSAD56 / UTM 19S (EPSG:24879)', def: '+proj=utm +zone=19 +south +ellps=intl +towgs84=-288,175,-376,0,0,0,0 +units=m +no_defs' },
+  { id: 'EPSG:4326', name: 'Geográficas WGS84 (lat/lon, EPSG:4326)', def: '+proj=longlat +datum=WGS84 +no_defs' },
+];
+const utmCache = {};
+function utmProj(zone) { return utmCache[zone] ||= proj4('WGS84', `+proj=utm +zone=${zone} +south +datum=WGS84 +units=m +no_defs`); }
+function toUTM(lon, lat) {
+  const z = Math.floor((lon + 180) / 6) + 1;
+  const [e, n] = utmProj(z).forward([lon, lat]);
+  return { z, e, n: lat < 0 ? n : n - 10000000 };
+}
+const plausible = c => c && isFinite(c[0]) && isFinite(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
+function firstCoord(g) {
+  if (!g) return null; let c = g.coordinates;
+  while (Array.isArray(c) && Array.isArray(c[0])) c = c[0];
+  return Array.isArray(c) && typeof c[0] === 'number' ? c : null;
+}
+function reprojectCoords(c, fn) {
+  if (typeof c[0] === 'number') { const r = fn([c[0], c[1]]); return [r[0], r[1]]; }
+  return c.map(x => reprojectCoords(x, fn));
+}
+
+/** Modal para elegir el sistema de coordenadas cuando falta o no se reconoce el .prj */
+function askCRS(reason, sample) {
+  return new Promise(resolve => {
+    const geo = sample && Math.abs(sample[0]) <= 180 && Math.abs(sample[1]) <= 90;
+    const def = geo ? 'EPSG:4326' : (sample && sample[0] < 500000 ? 'EPSG:32719' : 'EPSG:32718');
+    $('#modalBox').innerHTML = `<h3>Sistema de coordenadas</h3>
+      <p class="small">${esc(reason)}</p>
+      <p class="small muted">Primer vértice leído: ${sample ? esc(fmt(sample[0], 2) + ' ; ' + fmt(sample[1], 2)) : '—'}${geo ? ' (parecen grados)' : ' (parecen metros)'}</p>
+      <label class="f">Elija el sistema de coordenadas de origen</label>
+      <select class="i" id="mCrs">${CRS_OPTS.map(o => `<option value="${o.id}" ${o.id === def ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}
+      <option value="custom">Otro (definición proj4)…</option></select>
+      <input class="i" id="mCustom" placeholder="+proj=utm +zone=19 +south +datum=WGS84 +units=m" style="margin-top:6px;display:none">
+      <div class="btns" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mCancel">Cancelar</button><button class="btn green" id="mOk">Aplicar</button></div>`;
+    $('#modal').style.display = 'flex';
+    $('#mCrs').onchange = () => { $('#mCustom').style.display = $('#mCrs').value === 'custom' ? 'block' : 'none'; };
+    const close = v => { $('#modal').style.display = 'none'; resolve(v); };
+    $('#mCancel').onclick = () => close(null);
+    $('#mOk').onclick = () => {
+      const v = $('#mCrs').value;
+      if (v === 'custom') close({ def: $('#mCustom').value.trim(), name: 'Personalizado: ' + $('#mCustom').value.trim() });
+      else { const o = CRS_OPTS.find(x => x.id === v); close({ def: o.def, name: o.name }); }
+    };
+  });
+}
+
+/** Devuelve {fn, name} para transformar del CRS de origen a WGS84 */
+async function resolveCRS(prjText, sample) {
+  if (prjText && prjText.trim()) {
+    try {
+      const t = proj4(prjText.trim(), 'WGS84');
+      const test = sample ? t.forward([sample[0], sample[1]]) : [0, 0];
+      if (plausible(test)) {
+        const m = prjText.match(/^\s*(?:PROJCS|GEOGCS|PROJCRS|GEOGCRS)\["([^"]+)"/);
+        return { fn: t.forward, name: (m ? m[1].replace(/_/g, ' ') : 'Definido en .prj') + ' (desde .prj)' };
+      }
+      toast('El .prj no produce coordenadas válidas; elija el sistema manualmente.', 'warn');
+    } catch (e) { toast('Proyección desconocida en el .prj: elija el sistema de coordenadas.', 'warn'); }
+  }
+  let reason = prjText ? 'No se pudo interpretar el archivo .prj (proyección desconocida).' : 'El shapefile no incluye archivo .prj.';
+  for (;;) {
+    hideLoading();
+    const ch = await askCRS(reason, sample);
+    if (!ch) throw new Error('Carga cancelada: no se definió el sistema de coordenadas.');
+    try {
+      const t = proj4(ch.def, 'WGS84');
+      if (!sample || plausible(t.forward([sample[0], sample[1]]))) return { fn: t.forward, name: ch.name + (prjText ? '' : ' (elegido, sin .prj)') };
+      reason = 'Con ese sistema las coordenadas quedan fuera de rango. Pruebe con otro.';
+    } catch (e) { reason = 'Definición no válida: ' + e.message; }
+  }
+}
+
+/* =====================================================================================
+   4. LECTURA DE ARCHIVOS: DBF (con codificación), SHP (shpjs), ZIP (JSZip), KML/KMZ
+   ===================================================================================== */
+function normEncoding(cpg) {
+  if (!cpg) return null;
+  const s = cpg.trim().toUpperCase();
+  if (/UTF-?8|65001/.test(s)) return 'utf-8';
+  if (/8859-?1\b|88591|LATIN-?1/.test(s)) return 'iso-8859-1';
+  if (/1252/.test(s)) return 'windows-1252';
+  try { new TextDecoder(s.toLowerCase()); return s.toLowerCase(); } catch (e) { return null; }
+}
+/** Elige la codificación: .cpg si existe; si no, UTF-8 y, si hay bytes inválidos, Windows-1252 */
+function detectEncoding(buf, cpg, setting) {
+  if (setting && setting !== 'auto') return { enc: setting, why: 'elegida por el usuario' };
+  const u8 = new Uint8Array(buf), hlen = new DataView(buf).getUint16(8, true);
+  const fromCpg = normEncoding(cpg);
+  try { new TextDecoder('utf-8', { fatal: true }).decode(u8.subarray(32, u8.length)); }
+  catch (e) {
+    if (fromCpg && fromCpg !== 'utf-8') return { enc: fromCpg, why: 'desde .cpg' };
+    return { enc: 'windows-1252', why: fromCpg ? '.cpg indica UTF-8 pero hay caracteres inválidos → Windows-1252' : 'UTF-8 con caracteres corruptos → Windows-1252' };
+  }
+  if (fromCpg) return { enc: fromCpg, why: 'desde .cpg' };
+  return { enc: 'utf-8', why: 'automática (UTF-8 válido)' };
+}
+/** Lector DBF propio: detecta tipos (C texto, N/F número, D fecha, L lógico) y respeta la codificación */
+function parseDBF(buf, enc) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  const nrec = dv.getUint32(4, true), hlen = dv.getUint16(8, true), rlen = dv.getUint16(10, true);
+  const dec = new TextDecoder(enc);
+  const fields = []; const seen = {};
+  for (let off = 32; off < hlen - 1 && u8[off] !== 0x0D; off += 32) {
+    let name = dec.decode(u8.subarray(off, off + 11)).replace(/\0[\s\S]*$/, '').trim() || 'CAMPO';
+    if (seen[name]) name += '_' + (++seen[name]); else seen[name] = 1;
+    fields.push({ name, type: String.fromCharCode(u8[off + 11]), len: u8[off + 16], dec: u8[off + 17] });
+  }
+  const recs = [];
+  for (let r = 0; r < nrec; r++) {
+    let p = hlen + r * rlen;
+    if (p + rlen > u8.length) break;
+    p += 1; // indicador de borrado
+    const o = {};
+    for (const f of fields) {
+      const bytes = u8.subarray(p, p + f.len); p += f.len;
+      let v;
+      if (f.type === 'I') v = new DataView(buf, bytes.byteOffset, 4).getInt32(0, true);
+      else {
+        const raw = dec.decode(bytes).replace(/\0/g, '').trim();
+        if (raw === '') v = null;
+        else if (f.type === 'N' || f.type === 'F' || f.type === 'O') { v = /^\*+$/.test(raw) ? null : parseFloat(raw); if (Number.isNaN(v)) v = null; }
+        else if (f.type === 'D') v = /^\d{8}$/.test(raw) && raw !== '00000000' ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : null;
+        else if (f.type === 'L') v = /[TtYySs]/.test(raw) ? 'Sí' : /[FfNn]/.test(raw) ? 'No' : null;
+        else v = raw;
+      }
+      o[f.name] = v;
+    }
+    recs.push(o);
+  }
+  const types = {}, decs = {};
+  for (const f of fields) {
+    types[f.name] = ['N', 'F', 'O', 'I'].includes(f.type) ? 'number' : f.type === 'D' ? 'date' : 'text';
+    decs[f.name] = f.dec;
+  }
+  return { fields: fields.map(f => f.name), types, decs, recs };
+}
+
+const extOf = n => (n.split('.').pop() || '').toLowerCase();
+const baseOf = n => n.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').toLowerCase();
+
+/** Agrupa archivos (sueltos o de un zip) por nombre base y devuelve las partes del shapefile */
+async function partsFromEntries(entries) {
+  // entries: [{name, ab(): Promise<ArrayBuffer>, text(): Promise<string>}]
+  const groups = {};
+  for (const e of entries) { const b = baseOf(e.name); (groups[b] ||= {})[extOf(e.name)] = e; }
+  const withShp = Object.entries(groups).filter(([, g]) => g.shp);
+  if (!withShp.length) {
+    const k = entries.find(e => ['kml', 'kmz'].includes(extOf(e.name)));
+    if (k) return { kml: k };
+    const has = Object.values(groups).flatMap(g => Object.keys(g));
+    throw new Error('Archivo incompleto: no se encontró el .shp (geometrías). Archivos recibidos: ' + (has.map(x => '.' + x).join(', ') || 'ninguno') + '.');
+  }
+  if (withShp.length > 1) toast(`Se encontraron ${withShp.length} capas; se cargó «${esc(withShp[0][0])}».`, 'warn');
+  const [name, g] = withShp[0];
+  const warn = [];
+  if (!g.dbf) warn.push('falta el .dbf (se cargarán solo geometrías, sin atributos)');
+  if (!g.shx) warn.push('falta el .shx (no es indispensable)');
+  if (!g.prj) warn.push('falta el .prj (se pedirá el sistema de coordenadas)');
+  if (warn.length) toast('Archivo incompleto: ' + warn.join('; ') + '.', 'warn', 9000);
+  return {
+    name,
+    shp: await g.shp.ab(), dbf: g.dbf ? await g.dbf.ab() : null,
+    prj: g.prj ? await g.prj.text() : null, cpg: g.cpg ? await g.cpg.text() : null,
+  };
+}
+async function entriesFromZip(file) {
+  const zip = await JSZip.loadAsync(file);
+  const out = [];
+  zip.forEach((path, z) => { if (!z.dir && !/__MACOSX/.test(path)) out.push({ name: path, ab: () => z.async('arraybuffer'), text: () => z.async('string'), zip: z }); });
+  return out;
+}
+const entryFromFile = f => ({ name: f.name, ab: () => f.arrayBuffer(), text: () => f.text(), file: f });
+
+/** Decodifica texto XML respetando la codificación declarada */
+function decodeXml(ab) {
+  const head = new TextDecoder('ascii').decode(new Uint8Array(ab, 0, Math.min(300, ab.byteLength)));
+  const m = head.match(/encoding=["']([^"']+)["']/i);
+  let enc = (m ? m[1] : 'utf-8').toLowerCase();
+  try { return new TextDecoder(enc).decode(ab); } catch (e) { return new TextDecoder('utf-8').decode(ab); }
+}
+const xmlUnesc = s => s.replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d)).replace(/&amp;/g, '&').trim();
+function parseCoordStr(s) {
+  const out = [];
+  for (const t of s.trim().split(/\s+/)) { if (!t) continue; const p = t.split(','); const x = +p[0], y = +p[1]; if (isFinite(x) && isFinite(y)) out.push([x, y]); }
+  return out;
+}
+/** Lector KML rápido (por bloques de texto; apto para archivos de ~100 MB). Solo polígonos. */
+async function parseKML(text, onProgress) {
+  const schemaTypes = {}, order = [];
+  for (const m of text.slice(0, 200000).matchAll(/<SimpleField\b([^>]*)>/g)) {
+    const n = (m[1].match(/name="([^"]*)"/) || [])[1], t = (m[1].match(/type="([^"]*)"/) || [])[1];
+    if (n && !(n in schemaTypes)) { schemaTypes[n] = /float|double|int|short|uint/i.test(t || '') ? 'number' : 'text'; order.push(n); }
+  }
+  const feats = []; let pos = 0, nonPoly = 0, k = 0;
+  const seenFields = new Set(order);
+  for (;;) {
+    const s = text.indexOf('<Placemark', pos); if (s < 0) break;
+    const e = text.indexOf('</Placemark>', s); if (e < 0) break;
+    const b = text.slice(s, e); pos = e + 12;
+    const props = {};
+    const nm = b.match(/<name>([\s\S]*?)<\/name>/); if (nm) props.name = xmlUnesc(nm[1]);
+    for (const m of b.matchAll(/<SimpleData\s+name="([^"]*)"\s*(?:\/>|>([\s\S]*?)<\/SimpleData>)/g)) props[m[1]] = m[2] == null ? null : xmlUnesc(m[2]);
+    for (const m of b.matchAll(/<Data\s+name="([^"]*)"[^>]*>[\s\S]*?<value>([\s\S]*?)<\/value>/g)) props[m[1]] = xmlUnesc(m[2]);
+    for (const key in props) if (!seenFields.has(key)) { seenFields.add(key); order.push(key); }
+    const polys = [];
+    for (const pm of b.matchAll(/<Polygon[\s>][\s\S]*?<\/Polygon>/g)) {
+      const pg = pm[0];
+      const outer = pg.match(/<outerBoundaryIs>[\s\S]*?<coordinates>([\s\S]*?)<\/coordinates>/);
+      if (!outer) continue;
+      const rings = [parseCoordStr(outer[1])];
+      for (const im of pg.matchAll(/<innerBoundaryIs>[\s\S]*?<coordinates>([\s\S]*?)<\/coordinates>/g)) rings.push(parseCoordStr(im[1]));
+      polys.push(rings);
+    }
+    let geometry = null;
+    if (polys.length === 1) geometry = { type: 'Polygon', coordinates: polys[0] };
+    else if (polys.length > 1) geometry = { type: 'MultiPolygon', coordinates: polys };
+    else if (/<(Point|LineString)[\s>]/.test(b)) { nonPoly++; geometry = { type: /<Point/.test(b) ? 'Point' : 'LineString', coordinates: [] }; }
+    feats.push({ type: 'Feature', properties: props, geometry });
+    if (++k % 1500 === 0) { onProgress && onProgress(pos / text.length); await sleep0(); }
+  }
+  // Tipos: SimpleField del esquema; si no hay, inferir
+  const types = {};
+  for (const f of order) types[f] = schemaTypes[f] || null;
+  return { feats, fields: order, types };
+}
+
+/** Inferencia de tipos para campos sin tipo declarado (KML / GeoJSON) */
+function inferTypes(feats, fields, types) {
+  const reDate = /^\d{4}-\d{2}-\d{2}([T ][\d:.]+Z?)?$/;
+  for (const f of fields) {
+    if (types[f] === 'number') {
+      for (const ft of feats) { const v = ft.properties[f]; if (v != null && v !== '') { const n = +v; ft.properties[f] = isFinite(n) ? n : null; } else ft.properties[f] = null; }
+      continue;
+    }
+    if (types[f] === 'text' || types[f] === 'date') continue;
+    let num = true, date = true, any = false;
+    for (let i = 0; i < feats.length && (num || date); i += Math.max(1, Math.floor(feats.length / 3000))) {
+      const v = feats[i].properties[f]; if (v == null || v === '') continue; any = true;
+      if (typeof v !== 'number' && !(/^-?\d+(\.\d+)?$/.test(String(v).trim()) && !/^0\d/.test(String(v).trim()))) num = false;
+      if (!reDate.test(String(v))) date = false;
+    }
+    types[f] = !any ? 'text' : num ? 'number' : date ? 'date' : 'text';
+    if (types[f] === 'number') for (const ft of feats) { const v = ft.properties[f]; ft.properties[f] = v == null || v === '' ? null : +v; }
+    if (types[f] === 'date') for (const ft of feats) { const v = ft.properties[f]; ft.properties[f] = v ? String(v).slice(0, 10) : null; }
+  }
+}
+
+/* =====================================================================================
+   5. FLUJO DE CARGA
+   ===================================================================================== */
+async function handleFiles(fileList) {
+  const files = [...fileList]; if (!files.length) return;
+  showLoading('Leyendo archivos…', 0.02); await sleep0();
+  try {
+    let entries = [];
+    for (const f of files) {
+      const x = extOf(f.name);
+      if (x === 'zip') entries.push(...await entriesFromZip(f));
+      else if (x === 'kmz') {
+        const inner = await entriesFromZip(f); const k = inner.find(e => extOf(e.name) === 'kml');
+        if (!k) throw new Error('El .kmz no contiene un archivo .kml.');
+        entries.push({ name: f.name.replace(/\.kmz$/i, '.kml'), ab: k.ab, text: k.text });
+      } else entries.push(entryFromFile(f));
+    }
+    const parts = await partsFromEntries(entries);
+    if (parts.kml) await loadKML(parts.kml);
+    else await loadShapefile(parts);
+  } catch (err) {
+    console.error(err);
+    toast('<b>No se pudo cargar la cobertura.</b><br>' + esc(err.message || err), 'error', 12000);
+  } finally { hideLoading(); $('#fileInput').value = ''; }
+}
+
+async function loadShapefile(parts) {
+  showLoading('Leyendo geometrías (.shp)…', 0.08); await sleep0();
+  let geoms;
+  try { geoms = shp.parseShp(parts.shp); }
+  catch (e) { throw new Error('El .shp está dañado o no es válido (' + e.message + ').'); }
+  if (!geoms || !geoms.length || geoms.every(g => !g)) throw new Error('Geometría vacía: el .shp no contiene entidades.');
+  let dbf = { fields: [], types: {}, decs: {}, recs: [] }, encInfo = null;
+  if (parts.dbf) {
+    showLoading('Leyendo atributos (.dbf)…', 0.2); await sleep0();
+    encInfo = detectEncoding(parts.dbf, parts.cpg, 'auto');
+    dbf = parseDBF(parts.dbf, encInfo.enc);
+    if (dbf.recs.length !== geoms.length) toast(`El .dbf tiene ${fmt(dbf.recs.length, 0)} registros y el .shp ${fmt(geoms.length, 0)} geometrías; se emparejan por orden.`, 'warn');
+  }
+  const sample = firstCoord(geoms.find(g => g && firstCoord(g)));
+  const crs = await resolveCRS(parts.prj, sample);
+  showLoading('Reproyectando a WGS84…', 0.3); await sleep0();
+  const isIdentity = /longlat|GEOGCS\["GCS_WGS_1984"|EPSG:4326/.test(crs.name) && sample && plausible(sample);
+  const feats = [];
+  for (let i = 0; i < geoms.length; i++) {
+    let g = geoms[i];
+    if (g && !isIdentity) { try { g = { type: g.type, coordinates: reprojectCoords(g.coordinates, crs.fn) }; } catch (e) { g = null; } }
+    feats.push({ type: 'Feature', properties: dbf.recs[i] || {}, geometry: g, _rec: i });
+    if (i % 2000 === 0) { showLoading('Reproyectando a WGS84…', 0.3 + 0.3 * i / geoms.length); await sleep0(); }
+  }
+  await finalizeLoad({
+    feats, fields: dbf.fields, types: dbf.types, decs: dbf.decs,
+    src: { name: parts.name, kind: 'Shapefile', crs: crs.name, enc: encInfo ? encInfo.enc : null, encWhy: encInfo ? encInfo.why : null, cpg: parts.cpg },
+    dbfBuf: parts.dbf,
+  });
+}
+
+async function loadKML(entry) {
+  showLoading('Leyendo KML…', 0.05); await sleep0();
+  const text = decodeXml(await entry.ab());
+  const r = await parseKML(text, p => showLoading('Leyendo KML… ' + Math.round(p * 100) + '%', 0.05 + 0.5 * p));
+  if (!r.feats.length) throw new Error('El KML no contiene Placemarks (geometría vacía).');
+  inferTypes(r.feats, r.fields, r.types);
+  await finalizeLoad({ feats: r.feats, fields: r.fields, types: r.types, decs: {}, src: { name: entry.name.replace(/^.*[\\/]/, ''), kind: 'KML', crs: 'WGS84 geográficas (KML)', enc: 'utf-8', encWhy: 'según declaración XML' } });
+}
+
+/** Valida la geometría. Devuelve {skip, issues[]} y corrige anillos sin cerrar. */
+function checkGeom(g) {
+  if (!g) return { skip: 'sin geometría' };
+  if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return { skip: 'no es polígono (' + g.type + ')' };
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  if (!polys || !polys.length || !polys[0] || !polys[0].length) return { skip: 'geometría vacía' };
+  const issues = [];
+  for (const poly of polys) for (let r = 0; r < poly.length; r++) {
+    const ring = poly[r];
+    for (const c of ring) if (!isFinite(c[0]) || !isFinite(c[1])) return { skip: 'coordenadas no numéricas' };
+    if (ring.length && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])) { ring.push([ring[0][0], ring[0][1]]); issues.push('anillo no cerrado (corregido)'); }
+    if (ring.length < 4) { if (r === 0 && ring.length < 3) return { skip: 'polígono con menos de 3 vértices' }; issues.push('anillo con menos de 4 vértices'); }
+  }
+  return { issues };
+}
+
+async function finalizeLoad(d) {
+  const id = ++S.loadId;
+  showLoading('Validando geometrías y calculando áreas…', 0.6); await sleep0();
+  const skipped = {}, invalid = {}; const feats = [];
+  const n0 = d.feats.length;
+  for (let i = 0; i < n0; i++) {
+    const f = d.feats[i]; const r = checkGeom(f.geometry);
+    if (r.skip) { skipped[r.skip] = (skipped[r.skip] || 0) + 1; continue; }
+    if (r.issues.length) { f._invalid = true; for (const x of new Set(r.issues)) invalid[x] = (invalid[x] || 0) + 1; }
+    feats.push(f);
+  }
+  if (!feats.length) throw new Error('Geometría vacía: ninguna entidad tiene un polígono válido. ' + Object.entries(skipped).map(([k, v]) => `${v} ${k}`).join(', '));
+  // Caché de área (ha), bbox y centroide — se calculan una sola vez
+  const n = feats.length;
+  const area = new Float64Array(n), bbox = new Array(n), cent = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const f = feats[i];
+    area[i] = turf.area(f) / 10000;
+    bbox[i] = turf.bbox(f);
+    cent[i] = turf.centroid(f).geometry.coordinates;
+    if (i % 1500 === 0) { showLoading('Calculando áreas… ' + fmt(i, 0) + ' de ' + fmt(n, 0), 0.6 + 0.25 * i / n); await sleep0(); }
+  }
+  Object.assign(S, {
+    feats, fields: d.fields, types: d.types, decs: d.decs || {}, area, bbox, cent, pof: new Array(n),
+    recIdx: feats.map(f => f._rec), src: d.src, dbfBuf: d.dbfBuf || null,
+    issues: { skipped, invalid, total: n0 }, kinks: null,
+    filters: {}, quick: '', sel: new Set(), theme: null, mask: new Uint8Array(n).fill(1), nActive: n,
+    numCols: {}, quickIdx: null, searchIdx: null, styleKey: new Array(n),
+  });
+  for (const f of d.fields) if (!S.types[f]) S.types[f] = 'text';
+  detectSpecialFields();
+  showLoading('Dibujando ' + fmt(n, 0) + ' predios…', 0.9); await sleep0();
+  buildLayer();
+  buildUI();
+  hideLoading();
+  map.fitBounds(layerBounds(), { padding: [20, 20] });
+  const nSk = Object.values(skipped).reduce((a, b) => a + b, 0);
+  toast(`<b>${esc(d.src.name)}</b>: ${fmt(n, 0)} predios cargados${nSk ? `, ${fmt(nSk, 0)} omitidos` : ''}.`, 'info');
+  checkKinksAsync(id);
+}
+
+/** Detecta el campo identificador y el campo de superficie del DBF */
+function detectSpecialFields() {
+  const F = S.fields;
+  const pick = res => { for (const re of res) { const f = F.find(x => re.test(x)); if (f) return f; } return null; };
+  S.labelField = pick([/^(id_?predio|rol|rol_?predio)$/i, /^(nombre|nom_?predio|name|predio)$/i, /^id$/i, /(^|_)(rol|predio)(_|$)/i, /^(fid|objectid|id_.*)$/i]) || F[0] || null;
+  const nums = F.filter(f => S.types[f] === 'number');
+  S.areaField = (() => { for (const re of [/(^|_)(sup|superf|superficie)[^a-z]*(ha)?/i, /(^|_)ha(s)?$/i, /hect/i, /area/i]) { const f = nums.find(x => re.test(x)); if (f) return f; } return null; })();
+  computeAreaFactor();
+}
+function computeAreaFactor() {
+  S.areaFactor = 1;
+  if (!S.areaField) return;
+  let a = 0, b = 0;
+  for (let i = 0; i < S.feats.length; i++) { const v = S.feats[i].properties[S.areaField]; if (v != null && isFinite(v)) { a += v; b += S.area[i]; } }
+  const r = b ? a / b : 1;
+  if (r > 3000 && r < 30000) S.areaFactor = 1 / 10000; // campo en m²
+}
+
+/** Revisión de auto-intersecciones en segundo plano (no bloquea la interfaz) */
+async function checkKinksAsync(id) {
+  const n = S.feats.length; let bad = 0, skippedBig = 0, t0 = performance.now();
+  for (let i = 0; i < n; i++) {
+    if (id !== S.loadId) return;
+    const f = S.feats[i]; let nv = 0; const g = f.geometry;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    for (const p of polys) for (const r of p) nv += r.length;
+    if (nv > 1500) { skippedBig++; continue; }
+    try { if (turf.kinks(f).features.length) { bad++; f._invalid = true; f._kink = true; } } catch (e) { }
+    if (performance.now() - t0 > 12) { await new Promise(r => setTimeout(r, 30)); t0 = performance.now(); } // cede el hilo para no trabar la interfaz
+  }
+  if (id !== S.loadId) return;
+  S.kinks = { bad, skippedBig };
+  renderValidation();
+}
+
+/* =====================================================================================
+   6. MAPA: mapas base, capa de predios (canvas), estilos, hover, popup, leyenda, coordenadas
+   ===================================================================================== */
+const map = L.map('map', { zoomControl: true, boxZoom: false }).setView([-37.3, -72.5], 8);
+const canvasR = L.canvas({ padding: 0.5, tolerance: 4 });
+const esri = (svc, attr, o = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: o.max || 19, attribution: attr, ...o });
+const ATT_IMG = 'Imágenes © Esri, Maxar, Earthstar Geographics';
+const basemaps = {
+  sat: esri('World_Imagery', ATT_IMG),
+  hyb: L.layerGroup([esri('World_Imagery', ATT_IMG), esri('Reference/World_Boundaries_and_Places', 'Etiquetas © Esri'), esri('Reference/World_Transportation', '', { opacity: 0.7 })]),
+  topo: esri('World_Topo_Map', '© Esri, HERE, Garmin, USGS'),
+  street: esri('World_Street_Map', '© Esri, HERE, Garmin, USGS'),
+  gray: esri('Canvas/World_Light_Gray_Base', '© Esri, HERE, Garmin', { max: 16 }),
+  none: L.layerGroup(),
+};
+const DARK_BASES = new Set(['sat', 'hyb']);
+const store = { get(k, d) { try { const v = localStorage.getItem('tp4_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('tp4_' + k, JSON.stringify(v)); } catch (e) { } } };
+let curBase = null, curBaseKey = null;
+function setBase(k) {
+  if (!basemaps[k]) k = 'sat';
+  if (curBase) map.removeLayer(curBase);
+  curBase = basemaps[k].addTo(map); curBaseKey = k;
+  if (curBase.bringToBack) curBase.bringToBack(); else curBase.eachLayer(l => l.bringToBack && l.bringToBack());
+  $('#selBase').value = k; store.set('base', k);
+  map.getContainer().classList.toggle('dark', DARK_BASES.has(k)); map.getContainer().classList.toggle('nobase', k === 'none');
+  if (S.layers && S.layers.length) { S.styleKey = new Array(S.layers.length); refreshStyles(); }
+}
+setBase(store.get('base', 'sat'));
+$('#selBase').onchange = e => setBase(e.target.value);
+L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+
+// Coordenadas del cursor (lat/lon y UTM)
+const CoordCtl = L.Control.extend({ onAdd() { const d = L.DomUtil.create('div', 'mapbox coords'); d.innerHTML = 'Mueva el cursor sobre el mapa'; return d; } });
+const coordCtl = new CoordCtl({ position: 'bottomleft' }).addTo(map);
+map.on('mousemove', e => {
+  const { lat, lng } = e.latlng; const u = toUTM(lng, lat);
+  coordCtl.getContainer().innerHTML = `Lat ${fmt(lat, 5)} · Lon ${fmt(lng, 5)}<br>UTM ${u.z}${lat < 0 ? 'S' : 'N'} · E ${fmt(u.e, 0)} · N ${fmt(u.n, 0)}`;
+});
+
+// Leyenda dinámica
+const LegendCtl = L.Control.extend({ onAdd() { const d = L.DomUtil.create('div', 'mapbox legend'); d.style.display = 'none'; L.DomEvent.disableScrollPropagation(d); return d; } });
+const legendCtl = new LegendCtl({ position: 'bottomright' }).addTo(map);
+
+let gLayer = null;
+const hoverTip = L.tooltip({ direction: 'top', offset: [0, -8], className: 'tip', opacity: 0.95 });
+let hoverIdx = -1;
+
+const COL = { base: '#2f7a3a', baseLine: '#1d4d2a', filt: '#3aa35a', sel: '#f08a24', selLine: '#a8460a', dim: '#9a9a90', hover: '#ffd23f' };
+function anyFilter() { return S.quick.trim() !== '' || Object.keys(S.filters).length > 0; }
+/** Estilo de cada predio según filtro, selección y simbología */
+function styleFor(i) { const st = styleRaw(i); st.fillOpacity *= S.opac; return st; }
+function styleRaw(i) {
+  const dk = DARK_BASES.has(curBaseKey);
+  const fa = anyFilter(), inF = S.mask[i] === 1, sel = S.sel.has(i);
+  const fill = S.theme ? S.theme.color(i) : null;
+  if (sel) return { color: COL.selLine, weight: 2.5, opacity: 1, fillColor: COL.sel, fillOpacity: 0.65 };
+  if ((fa && !inF) || (!fa && S.sel.size > 0)) return { color: COL.dim, weight: 0.5, opacity: 0.35, fillColor: fill || COL.dim, fillOpacity: fill ? 0.12 : 0.06 };
+  if (fa && inF) return { color: dk ? '#b8ff8a' : '#0f3b1d', weight: 1.6, opacity: 1, fillColor: fill || COL.filt, fillOpacity: 0.6 };
+  return { color: dk ? (fill ? '#ffffff' : '#d9f7b8') : (fill ? '#3b3b33' : COL.baseLine), weight: dk ? 1.2 : 0.9, opacity: 0.9, fillColor: fill || COL.base, fillOpacity: fill ? 0.6 : 0.32 };
+}
+function refreshStyles() {
+  const L_ = S.layers;
+  for (let i = 0; i < L_.length; i++) {
+    const st = styleFor(i); const k = st.color + st.weight + st.fillColor + st.fillOpacity + st.opacity;
+    if (S.styleKey[i] !== k) { S.styleKey[i] = k; L_[i].setStyle(st); }
+  }
+}
+function layerBounds(idx) {
+  let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+  const it = idx || S.bbox.keys();
+  for (const i of it) { const b = S.bbox[i]; if (b[0] < x0) x0 = b[0]; if (b[1] < y0) y0 = b[1]; if (b[2] > x1) x1 = b[2]; if (b[3] > y1) y1 = b[3]; }
+  return L.latLngBounds([y0, x0], [y1, x1]);
+}
+/** Nombre secundario (p. ej. NOMBRE) para tooltips y listas, si difiere del identificador */
+const nameField = () => S.fields.find(f => f !== S.labelField && /^(nombre|nom_?predio|name|predio|fundo)$/i.test(f)) || null;
+const fullLabel = i => { const nf = nameField(); const v = nf ? S.feats[i].properties[nf] : null; return labelOf(i) + (v ? ' · ' + v : ''); };
+const labelOf = i => {
+  const f = S.labelField; const v = f ? S.feats[i].properties[f] : null;
+  return v == null || v === '' ? 'Predio ' + (i + 1) : (typeof v === 'number' ? fmtVal(f, v) : String(v));
+};
+function fmtVal(field, v) {
+  if (v == null || v === '') return '–';
+  if (typeof v === 'number') {
+    if (/(^|_)(id|rol|cod|fid|objectid|a[nñ]o|anio|agno|year)|^(id|cod|rol|a[nñ]o|anio)/i.test(field) && Number.isInteger(v)) return String(v);
+    const d = Number.isInteger(v) ? 0 : Math.min(Math.max(S.decs[field] || 2, 1), 4);
+    return fmt(v, d);
+  }
+  if (S.types[field] === 'date') { const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[3]}-${m[2]}-${m[1]}`; }
+  return String(v);
+}
+
+function buildLayer() {
+  if (gLayer) map.removeLayer(gLayer);
+  map.closePopup();
+  S.layers = [];
+  let k = 0;
+  gLayer = L.geoJSON({ type: 'FeatureCollection', features: S.feats }, {
+    renderer: canvasR,
+    style: () => styleFor(k),
+    onEachFeature: (f, layer) => { layer._i = k; S.layers.push(layer); k++; },
+  });
+  S.styleKey = new Array(S.layers.length);
+  gLayer.on('mouseover', e => {
+    const lyr = e.propagatedFrom || e.sourceTarget || e.layer; if (!lyr || lyr._i == null) return;
+    hoverIdx = lyr._i;
+    lyr.setStyle({ color: COL.hover, weight: 3, opacity: 1 }); S.styleKey[hoverIdx] = null;
+    hoverTip.setContent(esc(fullLabel(hoverIdx)) + `<br><span style="font-weight:400">${fmtHa(S.area[hoverIdx])}</span>`).setLatLng(e.latlng);
+    map.openTooltip(hoverTip);
+  });
+  gLayer.on('mousemove', e => { if (hoverIdx >= 0) hoverTip.setLatLng(e.latlng); });
+  gLayer.on('mouseout', e => {
+    const lyr = e.propagatedFrom || e.sourceTarget || e.layer;
+    if (lyr && lyr._i != null) { const st = styleFor(lyr._i); lyr.setStyle(st); S.styleKey[lyr._i] = null; }
+    hoverIdx = -1; map.closeTooltip(hoverTip);
+  });
+  gLayer.on('click', e => {
+    if (S.mode !== 'normal') return; // las herramientas reciben el clic del mapa
+    const lyr = e.propagatedFrom || e.sourceTarget || e.layer; if (!lyr || lyr._i == null) return;
+    const i = lyr._i, oe = e.originalEvent || {};
+    if (oe.ctrlKey || oe.metaKey || oe.shiftKey) { if (S.sel.has(i)) S.sel.delete(i); else S.sel.add(i); onSelectionChanged(); }
+    else { S.sel = new Set([i]); onSelectionChanged(); openPopup(i, e.latlng); }
+    syncTableTo(i);
+  });
+  gLayer.addTo(map);
+}
+function openPopup(i, latlng) {
+  const p = S.feats[i].properties;
+  let rows = `<tr class="hl"><td>Área calculada</td><td>${fmtHa(S.area[i])}</td></tr>`;
+  if (S.areaField && p[S.areaField] != null) rows += `<tr><td>${esc(S.areaField)} (.dbf)</td><td>${esc(fmtVal(S.areaField, p[S.areaField]))}${S.areaFactor !== 1 ? ' m²' : ''}</td></tr>`;
+  for (const f of S.fields) if (p[f] != null && p[f] !== '') rows += `<tr><td>${esc(f)}</td><td>${esc(fmtVal(f, p[f]))}</td></tr>`;
+  if (S.feats[i]._invalid) rows += `<tr><td>Validación</td><td style="color:#b3261e">Geometría con problemas${S.feats[i]._kink ? ' (auto-intersección)' : ''}</td></tr>`;
+  L.popup({ maxWidth: 360, maxHeight: 320 }).setLatLng(latlng || L.latLng(S.cent[i][1], S.cent[i][0]))
+    .setContent(`<b style="font-size:14px">${esc(fullLabel(i))}</b><table class="popt">${rows}</table>`).openOn(map);
+}
+function zoomTo(i) {
+  const b = S.bbox[i];
+  map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [60, 60], maxZoom: 17 });
+}
+
+/* ---------- Simbología temática ---------- */
+const CAT_PAL = ['#2f7a3a', '#c48a26', '#4e79a7', '#b3541e', '#7b4ea3', '#59a14f', '#e15759', '#8c6d31', '#17a2b8', '#d4a5a5', '#6b8e23', '#a0522d'];
+const SEQ_PAL = ['#f3efc9', '#cfe09b', '#93c26b', '#4f9a4a', '#1d6334'];
+function buildTheme() {
+  const field = $('#selTheme').value; let mode = $('#selThemeMode').value;
+  if (!field) { S.theme = null; renderLegend(); refreshStyles(); return; }
+  const vals = S.feats.map(f => f.properties[field]);
+  if (mode === 'auto') mode = S.types[field] === 'number' ? 'q' : 'cat';
+  if (mode !== 'cat' && S.types[field] !== 'number') { mode = 'cat'; $('#selThemeMode').value = 'cat'; }
+  if (mode === 'cat') {
+    const cnt = new Map(); for (const v of vals) { const k = v == null || v === '' ? '(vacío)' : String(v); cnt.set(k, (cnt.get(k) || 0) + 1); }
+    const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
+    const cmap = new Map(top.slice(0, 12).map(([k], j) => [k, CAT_PAL[j]]));
+    const other = top.slice(12).reduce((a, [, c]) => a + c, 0);
+    const cols = vals.map(v => cmap.get(v == null || v === '' ? '(vacío)' : String(v)) || '#bdb6a6');
+    S.theme = { field, color: i => cols[i], legend: top.slice(0, 12).map(([k, c]) => [cmap.get(k), (S.types[field] === 'number' ? fmtVal(field, +k) : k), c]).concat(other ? [['#bdb6a6', 'Otros (' + (top.length - 12) + ' valores)', other]] : []) };
+  } else {
+    const nums = vals.filter(v => v != null && isFinite(v)).sort((a, b) => a - b);
+    if (!nums.length) { S.theme = null; renderLegend(); refreshStyles(); return; }
+    let br = [];
+    if (mode === 'q') { for (let q = 1; q < 5; q++) br.push(nums[Math.floor(q * nums.length / 5)]); br = [...new Set(br)]; }
+    else { const a = nums[0], b = nums[nums.length - 1]; for (let q = 1; q < 5; q++) br.push(a + (b - a) * q / 5); }
+    const cls = v => { let c = 0; while (c < br.length && v >= br[c]) c++; return c; };
+    const nC = br.length + 1; const pal = nC >= 5 ? SEQ_PAL : SEQ_PAL.slice(5 - nC);
+    const cols = vals.map(v => v == null || !isFinite(v) ? '#d9d4c8' : pal[cls(v)]);
+    const counts = new Array(nC).fill(0); for (const v of vals) if (v != null && isFinite(v)) counts[cls(v)]++;
+    const edges = [nums[0], ...br, nums[nums.length - 1]];
+    const d = S.decs[field] ? Math.min(S.decs[field], 2) : (nums.some(v => !Number.isInteger(v)) ? 2 : 0);
+    S.theme = { field, color: i => cols[i], legend: pal.map((c, j) => [c, `${fmt(edges[j], d)} – ${fmt(edges[j + 1], d)}`, counts[j]]) };
+  }
+  renderLegend(); refreshStyles();
+}
+function renderLegend() {
+  const d = legendCtl.getContainer();
+  if (!S.theme) { d.style.display = 'none'; return; }
+  d.style.display = 'block';
+  d.innerHTML = `<b>${esc(S.theme.field)}</b>` + S.theme.legend.map(([c, l, n]) => `<div class="it"><i style="background:${c}"></i><span>${esc(l)}</span><span class="muted" style="margin-left:auto;padding-left:8px">${fmt(n, 0)}</span></div>`).join('');
+}
+
+/* =====================================================================================
+   7. FILTROS (dinámicos por tipo de campo, lógica AND) Y BÚSQUEDA RÁPIDA
+   ===================================================================================== */
+const catKey = v => v == null || v === '' ? '(vacío)' : String(v);
+function numCol(f) {
+  if (S.numCols[f]) return S.numCols[f];
+  const a = new Float64Array(S.feats.length);
+  for (let i = 0; i < a.length; i++) { const v = S.feats[i].properties[f]; a[i] = v == null ? NaN : +v; }
+  return (S.numCols[f] = a);
+}
+function quickFields() {
+  const qf = S.fields.filter(f => /(^|_)(id|rol|nom|nombre|name|predio|cod|fundo)/i.test(f));
+  if (S.labelField && !qf.includes(S.labelField)) qf.unshift(S.labelField);
+  return qf.length ? qf : S.fields.filter(f => S.types[f] === 'text');
+}
+function buildQuickIdx() { if (!S.quickIdx) { const qf = quickFields(); S.quickIdx = S.feats.map(f => norm(qf.map(k => f.properties[k] ?? '').join(' | '))); } }
+function applyFilters() {
+  const n = S.feats.length; const mask = S.mask;
+  const fl = Object.entries(S.filters);
+  const q = norm(S.quick.trim());
+  if (q) buildQuickIdx();
+  const tests = fl.map(([f, st]) => {
+    if (st.kind === 'cat') return i => st.allowed.has(catKey(S.feats[i].properties[f]));
+    if (st.kind === 'num') { const col = numCol(f); return i => col[i] >= st.min && col[i] <= st.max; }
+    return i => { const v = S.feats[i].properties[f]; return v != null && (!st.from || v >= st.from) && (!st.to || v <= st.to); };
+  });
+  let cnt = 0;
+  for (let i = 0; i < n; i++) {
+    let ok = !q || S.quickIdx[i].includes(q);
+    for (let t = 0; ok && t < tests.length; t++) ok = tests[t](i);
+    mask[i] = ok ? 1 : 0; if (ok) cnt++;
+  }
+  S.nActive = cnt;
+  const nf = fl.length + (q ? 1 : 0);
+  $('#fBadge').hidden = !nf; $('#fBadge').textContent = nf;
+  $('#quickInfo').textContent = q ? `${fmt(cnt, 0)} predios coinciden` : '';
+  $$('#filterList details.flt').forEach(d => d.classList.toggle('active', !!S.filters[d.dataset.f]));
+  refreshStyles(); updateDashboard(); tableState.page = 0; renderTable(); renderSelInfo(); updateLabels();
+}
+const applyFiltersSoon = debounce(applyFilters, 150);
+const activeIdx = () => { const out = []; for (let i = 0; i < S.mask.length; i++) if (S.mask[i]) out.push(i); return out; };
+
+function buildFilterList() {
+  const box = $('#filterList'); box.innerHTML = '';
+  for (const f of S.fields) {
+    const d = document.createElement('details'); d.className = 'flt'; d.dataset.f = f;
+    const t = S.types[f];
+    d.innerHTML = `<summary><span>${esc(f)}</span><span class="tb">${t === 'number' ? 'número' : t === 'date' ? 'fecha' : 'texto'}</span></summary><div class="fbody"></div>`;
+    d.addEventListener('toggle', () => { if (d.open) renderFilterBody(d, f); });
+    box.appendChild(d);
+  }
+}
+function renderFilterBody(d, f) {
+  const body = $('.fbody', d); const t = S.types[f];
+  if (t === 'number') {
+    const col = numCol(f); let mn = Infinity, mx = -Infinity, nn = 0;
+    for (const v of col) if (!Number.isNaN(v)) { nn++; if (v < mn) mn = v; if (v > mx) mx = v; }
+    if (!nn) { body.innerHTML = '<span class="small muted">Campo sin valores.</span>'; return; }
+    const st = S.filters[f] || { kind: 'num', min: mn, max: mx };
+    const dec = Number.isInteger(mn) && Number.isInteger(mx) && (mx - mn) > 20 ? 0 : 3;
+    const step = mx > mn ? (mx - mn) / 1000 : 1;
+    body.innerHTML = `<div class="range2"><div class="track"></div><div class="fill"></div>
+      <input type="range" class="r1" min="${mn}" max="${mx}" step="${step}" value="${st.min}" aria-label="Mínimo">
+      <input type="range" class="r2" min="${mn}" max="${mx}" step="${step}" value="${st.max}" aria-label="Máximo"></div>
+      <div class="row"><label><span class="f">Mín.</span><input class="i n1" value="${fmt(st.min, dec)}"></label><label><span class="f">Máx.</span><input class="i n2" value="${fmt(st.max, dec)}"></label></div>
+      <div class="small muted" style="margin-top:4px">Rango: ${fmt(mn, dec)} – ${fmt(mx, dec)} · ${fmt(nn, 0)} con valor</div>
+      <button class="btn" style="margin-top:6px">Quitar filtro</button>`;
+    const r1 = $('.r1', body), r2 = $('.r2', body), n1 = $('.n1', body), n2 = $('.n2', body), fill = $('.fill', body);
+    const paint = () => { const a = (+r1.value - mn) / ((mx - mn) || 1) * 100, b = (+r2.value - mn) / ((mx - mn) || 1) * 100; fill.style.left = a + '%'; fill.style.width = Math.max(0, b - a) + '%'; };
+    const set = (lo, hi, fromNum) => {
+      if (lo > hi) [lo, hi] = [hi, lo];
+      if (!fromNum) { n1.value = fmt(lo, dec); n2.value = fmt(hi, dec); } else { r1.value = lo; r2.value = hi; }
+      paint();
+      if (lo <= mn && hi >= mx) delete S.filters[f]; else S.filters[f] = { kind: 'num', min: lo, max: hi };
+      applyFiltersSoon();
+    };
+    r1.oninput = () => set(+r1.value <= mn + step / 2 ? mn : +r1.value, +r2.value >= mx - step / 2 ? mx : +r2.value);
+    r2.oninput = r1.oninput;
+    const fromN = () => { const a = parseNum(n1.value), b = parseNum(n2.value); set(isFinite(a) ? a : mn, isFinite(b) ? b : mx, true); };
+    n1.onchange = fromN; n2.onchange = fromN;
+    $('button', body).onclick = () => { delete S.filters[f]; renderFilterBody(d, f); applyFilters(); };
+    paint();
+  } else if (t === 'date') {
+    const st = S.filters[f] || {};
+    const vals = S.feats.map(x => x.properties[f]).filter(Boolean).sort();
+    body.innerHTML = `<div class="row"><label><span class="f">Desde</span><input type="date" class="i d1" value="${esc(st.from || '')}" min="${esc(vals[0] || '')}" max="${esc(vals[vals.length - 1] || '')}"></label>
+      <label><span class="f">Hasta</span><input type="date" class="i d2" value="${esc(st.to || '')}" min="${esc(vals[0] || '')}" max="${esc(vals[vals.length - 1] || '')}"></label></div>
+      <div class="small muted">Fechas entre ${esc(fmtVal(f, vals[0]))} y ${esc(fmtVal(f, vals[vals.length - 1]))}</div>`;
+    const upd = () => { const a = $('.d1', body).value, b = $('.d2', body).value; if (!a && !b) delete S.filters[f]; else S.filters[f] = { kind: 'date', from: a, to: b }; applyFilters(); };
+    $('.d1', body).onchange = upd; $('.d2', body).onchange = upd;
+  } else {
+    const cnt = new Map(); for (const x of S.feats) { const k = catKey(x.properties[f]); cnt.set(k, (cnt.get(k) || 0) + 1); }
+    const all = [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'));
+    body.innerHTML = `<input class="i fs" type="search" placeholder="Buscar valor… (${fmt(all.length, 0)} valores)">
+      <div class="btns"><button class="btn b1">Marcar visibles</button><button class="btn b2">Desmarcar visibles</button><button class="btn b3">Quitar filtro</button></div>
+      <div class="vals"></div>`;
+    const vals = $('.vals', body), fs = $('.fs', body);
+    let shown = [];
+    const draw = () => {
+      const q = norm(fs.value); const st = S.filters[f];
+      shown = all.filter(([k]) => !q || norm(k).includes(q));
+      const lim = shown.slice(0, 300);
+      vals.innerHTML = lim.map(([k, c], j) => `<label><input type="checkbox" data-j="${j}" ${!st || st.allowed.has(k) ? 'checked' : ''}><span>${esc(k)}</span><span class="c">${fmt(c, 0)}</span></label>`).join('')
+        + (shown.length > 300 ? `<div class="small muted">… y ${fmt(shown.length - 300, 0)} valores más; use el buscador.</div>` : '') + (!shown.length ? '<div class="small muted">Sin coincidencias.</div>' : '');
+    };
+    const ensure = () => S.filters[f] || (S.filters[f] = { kind: 'cat', allowed: new Set(all.map(([k]) => k)) });
+    const finish = () => { const st = S.filters[f]; if (st && st.allowed.size === all.length) delete S.filters[f]; applyFilters(); };
+    vals.onchange = e => { const j = e.target.dataset.j; if (j == null) return; const k = shown[+j][0]; const st = ensure(); if (e.target.checked) st.allowed.add(k); else st.allowed.delete(k); finish(); };
+    fs.oninput = draw;
+    $('.b1', body).onclick = () => { const st = ensure(); shown.forEach(([k]) => st.allowed.add(k)); finish(); draw(); };
+    $('.b2', body).onclick = () => { const st = ensure(); shown.forEach(([k]) => st.allowed.delete(k)); finish(); draw(); };
+    $('.b3', body).onclick = () => { delete S.filters[f]; applyFilters(); draw(); };
+    draw();
+  }
+}
+/** Filtra por una categoría (desde un clic en el gráfico de barras) */
+function setCategoryFilter(f, key) {
+  if (S.types[f] === 'number') { const v = +key; S.filters[f] = { kind: 'num', min: v, max: v }; }
+  else S.filters[f] = { kind: 'cat', allowed: new Set([key]) };
+  const d = $(`#filterList details[data-f="${CSS.escape(f)}"]`); if (d && d.open) renderFilterBody(d, f);
+  applyFilters();
+  toast(`Filtro aplicado: ${esc(f)} = ${esc(key)}`, 'info', 4000);
+}
+
+/* =====================================================================================
+   8. SELECCIÓN (clic, Ctrl/Shift, rectángulo) Y EXPORTACIÓN
+   ===================================================================================== */
+function onSelectionChanged() {
+  renderAvgStatus(); if (avgShown) { if (S.sel.size && D.a) distToSelected(true); else clearAvg(); }
+  refreshStyles(); renderSelInfo(); updateDashboard(); renderTable(true);
+  const b = $('.tabs .badge.sb'); if (b) b.remove();
+}
+function renderSelInfo() {
+  let a = 0; for (const i of S.sel) a += S.area[i];
+  $('#selInfo').innerHTML = S.sel.size ? `<b style="color:var(--sel)">${fmt(S.sel.size, 0)} predios seleccionados</b> · ${fmtHa(a)}` : '<span class="muted">Sin selección.</span>';
+  const target = S.sel.size ? `la selección (${fmt(S.sel.size, 0)} predios)` : `los predios filtrados (${fmt(S.nActive, 0)})`;
+  $('#expInfo').textContent = 'Se exportará ' + target + ', con atributos y área calculada.';
+}
+function exportIdx() { return S.sel.size ? [...S.sel].sort((a, b) => a - b) : activeIdx(); }
+function exportGeoJSON() {
+  const idx = exportIdx(); if (!idx.length) return toast('No hay predios para exportar.', 'warn');
+  const fc = { type: 'FeatureCollection', features: idx.map(i => ({ type: 'Feature', properties: { ...S.feats[i].properties, area_calc_ha: +S.area[i].toFixed(4) }, geometry: S.feats[i].geometry })) };
+  downloadText(baseName() + '_seleccion.geojson', JSON.stringify(fc), 'application/geo+json');
+}
+function exportCSV() {
+  const idx = exportIdx(); if (!idx.length) return toast('No hay predios para exportar.', 'warn');
+  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = [...S.fields, 'area_calc_ha', 'centroide_lat', 'centroide_lon'];
+  const lines = [head.map(q).join(';')];
+  for (const i of idx) { const p = S.feats[i].properties; lines.push([...S.fields.map(f => q(p[f])), q(+S.area[i].toFixed(4)), q(+S.cent[i][1].toFixed(6)), q(+S.cent[i][0].toFixed(6))].join(';')); }
+  downloadText(baseName() + '_seleccion.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+const baseName = () => (S.src.name || 'predios').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_');
+
+// Selección por rectángulo: dos clics (funciona con mouse y en tablet)
+let rectStart = null, rectShape = null;
+function rectClick(e) {
+  if (!rectStart) { rectStart = e.latlng; rectShape = L.rectangle([rectStart, rectStart], { color: COL.sel, weight: 2, dashArray: '5 4', fillOpacity: 0.08, interactive: false }).addTo(map); setModeText('Clic en la esquina opuesta del rectángulo'); return; }
+  const b = L.latLngBounds(rectStart, e.latlng);
+  const add = e.originalEvent && (e.originalEvent.ctrlKey || e.originalEvent.shiftKey || e.originalEvent.metaKey);
+  const rp = turf.bboxPolygon([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+  const W = b.getWest(), Sx = b.getSouth(), E = b.getEast(), N = b.getNorth();
+  const cand = [];
+  for (let i = 0; i < S.bbox.length; i++) { const bb = S.bbox[i]; if (bb[0] <= E && bb[2] >= W && bb[1] <= N && bb[3] >= Sx) cand.push(i); }
+  const precise = cand.length <= 4000;
+  const hits = cand.filter(i => { const bb = S.bbox[i]; if (bb[0] >= W && bb[2] <= E && bb[1] >= Sx && bb[3] <= N) return true; if (!precise) return true; try { return turf.booleanIntersects(rp, S.feats[i]); } catch (_) { return true; } });
+  if (!add) S.sel = new Set();
+  hits.forEach(i => S.sel.add(i));
+  map.removeLayer(rectShape); rectShape = null; rectStart = null;
+  setMode('normal'); onSelectionChanged();
+  toast(`${fmt(hits.length, 0)} predios seleccionados por rectángulo.`, 'info', 4000);
+}
+
+/* =====================================================================================
+   9. DASHBOARD: KPI, gráficos (Chart.js) y validación
+   ===================================================================================== */
+let chBar = null, chHist = null;
+Chart.defaults.font.family = '"Source Sans 3", system-ui, sans-serif';
+Chart.defaults.color = '#4a5546';
+function renderValidation() {
+  const I = S.issues; if (!I) return;
+  const sk = Object.entries(I.skipped), inv = Object.entries(I.invalid);
+  const nInv = S.feats.filter(f => f._invalid).length;
+  let h = '';
+  if (sk.length || nInv) {
+    h = `<div class="note${sk.length ? ' err' : ''}"><b>Validación de geometrías:</b> ${fmt(nInv, 0)} de ${fmt(S.feats.length, 0)} predios con problemas.`;
+    if (sk.length) h += `<br>Omitidas (no se dibujan): ${sk.map(([k, v]) => `${fmt(v, 0)} ${esc(k)}`).join('; ')}.`;
+    if (inv.length) h += `<br>${inv.map(([k, v]) => `${fmt(v, 0)} ${esc(k)}`).join('; ')}.`;
+    if (S.kinks) h += `<br>Auto-intersecciones: ${fmt(S.kinks.bad, 0)}${S.kinks.skippedBig ? ` (no revisados ${fmt(S.kinks.skippedBig, 0)} polígonos muy grandes)` : ''}.`;
+    else h += '<br><span class="muted">Revisando auto-intersecciones…</span>';
+    h += '</div>';
+  } else h = S.kinks ? '<div class="note ok">Todas las geometrías son válidas.</div>' : '<div class="note ok">Estructura válida. <span class="muted">Revisando auto-intersecciones…</span></div>';
+  $('#validInfo').innerHTML = h;
+}
+function updateDashboard() {
+  if (!S.feats.length) return;
+  const idx = activeIdx();
+  let sum = 0, mn = Infinity, mx = -Infinity, dsum = 0, dn = 0, dcalc = 0;
+  let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+  for (const i of idx) {
+    const a = S.area[i]; sum += a; if (a < mn) mn = a; if (a > mx) mx = a;
+    const b = S.bbox[i]; if (b[0] < x0) x0 = b[0]; if (b[1] < y0) y0 = b[1]; if (b[2] > x1) x1 = b[2]; if (b[3] > y1) y1 = b[3];
+    if (S.areaField) { const v = S.feats[i].properties[S.areaField]; if (v != null && isFinite(v)) { dsum += v * S.areaFactor; dn++; dcalc += a; } }
+  }
+  const n = idx.length, fa = anyFilter();
+  let selA = 0; for (const i of S.sel) selA += S.area[i];
+  const diff = dn ? (dcalc ? (dsum - dcalc) / dcalc * 100 : 0) : null;
+  $('#kpis').innerHTML = `
+    <div class="kpi"><div class="l">Predios ${fa ? 'filtrados' : 'totales'}</div><div class="v">${fmt(n, 0)}</div><div class="s">${fa ? 'de ' + fmt(S.feats.length, 0) + ' en total' : 'sin filtros activos'}</div></div>
+    <div class="kpi"><div class="l">Superficie calculada</div><div class="v">${fmt(sum, sum > 1000 ? 0 : 1)} ha</div><div class="s">${fa ? fmt(sum / (sumAll() || 1) * 100, 1) + '% del total' : 'Turf.js, geodésica'}</div></div>
+    <div class="kpi wide"><div class="l">Superficie del .dbf ${S.areaField ? '(' + esc(S.areaField) + (S.areaFactor !== 1 ? ', m² → ha' : '') + ')' : ''}</div>
+      <div class="v" style="font-size:17px">${S.areaField ? fmt(dsum, 1) + ' ha' : '—'}</div>
+      <div class="s">${S.areaField ? `Diferencia con lo calculado: ${fmt(diff, 2)}% (${fmt(dsum - dcalc, 1)} ha) en ${fmt(dn, 0)} predios con valor` : 'No se detectó un campo de superficie; elíjalo abajo en Configuración.'}</div></div>
+    <div class="kpi"><div class="l">Superficie promedio</div><div class="v">${n ? fmtHa(sum / n) : '–'}</div><div class="s">por predio</div></div>
+    <div class="kpi"><div class="l">Mínima · Máxima</div><div class="v" style="font-size:16px">${n ? fmtHa(mn) : '–'}</div><div class="s">máx. ${n ? fmtHa(mx) : '–'}</div></div>
+    <div class="kpi sel"><div class="l">Seleccionados</div><div class="v">${fmt(S.sel.size, 0)}</div><div class="s">${fmtHa(selA)}</div></div>
+    <div class="kpi"><div class="l">Inválidos</div><div class="v">${fmt(S.feats.filter(f => f._invalid).length, 0)}</div><div class="s">ver validación arriba</div></div>
+    <div class="kpi wide"><div class="l">Extensión geográfica (bbox WGS84)</div><div class="s" style="color:var(--ink);font-variant-numeric:tabular-nums">${n ? `Lon ${fmt(x0, 4)} a ${fmt(x1, 4)} · Lat ${fmt(y0, 4)} a ${fmt(y1, 4)}` : '–'}</div>
+      <div class="l" style="margin-top:4px">Sistema de coordenadas de origen</div><div class="s" style="color:var(--ink)">${esc(S.src.crs || '–')}</div></div>`;
+  updateCharts(idx);
+}
+let _sumAll = null; const sumAll = () => _sumAll ?? (_sumAll = S.area.reduce((a, b) => a + b, 0));
+
+function barFields() {
+  return S.fields.filter(f => {
+    if (S.types[f] !== 'number') return true;
+    const s = new Set(); for (const x of S.feats) { s.add(x.properties[f]); if (s.size > 40) return false; } return true;
+  });
+}
+function updateCharts(idx) {
+  // Barras por categoría
+  const f = $('#selBarField').value, metric = $('#selBarMetric').value;
+  const agg = new Map();
+  if (f) for (const i of idx) { const k = catKey(S.feats[i].properties[f]); agg.set(k, (agg.get(k) || 0) + (metric === 'area' ? S.area[i] : 1)); }
+  let ent = [...agg.entries()].sort((a, b) => b[1] - a[1]);
+  if (ent.length > 15) { const rest = ent.slice(14).reduce((a, [, v]) => a + v, 0); ent = ent.slice(0, 14).concat([['Otros (' + (ent.length - 14) + ')', rest]]); }
+  const labels = ent.map(([k]) => S.types[f] === 'number' && k !== '(vacío)' && !k.startsWith('Otros') ? fmtVal(f, +k) : k);
+  const keys = ent.map(([k]) => k);
+  const data = ent.map(([, v]) => v);
+  const cols = ent.map(([k], j) => S.theme && S.theme.field === f ? (S.theme.legend.find(l => l[1] === k) || ['#86a35a'])[0] : (k.startsWith('Otros') ? '#bdb6a6' : j % 2 ? '#4f8a4b' : '#2f6b3c'));
+  $('#chBar').parentElement.style.height = Math.max(160, 30 + ent.length * 22) + 'px';
+  if (!chBar) {
+    chBar = new Chart($('#chBar'), {
+      type: 'bar', data: { labels, datasets: [{ data, backgroundColor: cols, borderRadius: 3, maxBarThickness: 18 }] },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => $('#selBarMetric').value === 'area' ? fmtHa(c.raw) : fmt(c.raw, 0) + ' predios' } } },
+        scales: { x: { grid: { color: '#eee7d8' }, ticks: { callback: v => fmt(v, 0) } }, y: { grid: { display: false }, ticks: { autoSkip: false, callback(v) { const l = this.getLabelForValue(v); return l.length > 26 ? l.slice(0, 25) + '…' : l; } } } },
+        onClick: (ev, els) => { if (!els.length) return; const k = chBar._keys[els[0].index]; if (k && !k.startsWith('Otros')) setCategoryFilter($('#selBarField').value, k); },
+      },
+    });
+  } else { chBar.data.labels = labels; chBar.data.datasets[0].data = data; chBar.data.datasets[0].backgroundColor = cols; chBar.update('none'); }
+  chBar._keys = keys;
+
+  // Histograma de tamaños (ha): intervalos iguales hasta el percentil 98
+  const areas = idx.map(i => S.area[i]).sort((a, b) => a - b);
+  let hl = [], hd = [];
+  if (areas.length) {
+    const lo = 0, p98 = areas[Math.min(areas.length - 1, Math.floor(areas.length * 0.98))] || areas[areas.length - 1];
+    const nb = 14; const top = p98 > 0 ? p98 : areas[areas.length - 1] || 1;
+    const nice = (() => { const raw = (top - lo) / nb; const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw) || raw; })();
+    const bins = new Array(nb + 1).fill(0);
+    for (const a of areas) { const b = Math.floor((a - lo) / nice); bins[b >= nb ? nb : b]++; }
+    const dd = nice < 1 ? 1 : 0;
+    for (let b = 0; b < nb; b++) { hl.push(`${fmt(lo + b * nice, dd)}–${fmt(lo + (b + 1) * nice, dd)}`); hd.push(bins[b]); }
+    if (bins[nb]) { hl.push('≥ ' + fmt(lo + nb * nice, dd)); hd.push(bins[nb]); }
+  }
+  if (!chHist) {
+    chHist = new Chart($('#chHist'), {
+      type: 'bar', data: { labels: hl, datasets: [{ data: hd, backgroundColor: '#c48a26', borderRadius: 2, categoryPercentage: 1, barPercentage: 0.92 }] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => c[0].label + ' ha', label: c => fmt(c.raw, 0) + ' predios' } } },
+        scales: { x: { grid: { display: false }, ticks: { maxRotation: 60, minRotation: 45, font: { size: 10 } } }, y: { grid: { color: '#eee7d8' }, ticks: { callback: v => fmt(v, 0) } } } },
+    });
+  } else { chHist.data.labels = hl; chHist.data.datasets[0].data = hd; chHist.update('none'); }
+}
+
+/* =====================================================================================
+   10. TABLA DE ATRIBUTOS (paginada, ordenable, con búsqueda, sincronizada con el mapa)
+   ===================================================================================== */
+const tableState = { page: 0, size: 50, sort: null, dir: 1, q: '', rows: [] };
+function tableRows() {
+  let rows = $('#tblOnlySel').checked ? [...S.sel] : activeIdx();
+  const q = norm(tableState.q.trim());
+  if (q) {
+    if (!S.searchIdx) S.searchIdx = S.feats.map(f => norm(S.fields.map(k => f.properties[k] ?? '').join(' ')));
+    rows = rows.filter(i => S.searchIdx[i].includes(q));
+  }
+  const s = tableState.sort, dir = tableState.dir;
+  if (s === '__area') rows.sort((a, b) => (S.area[a] - S.area[b]) * dir);
+  else if (s) {
+    if (S.types[s] === 'number') { const col = numCol(s); rows.sort((a, b) => { const x = col[a], y = col[b]; if (Number.isNaN(x)) return 1; if (Number.isNaN(y)) return -1; return (x - y) * dir; }); }
+    else rows.sort((a, b) => { const x = S.feats[a].properties[s], y = S.feats[b].properties[s]; if (x == null) return 1; if (y == null) return -1; return String(x).localeCompare(String(y), 'es', { numeric: true }) * dir; });
+  } else rows.sort((a, b) => a - b);
+  return rows;
+}
+function renderTable(keepPage) {
+  if (!S.feats.length) return;
+  if ($('#p-tabla').classList.contains('on') === false && !keepPage && tableState._dirty !== undefined) { tableState._dirty = true; }
+  const rows = tableState.rows = tableRows();
+  const pages = Math.max(1, Math.ceil(rows.length / tableState.size));
+  if (tableState.page >= pages) tableState.page = pages - 1;
+  const p0 = tableState.page * tableState.size, slice = rows.slice(p0, p0 + tableState.size);
+  const arrow = f => tableState.sort === f ? (tableState.dir > 0 ? ' ▲' : ' ▼') : '';
+  let h = `<thead><tr><th data-s="">#</th><th data-s="__area" class="n">Área calc. (ha)${arrow('__area')}</th>${S.fields.map(f => `<th data-s="${esc(f)}" class="${S.types[f] === 'number' ? 'n' : ''}">${esc(f)}${arrow(f)}</th>`).join('')}</tr></thead><tbody>`;
+  for (const i of slice) {
+    const p = S.feats[i].properties;
+    h += `<tr data-i="${i}" class="${S.sel.has(i) ? 'sel' : ''}"><td>${i + 1}</td><td class="n">${fmt(S.area[i], 2)}</td>${S.fields.map(f => `<td class="${S.types[f] === 'number' ? 'n' : ''}" title="${esc(fmtVal(f, p[f]))}">${esc(fmtVal(f, p[f]))}</td>`).join('')}</tr>`;
+  }
+  if (!slice.length) h += `<tr><td colspan="${S.fields.length + 2}" class="muted">Sin registros.</td></tr>`;
+  $('#tbl').innerHTML = h + '</tbody>';
+  $('#tblInfo').textContent = `${fmt(rows.length, 0)} registros`;
+  $('#pgNum').textContent = `${tableState.page + 1} / ${pages}`;
+}
+/** Desde el mapa: ir a la página del predio y resaltar su fila */
+function syncTableTo(i) {
+  if (!$('#p-tabla').classList.contains('on')) return;
+  let pos = tableState.rows.indexOf(i);
+  if (pos < 0) { $('#tblSearch').value = ''; tableState.q = ''; $('#tblOnlySel').checked = false; renderTable(); pos = tableState.rows.indexOf(i); }
+  if (pos < 0) return;
+  tableState.page = Math.floor(pos / tableState.size); renderTable(true);
+  const tr = $(`#tbl tr[data-i="${i}"]`); if (tr) { tr.classList.add('flash'); tr.scrollIntoView({ block: 'center' }); setTimeout(() => tr.classList.remove('flash'), 1500); }
+}
+
+/* =====================================================================================
+   11. DISTANCIAS: inicio/llegada, geodésica, rumbo, OSRM, medición libre, tabla a predios
+   ===================================================================================== */
+const D = { a: null, b: null, mA: null, mB: null, line: null, route: null, meas: [], measLine: null, measMarks: [], measPrev: null, distLayer: L.layerGroup().addTo(map) };
+const pinIcon = c => L.divIcon({ className: '', html: `<div class="pin ${c}"><span>${c === 'a' ? 'A' : 'B'}</span></div>`, iconSize: [26, 26], iconAnchor: [13, 30] });
+
+/** Distancia geodésica sobre el elipsoide WGS84 (Vincenty inverso). Devuelve metros. */
+function vincenty(lat1, lon1, lat2, lon2) {
+  const a = 6378137, f = 1 / 298.257223563, b = a * (1 - f), rad = Math.PI / 180;
+  const Lm = (lon2 - lon1) * rad, U1 = Math.atan((1 - f) * Math.tan(lat1 * rad)), U2 = Math.atan((1 - f) * Math.tan(lat2 * rad));
+  const sU1 = Math.sin(U1), cU1 = Math.cos(U1), sU2 = Math.sin(U2), cU2 = Math.cos(U2);
+  let lam = Lm, it = 0, sS, cS, sig, sA, c2A, c2Sm, lamP;
+  do {
+    const sl = Math.sin(lam), cl = Math.cos(lam);
+    sS = Math.sqrt((cU2 * sl) ** 2 + (cU1 * sU2 - sU1 * cU2 * cl) ** 2);
+    if (sS === 0) return 0;
+    cS = sU1 * sU2 + cU1 * cU2 * cl; sig = Math.atan2(sS, cS);
+    sA = cU1 * cU2 * sl / sS; c2A = 1 - sA * sA; c2Sm = c2A ? cS - 2 * sU1 * sU2 / c2A : 0;
+    const C = f / 16 * c2A * (4 + f * (4 - 3 * c2A));
+    lamP = lam; lam = Lm + (1 - C) * f * sA * (sig + C * sS * (c2Sm + C * cS * (-1 + 2 * c2Sm * c2Sm)));
+  } while (Math.abs(lam - lamP) > 1e-12 && ++it < 200);
+  if (it >= 200) return NaN;
+  const u2 = c2A * (a * a - b * b) / (b * b), A = 1 + u2 / 16384 * (4096 + u2 * (-768 + u2 * (320 - 175 * u2))), B = u2 / 1024 * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+  const dS = B * sS * (c2Sm + B / 4 * (cS * (-1 + 2 * c2Sm * c2Sm) - B / 6 * c2Sm * (-3 + 4 * sS * sS) * (-3 + 4 * c2Sm * c2Sm)));
+  return b * A * (sig - dS);
+}
+const fmtDist = m => m >= 1000 ? fmt(m / 1000, 2) + ' km' : fmt(m, 0) + ' m';
+const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+
+function setPoint(which, latlng, label) {
+  const key = which === 'a' ? 'mA' : 'mB';
+  D[which] = { latlng: L.latLng(latlng), label: label || null };
+  if (D[key]) D[key].setLatLng(latlng);
+  else {
+    D[key] = L.marker(latlng, { draggable: true, icon: pinIcon(which), zIndexOffset: 1000, title: which === 'a' ? 'Inicio' : 'Llegada' }).addTo(D.distLayer);
+    D[key].on('drag', ev => { D[which].latlng = ev.target.getLatLng(); D[which].label = null; updateDistance(true); });
+    D[key].on('dragend', () => updateDistance());
+  }
+  updateDistance();
+}
+function updateDistance(light) {
+  if (!light && DEST.res) invalidateDest(); else renderDestStatus();
+  renderAvgStatus(); if (!light && avgShown) { if (D.a && S.sel.size) distToSelected(true); else clearAvg(); }
+  $('#btnOsrm').disabled = !(D.a && D.b);
+  if (D.line) { D.distLayer.removeLayer(D.line); D.line = null; }
+  if (!light && D.route) { D.distLayer.removeLayer(D.route); D.route = null; $('#osrmRes').innerHTML = ''; }
+  if (!D.a || !D.b) {
+    $('#dResult').innerHTML = D.a ? `<span class="pt a"></span>Inicio fijado (${fmt(D.a.latlng.lat, 5)}; ${fmt(D.a.latlng.lng, 5)}). Falta la llegada.` : '<span class="muted small">Defina un inicio y una llegada para calcular la distancia.</span>';
+    return;
+  }
+  const A = turf.point([D.a.latlng.lng, D.a.latlng.lat]), B = turf.point([D.b.latlng.lng, D.b.latlng.lat]);
+  const dT = turf.distance(A, B, { units: 'kilometers' }) * 1000;
+  const dV = vincenty(D.a.latlng.lat, D.a.latlng.lng, D.b.latlng.lat, D.b.latlng.lng);
+  const az = (turf.bearing(A, B) + 360) % 360;
+  const gc = dT > 20000 ? turf.greatCircle(A, B, { npoints: 64 }).geometry.coordinates : [[D.a.latlng.lng, D.a.latlng.lat], [D.b.latlng.lng, D.b.latlng.lat]];
+  const coords = (Array.isArray(gc[0][0]) ? gc.flat() : gc).map(c => [c[1], c[0]]);
+  D.line = L.polyline(coords, { color: '#1d3a29', weight: 3, dashArray: '8 6', interactive: false }).addTo(D.distLayer);
+  D.line.bindTooltip(fmtDist(dT), { permanent: true, direction: 'center', className: 'dlabel' }).openTooltip(L.latLng(coords[Math.floor(coords.length / 2)]));
+  $('#dResult').innerHTML = `
+    <div class="small muted">Distancia en línea recta (geodésica, Turf.js)</div>
+    <div class="big">${fmt(dT / 1000, 3)} km</div>
+    <div class="small">${fmt(dT, 1)} m · elipsoide WGS84 (Vincenty): ${fmt(dV, 1)} m</div>
+    <div style="margin-top:6px">Rumbo / azimut de inicio a llegada: <b>${fmt(az, 1)}°</b> (${CARD[Math.round(az / 22.5) % 16]})</div>
+    <div class="small muted" style="margin-top:6px"><span class="pt a"></span>${esc(D.a.label || '')} ${fmt(D.a.latlng.lat, 5)}; ${fmt(D.a.latlng.lng, 5)}<br><span class="pt b"></span>${esc(D.b.label || '')} ${fmt(D.b.latlng.lat, 5)}; ${fmt(D.b.latlng.lng, 5)}</div>`;
+}
+function distClick(latlng) {
+  if (!D.a || (D.a && D.b)) { if (D.a && D.b) { clearPoints(); } setPoint('a', latlng); setModeText('Clic para fijar la llegada (B)'); }
+  else { setPoint('b', latlng); setModeText('Listo. Un nuevo clic reinicia el inicio (A)'); }
+}
+function clearPoints() {
+  ['mA', 'mB', 'line', 'route'].forEach(k => { if (D[k]) { D.distLayer.removeLayer(D[k]); D[k] = null; } });
+  D.a = D.b = null; $('#osrmRes').innerHTML = ''; updateDistance();
+}
+function featPoint(i, mode) {
+  if (mode === 'cent') return S.cent[i];
+  if (!S.pof[i]) { try { S.pof[i] = turf.pointOnFeature(S.feats[i]).geometry.coordinates; } catch (e) { S.pof[i] = S.cent[i]; } }
+  return S.pof[i];
+}
+async function osrmRoute() {
+  if (!D.a || !D.b) return;
+  $('#osrmRes').innerHTML = '<div class="note">Consultando OSRM…</div>';
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const u = `https://router.project-osrm.org/route/v1/driving/${D.a.latlng.lng.toFixed(6)},${D.a.latlng.lat.toFixed(6)};${D.b.latlng.lng.toFixed(6)},${D.b.latlng.lat.toFixed(6)}?overview=full&geometries=geojson`;
+    const r = await fetch(u, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw new Error(j.message || 'sin ruta');
+    const rt = j.routes[0];
+    if (D.route) D.distLayer.removeLayer(D.route);
+    D.route = L.geoJSON(rt.geometry, { style: { color: '#2b6cb0', weight: 5, opacity: 0.85 }, interactive: false }).addTo(D.distLayer);
+    const min = Math.round(rt.duration / 60);
+    const rect = turf.distance([D.a.latlng.lng, D.a.latlng.lat], [D.b.latlng.lng, D.b.latlng.lat]);
+    $('#osrmRes').innerHTML = `<div class="dbox"><div class="small muted">Por camino (OSRM, perfil driving)</div><div class="big" style="color:#2b6cb0">${fmt(rt.distance / 1000, 2)} km</div>
+      <div>Tiempo estimado: <b>${min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60) + ' min' : min + ' min'}</b> · factor de rodeo ${fmt(rt.distance / 1000 / (rect || 1), 2)}</div></div>`;
+    map.fitBounds(D.route.getBounds(), { padding: [40, 40] });
+  } catch (e) {
+    $('#osrmRes').innerHTML = `<div class="note err">El servicio OSRM no respondió (${esc(e.name === 'AbortError' ? 'tiempo agotado' : e.message)}). Se mantiene solo la distancia en línea recta.</div>`;
+  } finally { clearTimeout(t); }
+}
+
+// Medición libre (polilínea con distancia acumulada)
+function measureAdd(latlng) {
+  const last = D.meas[D.meas.length - 1];
+  if (last && last.distanceTo(latlng) < 0.01) return;
+  D.meas.push(latlng);
+  D.measMarks.push(L.marker(latlng, { icon: L.divIcon({ className: '', html: '<div class="vx"></div>', iconSize: [10, 10], iconAnchor: [5, 5] }), interactive: false }).addTo(D.distLayer));
+  drawMeasure();
+}
+function drawMeasure(preview) {
+  const pts = preview ? [...D.meas, preview] : D.meas;
+  if (D.measLine) D.distLayer.removeLayer(D.measLine);
+  D.measLine = pts.length > 1 ? L.polyline(pts, { color: '#7b3fa0', weight: 3, interactive: false }).addTo(D.distLayer) : null;
+  let tot = 0; const segs = [];
+  for (let k = 1; k < pts.length; k++) { const d = turf.distance([pts[k - 1].lng, pts[k - 1].lat], [pts[k].lng, pts[k].lat]) * 1000; tot += d; segs.push(d); }
+  if (D.measLine) D.measLine.bindTooltip(fmtDist(tot), { permanent: true, direction: 'right', className: 'dlabel' }).openTooltip(pts[pts.length - 1]);
+  if (!preview) $('#measRes').innerHTML = D.meas.length ? `<div class="dbox"><div class="small muted">Medición libre · ${D.meas.length} vértices</div><div class="big" style="color:#7b3fa0">${fmtDist(tot)}</div>
+    <div class="small">${segs.map((s, k) => `Tramo ${k + 1}: ${fmtDist(s)} · acumulado ${fmtDist(segs.slice(0, k + 1).reduce((a, b) => a + b, 0))}`).join('<br>')}</div></div>` : '';
+}
+function clearMeasure() {
+  D.meas = []; D.measMarks.forEach(m => D.distLayer.removeLayer(m)); D.measMarks = [];
+  if (D.measLine) D.distLayer.removeLayer(D.measLine); D.measLine = null; $('#measRes').innerHTML = '';
+}
+/** Distancia de un punto a cada predio seleccionado y estadísticas (media, media ponderada, mediana…) */
+let avgRows = null, avgShown = false;
+const spokes = L.layerGroup().addTo(map);
+function edgeDist(pt, i) {
+  if (turf.booleanPointInPolygon(pt, S.feats[i])) return 0;
+  let de = Infinity; const g = S.feats[i].geometry; const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  for (const pl of polys) for (const r of pl) de = Math.min(de, turf.pointToLineDistance(pt, turf.lineString(r)) * 1000);
+  return de;
+}
+function renderAvgStatus() {
+  let a = 0; for (const i of S.sel) a += S.area[i];
+  $('#avgStatus').innerHTML = (D.a ? `<span class="pt a"></span>Punto: ${fmt(D.a.latlng.lat, 5)}; ${fmt(D.a.latlng.lng, 5)}` : '<span style="color:var(--danger)">Falta el punto.</span>')
+    + ' · ' + (S.sel.size ? `<b style="color:var(--sel)">${fmt(S.sel.size, 0)} predios seleccionados</b> (${fmtHa(a)})` : '<span style="color:var(--danger)">Sin predios seleccionados.</span>');
+}
+function distToSelected(silent) {
+  if (!D.a) { if (!silent) toast('Defina primero el punto (botón «Elegir punto en el mapa» o el inicio de arriba).', 'warn'); return; }
+  if (!S.sel.size) { if (!silent) toast('No hay predios seleccionados. Use Ctrl/Shift + clic, el rectángulo o los filtros.', 'warn'); return; }
+  const mode = $('#selAvgRef').value;
+  const pt = turf.point([D.a.latlng.lng, D.a.latlng.lat]);
+  const idx = [...S.sel];
+  if (mode === 'edge' && idx.length > 5000 && !silent) toast('Distancia al borde con muchos predios: puede tardar unos segundos.', 'warn', 4000);
+  const rows = idx.map(i => {
+    const p = featPoint(i, mode === 'cent' ? 'cent' : 'pof'); let d;
+    if (mode === 'edge') { try { d = edgeDist(pt, i); } catch (e) { d = turf.distance(pt, p) * 1000; } }
+    else d = turf.distance(pt, p) * 1000;
+    return { i, d, p };
+  }).sort((a, b) => a.d - b.d);
+  avgRows = rows; avgShown = true;
+  // Estadísticas
+  const n = rows.length, ds = rows.map(r => r.d);
+  const sum = ds.reduce((a, b) => a + b, 0), mean = sum / n;
+  let wS = 0, wA = 0; for (const r of rows) { wS += r.d * S.area[r.i]; wA += S.area[r.i]; }
+  const wmean = wA ? wS / wA : mean;
+  const med = n % 2 ? ds[(n - 1) / 2] : (ds[n / 2 - 1] + ds[n / 2]) / 2;
+  const sd = Math.sqrt(ds.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+  // Líneas en el mapa (radios) del punto a cada predio
+  spokes.clearLayers();
+  if ($('#chkSpokes').checked) {
+    const lim = rows.slice(0, 1500);
+    for (const r of lim) L.polyline([D.a.latlng, [r.p[1], r.p[0]]], { color: '#7b3fa0', weight: 1.2, opacity: 0.55, interactive: false, renderer: canvasR }).addTo(spokes);
+  }
+  const refTxt = mode === 'cent' ? 'centroide' : mode === 'edge' ? 'borde más cercano' : 'punto interior';
+  const maxRows = 500;
+  $('#distSelRes').innerHTML = `
+    <div class="dbox">
+      <div class="small muted">Distancia media en línea recta de ${fmt(n, 0)} predios al punto (hasta el ${refTxt})</div>
+      <div class="big" style="color:#7b3fa0">${fmtDist(mean)}</div>
+      <div class="kpis" style="margin-top:8px">
+        <div class="kpi"><div class="l">Media ponderada por superficie</div><div class="v" style="font-size:17px">${fmtDist(wmean)}</div></div>
+        <div class="kpi"><div class="l">Mediana</div><div class="v" style="font-size:17px">${fmtDist(med)}</div></div>
+        <div class="kpi"><div class="l">Mínima</div><div class="v" style="font-size:17px">${fmtDist(ds[0])}</div><div class="s">${esc(fullLabel(rows[0].i))}</div></div>
+        <div class="kpi"><div class="l">Máxima</div><div class="v" style="font-size:17px">${fmtDist(ds[n - 1])}</div><div class="s">${esc(fullLabel(rows[n - 1].i))}</div></div>
+        <div class="kpi wide"><div class="l">Desviación estándar · Superficie total</div><div class="s" style="color:var(--ink)">${fmtDist(sd)} · ${fmtHa(wA)}</div></div>
+      </div>
+    </div>
+    <p class="small muted">Predios ordenados de menor a mayor distancia${n > maxRows ? ` (se muestran los primeros ${fmt(maxRows, 0)}; el CSV los incluye todos)` : ''}. Clic en una fila para ver el predio.</p>
+    <div class="tblwrap" style="max-height:340px"><table class="t"><thead><tr><th>#</th><th>Predio</th><th class="n">Distancia</th><th class="n">Área (ha)</th></tr></thead><tbody>
+    ${rows.slice(0, maxRows).map((r, k) => `<tr data-i="${r.i}"><td>${k + 1}</td><td>${esc(fullLabel(r.i))}</td><td class="n">${r.d === 0 && mode === 'edge' ? 'dentro' : fmtDist(r.d)}</td><td class="n">${fmt(S.area[r.i], 2)}</td></tr>`).join('')}</tbody></table></div>`;
+  if (!silent) $('#distSelRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function exportAvgCSV() {
+  if (!avgRows || !avgRows.length) return toast('Calcule primero la distancia media.', 'warn');
+  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [['orden', 'predio', 'distancia_m', 'area_calc_ha', 'punto_lat', 'punto_lon'].join(';')];
+  avgRows.forEach((r, k) => lines.push([k + 1, q(fullLabel(r.i)), q(+r.d.toFixed(1)), q(+S.area[r.i].toFixed(4)), q(+D.a.latlng.lat.toFixed(6)), q(+D.a.latlng.lng.toFixed(6))].join(';')));
+  downloadText(baseName() + '_distancias.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+function clearAvg() { spokes.clearLayers(); avgRows = null; avgShown = false; $('#distSelRes').innerHTML = ''; }
+
+/* ---------- Autocompletar de predios ---------- */
+const acPick = { acA: null, acB: null };
+function setupAC(id) {
+  const inp = $('#' + id), ul = inp.nextElementSibling;
+  inp.addEventListener('input', () => {
+    acPick[id] = null;
+    const q = norm(inp.value.trim()); if (!q || !S.feats.length) { ul.style.display = 'none'; return; }
+    const out = []; buildQuickIdx();
+    for (let i = 0; i < S.feats.length && out.length < 40; i++) if (S.quickIdx[i].includes(q) || norm(labelOf(i)).includes(q)) out.push(i);
+    ul.innerHTML = out.map(i => `<li data-i="${i}">${esc(fullLabel(i))} <span class="muted small">· ${fmtHa(S.area[i])}</span></li>`).join('') || '<li class="muted">Sin coincidencias</li>';
+    ul.style.display = 'block';
+  });
+  ul.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const i = +li.dataset.i; acPick[id] = i; inp.value = fullLabel(i); ul.style.display = 'none'; });
+  inp.addEventListener('blur', () => setTimeout(() => { ul.style.display = 'none'; }, 150));
+}
+
+/* ---------- Origen A y varios destinos (ranking por ruta OSRM) ---------- */
+const DEST = { list: [], layer: L.layerGroup().addTo(map), routes: L.layerGroup().addTo(map), res: null, seq: 0 };
+const destIcon = (n, best) => L.divIcon({ className: '', html: `<div class="pin d${best ? ' best' : ''}"><span>${n}</span></div>`, iconSize: [26, 26], iconAnchor: [13, 30] });
+function addDest(latlng, label) {
+  if (DEST.list.length >= 99) return toast('Máximo 99 destinos (límite del servicio OSRM público).', 'warn');
+  const d = { id: ++DEST.seq, latlng: L.latLng(latlng), label: label || null };
+  d.m = L.marker(d.latlng, { draggable: true, icon: destIcon(DEST.list.length + 1), zIndexOffset: 900 }).addTo(DEST.layer);
+  d.m.on('dragend', ev => { d.latlng = ev.target.getLatLng(); d.label = null; invalidateDest(); });
+  d.m.on('contextmenu', () => { removeDest(d.id); });
+  d.m.bindTooltip(() => (d.label ? esc(d.label) : 'Destino') + '<br><span class="small">Clic derecho para quitar</span>', { direction: 'top', offset: [0, -28] });
+  DEST.list.push(d); invalidateDest();
+}
+function removeDest(id) { const k = DEST.list.findIndex(d => d.id === id); if (k < 0) return; DEST.layer.removeLayer(DEST.list[k].m); DEST.list.splice(k, 1); invalidateDest(); }
+function clearDest() { DEST.layer.clearLayers(); DEST.list = []; invalidateDest(); }
+function invalidateDest() {
+  DEST.res = null; DEST.routes.clearLayers(); $('#destRes').innerHTML = '';
+  DEST.list.forEach((d, k) => { d.n = k + 1; d.m.setIcon(destIcon(d.n)); });
+  renderDestStatus();
+}
+function renderDestStatus() {
+  const el = $('#destStatus'); if (!el) return;
+  el.innerHTML = (D.a ? `<span class="pt a"></span>Origen A: ${fmt(D.a.latlng.lat, 5)}; ${fmt(D.a.latlng.lng, 5)}` : '<span style="color:var(--danger)">Falta el origen A (el primer clic de «Agregar destinos» lo fija).</span>')
+    + ` · <b>${fmt(DEST.list.length, 0)} destinos</b>`;
+}
+async function osrmJSON(url, ms = 15000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); if (j.code !== 'Ok') throw new Error(j.message || j.code); return j; }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'tiempo agotado' : e.message); }
+  finally { clearTimeout(t); }
+}
+const ll = p => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
+const fmtMin = s => { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+/** Una sola consulta /table de OSRM da la distancia y el tiempo por camino de A a todos los destinos */
+async function calcDest() {
+  if (!D.a) return toast('Defina el origen A (punto de inicio).', 'warn');
+  if (!DEST.list.length) return toast('Agregue al menos un destino.', 'warn');
+  const A = D.a.latlng, list = DEST.list.slice();
+  $('#destRes').innerHTML = `<div class="note">Consultando OSRM para ${fmt(list.length, 0)} destinos…</div>`;
+  const rows = list.map(d => ({ d, rect: turf.distance([A.lng, A.lat], [d.latlng.lng, d.latlng.lat]) * 1000, road: null, time: null }));
+  let err = null;
+  try {
+    const coords = [A, ...list.map(d => d.latlng)].map(ll).join(';');
+    const j = await osrmJSON(`https://router.project-osrm.org/table/v1/driving/${coords}?sources=0&annotations=distance,duration`);
+    rows.forEach((r, k) => { r.road = j.distances?.[0]?.[k + 1] ?? null; r.time = j.durations?.[0]?.[k + 1] ?? null; });
+  } catch (e) { err = e.message; }
+  if (D.a.latlng !== A || DEST.list.length !== list.length) return; // cambió algo mientras se consultaba
+  const byRoad = !err && rows.some(r => r.road != null);
+  rows.sort((x, y) => byRoad ? ((x.road ?? Infinity) - (y.road ?? Infinity)) : x.rect - y.rect);
+  DEST.res = { rows, byRoad, err };
+  const best = rows[0];
+  DEST.routes.clearLayers();
+  list.forEach(d => d.m.setIcon(destIcon(d.n, d === best.d)));
+  // Geometría de ruta: del más cercano (y de todos si se pide, máx. 25)
+  if (byRoad) {
+    const want = $('#chkAllRoutes').checked ? rows.filter(r => r.road != null).slice(0, 25) : [best];
+    const geoms = await Promise.all(want.map(r => osrmJSON(`https://router.project-osrm.org/route/v1/driving/${ll(A)};${ll(r.d.latlng)}?overview=full&geometries=geojson`).then(j => j.routes[0].geometry).catch(() => null)));
+    want.slice().reverse().forEach((r, k) => {
+      const g = geoms[want.length - 1 - k]; if (!g) return;
+      const isBest = r === best;
+      L.geoJSON(g, { style: { color: isBest ? '#e06d14' : '#2b6cb0', weight: isBest ? 6 : 3, opacity: isBest ? 0.95 : 0.6 }, interactive: false }).addTo(DEST.routes);
+    });
+  } else {
+    L.polyline([A, best.d.latlng], { color: '#e06d14', weight: 4, dashArray: '8 6', interactive: false }).addTo(DEST.routes);
+  }
+  const b = L.latLngBounds([A, ...list.map(d => d.latlng)]); DEST.routes.eachLayer(l => l.getBounds && b.extend(l.getBounds()));
+  map.fitBounds(b, { padding: [50, 50] });
+  const name = r => esc(r.d.label || 'Destino ' + r.d.n);
+  $('#destRes').innerHTML = (err ? `<div class="note err">OSRM no respondió (${esc(err)}). El ranking usa la distancia en línea recta.</div>` : '')
+    + `<div class="dbox"><div class="small muted">Destino más cercano ${byRoad ? 'por camino (OSRM, driving)' : 'en línea recta'}</div>
+      <div class="big" style="color:#e06d14">${name(best)}</div>
+      <div>${byRoad ? `<b>${fmtDist(best.road)}</b> por camino · ${fmtMin(best.time)} · ` : ''}${fmtDist(best.rect)} en línea recta</div>
+      ${byRoad && rows[1] && rows[1].road != null ? `<div class="small muted" style="margin-top:4px">${fmtDist(rows[1].road - best.road)} menos que el segundo (${name(rows[1])})</div>` : ''}
+      ${byRoad && rows[0].d !== rows.slice().sort((x, y) => x.rect - y.rect)[0].d ? '<div class="small" style="margin-top:4px;color:var(--warn)">Ojo: el más cercano en línea recta no es el más cercano por camino.</div>' : ''}</div>
+    <div class="tblwrap" style="max-height:340px"><table class="t"><thead><tr><th>#</th><th>Destino</th>${byRoad ? '<th class="n">Por camino</th><th class="n">Tiempo</th>' : ''}<th class="n">Línea recta</th>${byRoad ? '<th class="n">Factor</th>' : ''}</tr></thead><tbody>
+    ${rows.map((r, k) => `<tr data-d="${r.d.id}" class="${k === 0 ? 'best' : ''}"><td>${k + 1}</td><td>${name(r)}</td>${byRoad ? `<td class="n">${r.road == null ? 'sin ruta' : fmtDist(r.road)}</td><td class="n">${r.time == null ? '–' : fmtMin(r.time)}</td>` : ''}<td class="n">${fmtDist(r.rect)}</td>${byRoad ? `<td class="n">${r.road == null ? '–' : fmt(r.road / (r.rect || 1), 2)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+    <p class="small muted">Clic en una fila para ver su ruta. Clic derecho sobre un marcador azul lo quita.</p>`;
+}
+async function showDestRoute(id) {
+  const d = DEST.list.find(x => x.id === id); if (!d || !D.a) return;
+  map.panTo(d.latlng);
+  if (!DEST.res || !DEST.res.byRoad) return;
+  try {
+    const j = await osrmJSON(`https://router.project-osrm.org/route/v1/driving/${ll(D.a.latlng)};${ll(d.latlng)}?overview=full&geometries=geojson`);
+    const lyr = L.geoJSON(j.routes[0].geometry, { style: { color: '#7b3fa0', weight: 5, opacity: 0.9 }, interactive: false }).addTo(DEST.routes);
+    map.fitBounds(lyr.getBounds(), { padding: [50, 50] });
+  } catch (e) { toast('No se pudo obtener la ruta: ' + esc(e.message), 'warn'); }
+}
+function exportDestCSV() {
+  const R = DEST.res; if (!R) return toast('Calcule primero las rutas.', 'warn');
+  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [['orden', 'destino', 'lat', 'lon', 'dist_camino_m', 'tiempo_min', 'dist_recta_m'].join(';')];
+  R.rows.forEach((r, k) => lines.push([k + 1, q(r.d.label || 'Destino ' + r.d.n), q(+r.d.latlng.lat.toFixed(6)), q(+r.d.latlng.lng.toFixed(6)), q(r.road == null ? null : Math.round(r.road)), q(r.time == null ? null : +(r.time / 60).toFixed(1)), q(Math.round(r.rect))].join(';')));
+  downloadText(baseName() + '_destinos.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* ---------- Modo desplazamiento (icono de mano) ---------- */
+const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
+const ICO = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8"/></svg>',
+  area: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 7 5l11 3 2 10z" fill="currentColor" fill-opacity=".15"/><circle cx="4" cy="18" r="1.6"/><circle cx="7" cy="5" r="1.6"/><circle cx="18" cy="8" r="1.6"/><circle cx="20" cy="18" r="1.6"/></svg>',
+  goto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>',
+  loc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/></svg>',
+};
+const ToolCtl = L.Control.extend({ onAdd() {
+  const d = L.DomUtil.create('div', 'leaflet-bar toolctl');
+  const B = [['btnPan', HAND, 'Modo desplazamiento: mover el mapa sin seleccionar predios (Esc para salir)'], ['btnHome', ICO.home, 'Zoom a la extensión de la capa'],
+    ['btnArea', ICO.area, 'Medir área y perímetro (clic en vértices, doble clic para terminar)'], ['btnGoto', ICO.goto, 'Ir a coordenada e identificar el predio'],
+    ['btnLocate', ICO.loc, 'Mi ubicación (GPS del dispositivo)'], ['btnFull', ICO.full, 'Pantalla completa'], ['btnPrint', ICO.print, 'Imprimir o guardar el mapa como PDF']];
+  d.innerHTML = B.map(([id, ic, t]) => `<a href="#" role="button" id="${id}" title="${t}" aria-label="${t}">${ic}</a>`).join('');
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  L.DomEvent.on(d, 'click', e => { const a = e.target.closest('a'); if (!a) return; L.DomEvent.preventDefault(e); TOOL[a.id] && TOOL[a.id](); });
+  return d;
+} });
+new ToolCtl({ position: 'topleft' }).addTo(map);
+const TOOL = {
+  btnPan: () => setMode(S.mode === 'pan' ? 'normal' : 'pan'),
+  btnHome: () => { if (S.feats.length) map.fitBounds(layerBounds(), { padding: [20, 20] }); else toast('Aún no hay una cobertura cargada.', 'warn', 3000); },
+  btnArea: () => { if (S.mode === 'area') setMode('normal'); else { clearArea(); setMode('area'); } },
+  btnGoto: () => openGoto(),
+  btnLocate: () => { toast('Buscando su ubicación…', 'info', 3000); map.locate({ setView: true, maxZoom: 15, enableHighAccuracy: true }); },
+  btnFull: () => { const el = document.documentElement; try { if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen(); } catch (e) { toast('Pantalla completa no disponible.', 'warn'); } },
+  btnPrint: () => { setMode('normal'); try { window.print(); } catch (e) { toast('Impresión no disponible aquí; use el archivo en su navegador.', 'warn'); } },
+};
+document.addEventListener('fullscreenchange', () => setTimeout(() => map.invalidateSize(), 200));
+
+/* ---------- Puntos de interés temporales (ubicación / coordenada) con identificación de predio ---------- */
+const poiLayer = L.layerGroup().addTo(map);
+/** Predio que contiene el punto (prefiltro por bbox) */
+function predioAt(lng, lat) {
+  const pt = turf.point([lng, lat]);
+  for (let i = 0; i < S.bbox.length; i++) { const b = S.bbox[i]; if (lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3]) { try { if (turf.booleanPointInPolygon(pt, S.feats[i])) return i; } catch (e) { } } }
+  return -1;
+}
+function showPoi(latlng, title, extra) {
+  poiLayer.clearLayers();
+  const u = toUTM(latlng.lng, latlng.lat), i = S.feats.length ? predioAt(latlng.lng, latlng.lat) : -1;
+  const html = `<b>${esc(title)}</b><div class="small">Lat ${fmt(latlng.lat, 6)} · Lon ${fmt(latlng.lng, 6)}<br>UTM ${u.z}S · E ${fmt(u.e, 0)} · N ${fmt(u.n, 0)}${extra || ''}</div>
+    <div class="small" style="margin-top:4px">${i >= 0 ? `Dentro del predio <b>${esc(fullLabel(i))}</b> (${fmtHa(S.area[i])})` : S.feats.length ? 'Fuera de los predios cargados.' : ''}</div>
+    <button class="popbtn" data-usea="${latlng.lat},${latlng.lng}">Usar como origen A</button>${i >= 0 ? ` <button class="popbtn" data-selp="${i}">Seleccionar predio</button>` : ''}`;
+  L.circleMarker(latlng, { radius: 8, color: '#fff', weight: 3, fillColor: '#2b6cb0', fillOpacity: 1 }).addTo(poiLayer).bindPopup(html).openPopup();
+}
+map.on('locationfound', e => { showPoi(e.latlng, 'Mi ubicación', `<br>Precisión ± ${fmt(e.accuracy, 0)} m`); L.circle(e.latlng, { radius: e.accuracy, color: '#2b6cb0', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(poiLayer); });
+map.on('locationerror', e => toast('No se pudo obtener la ubicación (' + esc(e.message) + '). El navegador debe permitir el acceso.', 'warn'));
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-usea]'); if (a) { const [la, lo] = a.dataset.usea.split(',').map(Number); if (D.b) clearPoints(); setPoint('a', [la, lo], 'Origen A'); map.closePopup(); toast('Punto fijado como origen A (pestaña Distancias).', 'info', 3000); return; }
+  const b = e.target.closest('[data-selp]'); if (b) { const i = +b.dataset.selp; S.sel = new Set([i]); onSelectionChanged(); openPopup(i); }
+});
+function openGoto() {
+  $('#modalBox').innerHTML = `<h3>Ir a coordenada</h3>
+    <label class="f">Formato</label><select class="i" id="gFmt"><option value="ll">Lat/Lon decimal (WGS84)</option><option value="utm">UTM Este/Norte (WGS84 / SIRGAS)</option></select>
+    <div id="gLL" class="row"><label><span class="f">Latitud</span><input class="i" id="gLat" placeholder="-37,4693"></label><label><span class="f">Longitud</span><input class="i" id="gLon" placeholder="-72,3527"></label></div>
+    <div id="gUTM" hidden><div class="row"><label style="flex:0 0 90px"><span class="f">Huso</span><select class="i" id="gZ"><option value="18">18S</option><option value="19" selected>19S</option></select></label>
+      <label><span class="f">Este</span><input class="i" id="gE" placeholder="734000"></label><label><span class="f">Norte</span><input class="i" id="gN" placeholder="5850000"></label></div></div>
+    <p class="small muted">Se marcará el punto y se indicará en qué predio cae.</p>
+    <div class="btns" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="gCancel">Cancelar</button><button class="btn green" id="gOk">Ir</button></div>`;
+  $('#modal').style.display = 'flex';
+  $('#gFmt').onchange = () => { $('#gLL').hidden = $('#gFmt').value !== 'll'; $('#gUTM').hidden = $('#gFmt').value !== 'utm'; };
+  $('#gCancel').onclick = () => { $('#modal').style.display = 'none'; };
+  $('#gOk').onclick = () => {
+    let lat, lng;
+    if ($('#gFmt').value === 'll') { lat = parseNum($('#gLat').value); lng = parseNum($('#gLon').value); }
+    else { const r = utmProj(+$('#gZ').value).inverse([parseNum($('#gE').value), parseNum($('#gN').value)]); lng = r[0]; lat = r[1]; }
+    if (!plausible([lng, lat])) return toast('Coordenadas no válidas.', 'warn');
+    $('#modal').style.display = 'none';
+    map.setView([lat, lng], Math.max(map.getZoom(), 15));
+    showPoi(L.latLng(lat, lng), 'Coordenada ingresada');
+  };
+  setTimeout(() => $('#gLat').focus(), 50);
+}
+
+/* ---------- Medición de área y perímetro ---------- */
+const AREA = { pts: [], layer: L.layerGroup().addTo(map), shape: null };
+function clearArea() { AREA.pts = []; AREA.layer.clearLayers(); AREA.shape = null; }
+function drawArea(preview) {
+  const pts = preview ? [...AREA.pts, preview] : AREA.pts;
+  if (AREA.shape) AREA.layer.removeLayer(AREA.shape); AREA.shape = null;
+  if (pts.length < 2) return;
+  AREA.shape = (pts.length >= 3 ? L.polygon(pts, { color: '#c2185b', weight: 2.5, fillOpacity: 0.15, interactive: false }) : L.polyline(pts, { color: '#c2185b', weight: 2.5, interactive: false })).addTo(AREA.layer);
+  if (pts.length >= 3) {
+    const ring = pts.map(p => [p.lng, p.lat]); ring.push(ring[0]);
+    const poly = turf.polygon([ring]); const ha = turf.area(poly) / 10000, per = turf.length(turf.lineString(ring)) * 1000;
+    AREA.shape.bindTooltip(`${fmtHa(ha)}<br>Perímetro ${fmtDist(per)}`, { permanent: true, direction: 'center', className: 'dlabel' }).openTooltip();
+    AREA.last = { ha, per, n: pts.length };
+  }
+}
+function areaAdd(latlng) {
+  const last = AREA.pts[AREA.pts.length - 1];
+  if (last && map.latLngToContainerPoint(last).distanceTo(map.latLngToContainerPoint(latlng)) < 5) return; // evita vértices duplicados por el doble clic
+  AREA.pts.push(latlng);
+  L.marker(latlng, { icon: L.divIcon({ className: '', html: '<div class="vx" style="border-color:#c2185b"></div>', iconSize: [10, 10], iconAnchor: [5, 5] }), interactive: false }).addTo(AREA.layer);
+  drawArea();
+}
+function finishArea() {
+  drawArea();
+  if (AREA.pts.length >= 3 && AREA.last) {
+    const k = AREA.last; let n = 0, inter = 0;
+    if (S.feats.length) {
+      const ring = AREA.pts.map(p => [p.lng, p.lat]); ring.push(ring[0]); const poly = turf.polygon([ring]); const bb = turf.bbox(poly);
+      for (let i = 0; i < S.bbox.length; i++) { const b = S.bbox[i]; if (b[0] <= bb[2] && b[2] >= bb[0] && b[1] <= bb[3] && b[3] >= bb[1]) { try { if (turf.booleanIntersects(poly, S.feats[i])) { n++; } } catch (e) { } } }
+    }
+    toast(`<b>Área medida:</b> ${fmtHa(k.ha)} · perímetro ${fmtDist(k.per)} · ${k.n} vértices${S.feats.length ? ` · toca ${fmt(n, 0)} predios` : ''}`, 'info', 10000);
+  } else if (AREA.pts.length) toast('Se necesitan al menos 3 vértices para medir un área.', 'warn', 4000);
+}
+
+/* ---------- Etiquetas de predios en el mapa ---------- */
+const labelLayer = L.layerGroup().addTo(map);
+function updateLabels() {
+  labelLayer.clearLayers();
+  if (!$('#chkLabels').checked || !S.feats.length) return;
+  if (map.getZoom() < 13) return;
+  const b = map.getBounds(), W = b.getWest(), E = b.getEast(), Sx = b.getSouth(), N = b.getNorth();
+  const vis = [];
+  for (let i = 0; i < S.cent.length; i++) { const c = S.cent[i]; if (c[0] >= W && c[0] <= E && c[1] >= Sx && c[1] <= N && S.mask[i]) { vis.push(i); if (vis.length > 400) return; } }
+  for (const i of vis) { const p = featPoint(i, 'pof'); L.tooltip({ permanent: true, direction: 'center', className: 'plabel', interactive: false }).setLatLng([p[1], p[0]]).setContent(esc(labelOf(i))).addTo(labelLayer); }
+}
+map.on('moveend', () => updateLabels());
+
+/* ---------- Selección por radio desde el punto A ---------- */
+const radiusLayer = L.layerGroup().addTo(map);
+function selectByRadius() {
+  if (!S.feats.length) return toast('Cargue primero una cobertura.', 'warn');
+  if (!D.a) return toast('Defina primero el punto A (pestaña Distancias, o «Usar como origen A» en un punto).', 'warn');
+  const km = parseNum($('#radKm').value); if (!(km > 0)) return toast('Ingrese un radio válido en km.', 'warn');
+  const A = [D.a.latlng.lng, D.a.latlng.lat];
+  const hits = [];
+  const dLat = km / 110.5, dLng = km / (111.3 * Math.cos(D.a.latlng.lat * Math.PI / 180));
+  for (let i = 0; i < S.bbox.length; i++) {
+    const b = S.bbox[i]; if (b[2] < A[0] - dLng || b[0] > A[0] + dLng || b[3] < A[1] - dLat || b[1] > A[1] + dLat) continue;
+    if (turf.distance(A, featPoint(i, 'pof')) <= km) hits.push(i);
+  }
+  S.sel = new Set(hits); onSelectionChanged();
+  radiusLayer.clearLayers();
+  const c = L.circle(D.a.latlng, { radius: km * 1000, color: '#e06d14', weight: 2, dashArray: '6 5', fillOpacity: 0.05, interactive: false }).addTo(radiusLayer);
+  map.fitBounds(c.getBounds(), { padding: [30, 30] });
+  toast(`${fmt(hits.length, 0)} predios a ${fmt(km, 2)} km o menos del punto A.`, 'info', 4000);
+}
+
+
+/* =====================================================================================
+   12. MODOS DE INTERACCIÓN DEL MAPA (normal, distancia, medición, rectángulo)
+   ===================================================================================== */
+const MODE_TXT = { area: 'Clic para agregar vértices del área; doble clic o Esc para terminar', pan: 'Modo desplazamiento: arrastre para mover el mapa (los clics no seleccionan predios)', dest: 'Clic para agregar destinos', refpt: 'Clic en el mapa para fijar el punto de referencia', dist: 'Clic para fijar el inicio (A)', measure: 'Clic para agregar vértices; doble clic o Esc para terminar', rect: 'Clic en la primera esquina del rectángulo (Ctrl/Shift: sumar a la selección)' };
+function setModeText(t) { $('#modeTxt').textContent = t; }
+function setMode(m) {
+  if (S.mode === 'measure' && m !== 'measure') { drawMeasure(); }
+  if (S.mode === 'area' && m !== 'area') finishArea();
+  if (S.mode === 'rect' && rectShape) { map.removeLayer(rectShape); rectShape = null; rectStart = null; }
+  S.mode = m;
+  $('#btnDistClick').classList.toggle('on', m === 'dist');
+  $('#btnMeasure').classList.toggle('on', m === 'measure');
+  $('#btnPan').classList.toggle('on', m === 'pan'); $('#btnDestClick').classList.toggle('on', m === 'dest');
+  $('#btnDestClick').textContent = m === 'dest' ? 'Terminar de agregar' : 'Agregar destinos con clic';
+  map.getContainer().classList.toggle('pan', m === 'pan');
+  $('#btnRect').classList.toggle('on', m === 'rect'); $('#btnRect2').classList.toggle('on', m === 'rect'); $('#btnRefPt').classList.toggle('on', m === 'refpt');
+  $('#btnDistClick').textContent = m === 'dist' ? 'Desactivar clic en mapa' : 'Activar clic en mapa';
+  $('#btnMeasure').textContent = m === 'measure' ? 'Terminar medición' : 'Medición libre';
+  map.getContainer().classList.toggle('crosshair', m !== 'normal' && m !== 'pan');
+  if (m === 'measure' || m === 'area') map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+  $('#btnArea').classList.toggle('on', m === 'area');
+  $('#modeBar').style.display = m === 'normal' ? 'none' : 'block';
+  if (m !== 'normal') { setModeText(MODE_TXT[m]); map.closePopup(); }
+  if (m === 'dist' && D.a && !D.b) setModeText('Clic para fijar la llegada (B)');
+  if (m === 'dest') setModeText(D.a ? 'Clic para agregar destinos (Esc para terminar)' : 'Primer clic: origen A; luego clic para agregar destinos');
+}
+map.on('click', e => {
+  if (S.mode === 'area') areaAdd(e.latlng);
+  else if (S.mode === 'refpt') { if (D.b) clearPoints(); setPoint('a', e.latlng, 'Punto de referencia'); setMode('normal'); if (S.sel.size) distToSelected(true); }
+  else if (S.mode === 'dest') { if (!D.a) { setPoint('a', e.latlng, 'Origen A'); setModeText('Clic para agregar destinos (Esc para terminar)'); } else addDest(e.latlng); }
+  else if (S.mode === 'dist') distClick(e.latlng);
+  else if (S.mode === 'measure') measureAdd(e.latlng);
+  else if (S.mode === 'rect') rectClick(e);
+});
+map.on('dblclick', () => { if (S.mode === 'measure' || S.mode === 'area') setMode('normal'); });
+map.on('mousemove', e => {
+  if (S.mode === 'measure' && D.meas.length) drawMeasure(e.latlng);
+  if (S.mode === 'area' && AREA.pts.length) drawArea(e.latlng);
+  if (S.mode === 'rect' && rectStart && rectShape) rectShape.setBounds(L.latLngBounds(rectStart, e.latlng));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.mode !== 'normal') setMode('normal'); });
+
+/* =====================================================================================
+   13. CONSTRUCCIÓN DE LA INTERFAZ TRAS CARGAR Y EVENTOS
+   ===================================================================================== */
+function buildUI() {
+  _sumAll = null;
+  $('#emptyState').hidden = true; $('#summary').hidden = false;
+  $$('.nodata').forEach(e => e.hidden = true); $$('.hasdata').forEach(e => e.hidden = false);
+  $('#layerName').textContent = `${S.src.name} · ${fmt(S.feats.length, 0)} predios`;
+  $('#srcInfo').innerHTML = `<b>${esc(S.src.name)}</b> (${esc(S.src.kind)}) · ${esc(S.src.crs)}${S.src.enc ? ` · codificación ${esc(S.src.enc.toUpperCase())} <span class="muted">(${esc(S.src.encWhy)})</span>` : ''}`;
+  $('#encWrap').hidden = !S.dbfBuf;
+  $('#selEnc').value = 'auto';
+  const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
+  $('#selLabel').innerHTML = opt('', '(n° de registro)', !S.labelField) + S.fields.map(f => opt(f, f, f === S.labelField)).join('');
+  $('#selAreaField').innerHTML = opt('', '(ninguno)', !S.areaField) + S.fields.filter(f => S.types[f] === 'number').map(f => opt(f, f, f === S.areaField)).join('');
+  const bf = barFields(); const defBar = bf.find(f => /^(nom_?com|comuna)$/i.test(f)) || bf.find(f => /comuna|especie|espec|uso|propiet|tipo/i.test(f)) || bf[0] || '';
+  $('#selBarField').innerHTML = bf.map(f => opt(f, f, f === defBar)).join('') || opt('', '(sin campos)', true);
+  $('#selTheme').innerHTML = opt('', '— Sin simbología —', true) + S.fields.map(f => opt(f, f + (S.types[f] === 'number' ? ' (número)' : ''), false)).join('');
+  $('#legendCtl'); renderLegend();
+  $('#quick').value = ''; $('#tblSearch').value = ''; tableState.q = ''; tableState.sort = null; tableState.page = 0;
+  buildFilterList(); renderValidation(); renderSelInfo(); applyFilters();
+  clearPoints(); clearMeasure(); clearAvg(); clearDest(); clearArea(); radiusLayer.clearLayers(); poiLayer.clearLayers(); acPick.acA = acPick.acB = null; $('#acA').value = $('#acB').value = '';
+}
+
+/** Recodifica los atributos del .dbf con otra codificación sin volver a leer las geometrías */
+function reEncode(enc) {
+  if (!S.dbfBuf) return;
+  const info = enc === 'auto' ? detectEncoding(S.dbfBuf, S.src.cpg, 'auto') : { enc, why: 'elegida por el usuario' };
+  const d = parseDBF(S.dbfBuf, info.enc);
+  S.feats.forEach((f, k) => { f.properties = d.recs[S.recIdx[k]] || {}; });
+  S.fields = d.fields; S.types = d.types; S.decs = d.decs; S.src.enc = info.enc; S.src.encWhy = info.why;
+  const keepLabel = S.labelField, keepArea = S.areaField;
+  detectSpecialFields(); if (S.fields.includes(keepLabel)) S.labelField = keepLabel; if (S.fields.includes(keepArea)) { S.areaField = keepArea; computeAreaFactor(); }
+  S.filters = {}; S.numCols = {}; S.quickIdx = null; S.searchIdx = null; S.theme = null;
+  const sel = S.sel; buildUI(); S.sel = sel; onSelectionChanged();
+  $('#selEnc').value = enc;
+  toast('Atributos recodificados como ' + info.enc.toUpperCase() + '.', 'info', 4000);
+}
+
+/* ---------- Datos de ejemplo: 10 predios ficticios en el Biobío ---------- */
+function sampleData() {
+  let seed = 20241202; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const P = [
+    ['Fundo El Roble', 'Los Ángeles', -37.44, -72.42, 'Forestal Ñuble Ltda.', 'Pino radiata'],
+    ['Fundo Santa Clara', 'Mulchén', -37.70, -72.28, 'Agrícola Peñuelas SpA', 'Eucalipto globulus'],
+    ['Hijuela Los Copihues', 'Nacimiento', -37.52, -72.70, 'Juan Muñoz Araya', 'Pino radiata'],
+    ['Parcela La Quebrada', 'Santa Juana', -37.18, -72.90, 'María José Peña', 'Bosque nativo'],
+    ['Fundo Las Ñipas', 'Yumbel', -37.12, -72.52, 'Forestal Ñuble Ltda.', 'Eucalipto nitens'],
+    ['Predio El Avellano', 'Cabrero', -37.04, -72.36, 'Inversiones Biobío S.A.', 'Pino radiata'],
+    ['Fundo Quilleco Alto', 'Quilleco', -37.45, -71.98, 'Agrícola Peñuelas SpA', 'Bosque nativo'],
+    ['Hijuela San José', 'Florida', -36.84, -72.64, 'Pedro Sáez Fuentes', 'Eucalipto globulus'],
+    ['Fundo Carampangue', 'Arauco', -37.26, -73.25, 'Inversiones Biobío S.A.', 'Pino radiata'],
+    ['Parcela Los Boldos', 'Cañete', -37.79, -73.36, 'Comunidad Mapuche Lleu Lleu', 'Bosque nativo'],
+  ];
+  const feats = P.map((p, k) => {
+    const [nom, com, lat, lon, prop, esp] = p; const nv = 7 + Math.floor(rnd() * 5); const R = 600 + rnd() * 1500;
+    const ring = [];
+    for (let v = 0; v < nv; v++) { const ang = v / nv * 2 * Math.PI + rnd() * 0.3; const r = R * (0.6 + rnd() * 0.5); ring.push([lon + r * Math.cos(ang) / (111320 * Math.cos(lat * Math.PI / 180)), lat + r * Math.sin(ang) / 110540]); }
+    ring.push(ring[0].slice());
+    const g = { type: 'Polygon', coordinates: [ring] };
+    const ha = turf.area(g) / 10000;
+    const yr = 1995 + Math.floor(rnd() * 27);
+    return { type: 'Feature', geometry: g, properties: {
+      ID_PREDIO: 'P-' + String(k + 1).padStart(3, '0'), NOMBRE: nom, ROL: `${100 + Math.floor(rnd() * 800)}-${1 + Math.floor(rnd() * 99)}`,
+      COMUNA: com, PROPIETAR: prop, ESPECIE: esp, USO: esp === 'Bosque nativo' ? 'Conservación' : 'Producción',
+      SUP_HA: +(ha * (0.97 + rnd() * 0.06)).toFixed(2), ANO_PLANT: esp === 'Bosque nativo' ? null : yr,
+      FECHA_INV: `${2022 + Math.floor(rnd() * 3)}-${String(1 + Math.floor(rnd() * 12)).padStart(2, '0')}-${String(1 + Math.floor(rnd() * 28)).padStart(2, '0')}`,
+    } };
+  });
+  const fields = ['ID_PREDIO', 'NOMBRE', 'ROL', 'COMUNA', 'PROPIETAR', 'ESPECIE', 'USO', 'SUP_HA', 'ANO_PLANT', 'FECHA_INV'];
+  const types = { ID_PREDIO: 'text', NOMBRE: 'text', ROL: 'text', COMUNA: 'text', PROPIETAR: 'text', ESPECIE: 'text', USO: 'text', SUP_HA: 'number', ANO_PLANT: 'number', FECHA_INV: 'date' };
+  finalizeLoad({ feats, fields, types, decs: { SUP_HA: 2 }, src: { name: 'Datos de ejemplo (ficticios)', kind: 'generado', crs: 'WGS84 geográficas (EPSG:4326)', enc: null } })
+    .catch(e => toast(esc(e.message), 'error'));
+}
+
+/* ---------- Eventos de la interfaz ---------- */
+$('#btnToggle').onclick = () => { document.body.classList.toggle('collapsed'); setTimeout(() => map.invalidateSize(), 230); };
+if (window.innerWidth <= 900) document.body.classList.add('collapsed');
+$$('.tabs button').forEach(b => b.onclick = () => {
+  $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.tab));
+  if (b.dataset.tab === 'tabla') renderTable(true);
+  if (b.dataset.tab === 'resumen') { chBar && chBar.resize(); chHist && chHist.resize(); }
+});
+$('#btnLoad').onclick = $('#btnLoad2').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = e => handleFiles(e.target.files);
+$('#btnSample').onclick = $('#btnSample2').onclick = sampleData;
+// Arrastrar y soltar en toda la ventana
+let dragN = 0;
+window.addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragN++; document.body.classList.add('dragging'); } });
+window.addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); dragN = 0; document.body.classList.remove('dragging'); if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files); });
+
+// Resumen
+$('#selBarField').onchange = $('#selBarMetric').onchange = () => updateDashboard();
+$('#selTheme').onchange = $('#selThemeMode').onchange = () => { buildTheme(); updateDashboard(); };
+$('#selLabel').onchange = e => { S.labelField = e.target.value || null; S.quickIdx = null; updateLabels(); };
+$('#selAreaField').onchange = e => { S.areaField = e.target.value || null; computeAreaFactor(); updateDashboard(); };
+$('#selEnc').onchange = e => reEncode(e.target.value);
+// Filtros y selección
+$('#quick').oninput = e => { S.quick = e.target.value; applyFiltersSoon(); };
+$('#btnClearF').onclick = () => { S.filters = {}; S.quick = ''; $('#quick').value = ''; $$('#filterList details[open]').forEach(d => renderFilterBody(d, d.dataset.f)); applyFilters(); };
+$('#btnRect').onclick = () => setMode(S.mode === 'rect' ? 'normal' : 'rect');
+$('#btnSelFiltered').onclick = () => { S.sel = new Set(activeIdx()); onSelectionChanged(); };
+$('#btnZoomSel').onclick = () => { const idx = S.sel.size ? [...S.sel] : activeIdx(); if (idx.length) map.fitBounds(layerBounds(idx), { padding: [30, 30], maxZoom: 17 }); };
+$('#btnInvert').onclick = () => { const s = new Set(); for (const i of activeIdx()) if (!S.sel.has(i)) s.add(i); S.sel = s; onSelectionChanged(); };
+$('#btnClearSel').onclick = () => { S.sel = new Set(); onSelectionChanged(); map.closePopup(); };
+$('#btnExpGeo').onclick = exportGeoJSON; $('#btnExpCsv').onclick = exportCSV;
+// Tabla
+$('#tblSearch').oninput = debounce(e => { tableState.q = e.target.value; tableState.page = 0; renderTable(true); }, 200);
+$('#tblOnlySel').onchange = () => { tableState.page = 0; renderTable(true); };
+$('#pgPrev').onclick = () => { if (tableState.page > 0) { tableState.page--; renderTable(true); } };
+$('#pgNext').onclick = () => { if ((tableState.page + 1) * tableState.size < tableState.rows.length) { tableState.page++; renderTable(true); } };
+$('#tbl').onclick = e => {
+  const th = e.target.closest('th');
+  if (th) { const s = th.dataset.s || null; if (tableState.sort === s) tableState.dir *= -1; else { tableState.sort = s; tableState.dir = 1; } renderTable(true); return; }
+  const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+  const i = +tr.dataset.i;
+  if (e.ctrlKey || e.metaKey || e.shiftKey) { if (S.sel.has(i)) S.sel.delete(i); else S.sel.add(i); }
+  else S.sel = new Set([i]);
+  onSelectionChanged(); zoomTo(i); openPopup(i);
+};
+// Distancias
+$$('#dMode button').forEach(b => b.onclick = () => {
+  $$('#dMode button').forEach(x => x.classList.toggle('on', x === b));
+  ['click', 'predio', 'coord'].forEach(m => { $('#dm-' + m).hidden = m !== b.dataset.m; });
+  if (b.dataset.m !== 'click' && S.mode === 'dist') setMode('normal');
+});
+$('#btnDistClick').onclick = () => setMode(S.mode === 'dist' ? 'normal' : 'dist');
+setupAC('acA'); setupAC('acB');
+$('#btnUsePredios').onclick = () => {
+  const a = acPick.acA, b = acPick.acB, m = $('#selPtMode').value;
+  if (a == null || b == null) return toast('Elija un predio de inicio y uno de llegada desde la lista desplegable.', 'warn');
+  const pa = featPoint(a, m), pb = featPoint(b, m);
+  setPoint('a', [pa[1], pa[0]], fullLabel(a)); setPoint('b', [pb[1], pb[0]], fullLabel(b));
+  map.fitBounds(L.latLngBounds([[pa[1], pa[0]], [pb[1], pb[0]]]), { padding: [60, 60], maxZoom: 15 });
+};
+$('#selCoordFmt').onchange = e => { $('#cf-ll').hidden = e.target.value !== 'll'; $('#cf-utm').hidden = e.target.value !== 'utm'; };
+$('#btnUseCoords').onclick = () => {
+  let A, B;
+  if ($('#selCoordFmt').value === 'll') {
+    A = [parseNum($('#aLat').value), parseNum($('#aLon').value)]; B = [parseNum($('#bLat').value), parseNum($('#bLon').value)];
+  } else {
+    const z = +$('#selHuso').value; const inv = utmProj(z).inverse;
+    const e1 = parseNum($('#aE').value), n1 = parseNum($('#aN').value), e2 = parseNum($('#bE').value), n2 = parseNum($('#bN').value);
+    if ([e1, n1, e2, n2].every(isFinite)) { const a = inv([e1, n1]), b = inv([e2, n2]); A = [a[1], a[0]]; B = [b[1], b[0]]; }
+  }
+  if (!A || !B || !plausible([A[1], A[0]]) || !plausible([B[1], B[0]])) return toast('Coordenadas no válidas. Use decimales con coma o punto (ej.: -37,4693).', 'warn');
+  setPoint('a', A); setPoint('b', B);
+  map.fitBounds(L.latLngBounds([A, B]), { padding: [60, 60], maxZoom: 15 });
+};
+$('#btnOsrm').onclick = osrmRoute;
+$('#btnMeasure').onclick = () => { if (S.mode === 'measure') setMode('normal'); else { clearMeasure(); setMode('measure'); } };
+$('#btnClearDist').onclick = () => { clearPoints(); clearMeasure(); clearAvg(); clearDest(); clearArea(); radiusLayer.clearLayers(); if (['dist', 'measure', 'dest'].includes(S.mode)) setMode('normal'); };
+$('#btnRadius').onclick = selectByRadius;
+$('#rngOp').oninput = e => { S.opac = +e.target.value / 100; $('#opVal').textContent = '(' + e.target.value + ' %)'; store.set('opac', S.opac); refreshStyles(); };
+$('#chkLabels').onchange = e => { store.set('labels', e.target.checked); updateLabels(); };
+$('#rngOp').value = Math.round(store.get('opac', 1) * 100); S.opac = store.get('opac', 1); $('#opVal').textContent = '(' + $('#rngOp').value + ' %)';
+$('#chkLabels').checked = store.get('labels', false);
+$('#btnDestClick').onclick = () => setMode(S.mode === 'dest' ? 'normal' : 'dest');
+$('#btnDestSel').onclick = () => {
+  if (!S.sel.size) return toast('No hay predios seleccionados.', 'warn');
+  const idx = [...S.sel]; if (idx.length + DEST.list.length > 99) toast('Se agregan solo hasta completar 99 destinos.', 'warn');
+  for (const i of idx.slice(0, 99 - DEST.list.length)) { const p = featPoint(i, 'pof'); addDest([p[1], p[0]], fullLabel(i)); }
+};
+$('#btnDestClear').onclick = clearDest;
+$('#btnDestCalc').onclick = calcDest;
+$('#btnDestCsv').onclick = exportDestCSV;
+$('#chkAllRoutes').onchange = () => { if (DEST.res) calcDest(); };
+$('#destRes').onclick = e => { const tr = e.target.closest('tr[data-d]'); if (tr) showDestRoute(+tr.dataset.d); };
+renderDestStatus();
+$('#btnDistSel').onclick = () => distToSelected();
+$('#btnAvgCsv').onclick = exportAvgCSV;
+$('#btnRefPt').onclick = () => setMode(S.mode === 'refpt' ? 'normal' : 'refpt');
+$('#btnRect2').onclick = () => setMode(S.mode === 'rect' ? 'normal' : 'rect');
+$('#btnSelFilt2').onclick = () => { if (!S.feats.length) return toast('Cargue primero una cobertura.', 'warn'); S.sel = new Set(activeIdx()); onSelectionChanged(); };
+$('#selAvgRef').onchange = $('#chkSpokes').onchange = () => { if (avgShown) distToSelected(true); };
+renderAvgStatus();
+$('#distSelRes').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr) { const i = +tr.dataset.i; zoomTo(i); openPopup(i); } };
+$('#modeExit').onclick = () => setMode('normal');
+}
+</script>
+</body>
+</html>
