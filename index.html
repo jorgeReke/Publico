@@ -3,8 +3,26 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.2  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.3  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
+------------------------------------------------------------------------------------------
+  NOVEDADES DE LA VERSIÓN 4.3 — BÚSQUEDA DE CAPAS POR VOZ (pestaña «Capas» y buscador superior)
+     · Consola de voz con Web Speech API (Chrome o Edge; el navegador pedirá permiso de
+       micrófono): iniciar, detener, repetir; muestra texto reconocido, confianza y estado.
+       También se puede escribir la consulta.
+     · Intérprete de consultas: extrae tipo de capa, región, provincia/comuna (vía geocodificador
+       Nominatim de OpenStreetMap), organismo y formato. Si la consulta es ambigua, pregunta.
+     · Búsqueda directa en fuentes con API pública abierta desde el navegador: ArcGIS Online,
+       datos.gob.cl (CKAN), OpenStreetMap (Overpass), Natural Earth y la capa INFOR incluida.
+       IDE Chile, IDE Minagri, CONAF, SAG, CIREN, MMA, FAO, Copernicus y Global Forest Watch
+       no permiten consulta directa desde una página local: se ofrecen como enlaces de búsqueda.
+     · Resultados en tarjetas con filtros (región, formato, institución, año, tipo), vista en el
+       mapa, gestor de capas (interruptor, transparencia, zoom) e identificación.
+     · Descarga: directa cuando la fuente la ofrece (SHP, KML, GeoJSON, GPKG, CSV); para servicios
+       de entidades, exportación ArcGIS Hub o GeoJSON/KML generado en el navegador.
+       No se genera SHP ni GPKG en el navegador (requiere librerías pesadas).
+     · Historial de búsquedas y tema claro/oscuro. Sin conexión se muestran resultados de
+       ejemplo claramente marcados como EJEMPLO.
 ------------------------------------------------------------------------------------------
   NOVEDADES DE LA VERSIÓN 4.2
      · Botón Identificar (icono «i» en la barra del mapa): clic en cualquier punto y muestra
@@ -62,7 +80,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v4.2</title>
+<title>GIS Gestión BIOMASA v4.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -82,7 +100,7 @@
   --forest:#1d3a29; --forest2:#2c5a3c; --leaf:#3f7d45; --moss:#86a35a; --earth:#8a6a45;
   --ochre:#c48a26; --sand:#eee8da; --paper:#fbfaf6; --ink:#1e2a22; --muted:#66705f;
   --line:#dcd4c2; --sel:#e06d14; --danger:#b3261e; --warn:#a86b00; --ok:#2f7a3a;
-  --side:410px;
+  --side:410px; --card:#fff; --hover:#f3f7ef;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -112,8 +130,8 @@ main{position:absolute;top:56px;left:0;right:0;bottom:0;display:flex}
 aside{width:var(--side);flex:none;display:flex;flex-direction:column;background:var(--paper);border-right:1px solid var(--line);transition:margin-left .2s ease;z-index:1000}
 body.collapsed aside{margin-left:calc(-1 * var(--side))}
 #map{flex:1;height:100%;background:#dfe5da}
-.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--sand)}
-.tabs button{flex:1;padding:11px 2px;font-size:13.5px;border:0;background:none;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line);background:var(--sand)}
+.tabs button{flex:1 0 auto;padding:11px 7px;font-size:13px;border:0;background:none;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
 .tabs button.on{color:var(--forest);border-bottom-color:var(--leaf);background:var(--paper)}
 .tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--sel);color:#fff;font-size:11px;line-height:18px}
 .panel{display:none;flex:1;overflow:auto;padding:12px 14px 40px}
@@ -125,9 +143,9 @@ h2:first-child{margin-top:2px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>label{flex:1}
 label.f{display:block;font-size:12.5px;color:var(--muted);margin:6px 0 3px}
-select.i,input.i{width:100%;height:34px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 8px}
-.btn{height:32px;padding:0 11px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
-.btn:hover{border-color:var(--leaf);background:#f3f7ef}
+select.i,input.i{width:100%;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 8px}
+.btn{height:32px;padding:0 11px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--leaf);background:var(--hover)}
 .btn.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
 .btn.green{background:var(--forest2);color:#fff;border-color:var(--forest2)}
 .btn.warn{color:var(--danger)}
@@ -136,15 +154,15 @@ select.i,input.i{width:100%;height:34px;border:1px solid var(--line);border-radi
 
 /* ===== 4. TARJETAS KPI ===== */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
 .kpi .l{font-size:12px;color:var(--muted)}
 .kpi .v{font-size:20px;font-weight:700;color:var(--forest);line-height:1.2;font-variant-numeric:tabular-nums}
 .kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
 .kpi.wide{grid-column:1/-1}
 .kpi.sel .v{color:var(--sel)}
-.fig{position:relative;height:250px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}
+.fig{position:relative;height:250px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
 .fig.h{height:200px}
-.note{background:#fff8e6;border:1px solid #ecd9a8;border-radius:6px;padding:8px 10px;font-size:12.5px;margin:8px 0}
+.note{background:var(--card)8e6;border:1px solid #ecd9a8;border-radius:6px;padding:8px 10px;font-size:12.5px;margin:8px 0}
 .note.err{background:#fdeceb;border-color:#f0c2bd}
 .note.ok{background:#eef6ea;border-color:#c9e0c0}
 
@@ -155,7 +173,7 @@ select.i,input.i{width:100%;height:34px;border:1px solid var(--line);border-radi
 body.dragging #dragOverlay{display:flex}
 
 /* ===== 6. FILTROS ===== */
-details.flt{border:1px solid var(--line);border-radius:7px;background:#fff;margin-bottom:6px}
+details.flt{border:1px solid var(--line);border-radius:7px;background:var(--card);margin-bottom:6px}
 details.flt>summary{padding:8px 10px;cursor:pointer;display:flex;gap:6px;align-items:center;list-style:none}
 details.flt>summary::-webkit-details-marker{display:none}
 details.flt>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
@@ -174,26 +192,26 @@ details.flt.active>summary{background:#eef6ea;font-weight:600}
 .range2 .fill{position:absolute;top:13px;height:4px;background:var(--leaf);border-radius:2px}
 
 /* ===== 7. TABLA ===== */
-.tblwrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--line);border-radius:7px;background:#fff}
+.tblwrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--line);border-radius:7px;background:var(--card)}
 table.t{border-collapse:collapse;font-size:12.5px;width:max-content;min-width:100%}
 table.t th{position:sticky;top:0;background:var(--sand);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
 table.t th.n,table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
 table.t td{padding:4px 8px;border-bottom:1px solid #eee7d8;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
-table.t tr:hover td{background:#f3f7ef;cursor:pointer}
+table.t tr:hover td{background:var(--hover);cursor:pointer}
 table.t tr.sel td{background:#fde7d3}
 table.t tr.flash td{background:#ffe9a8}
 .pager{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:8px 0}
 
 /* ===== 8. DISTANCIAS ===== */
 .seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:6px 0}
-.seg button{flex:1;border:0;background:#fff;padding:7px 4px;font-size:13px}
+.seg button{flex:1;border:0;background:var(--card);padding:7px 4px;font-size:13px}
 .seg button.on{background:var(--leaf);color:#fff}
-.dbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}
+.dbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}
 .dbox .big{font-size:24px;font-weight:700;color:var(--forest);font-variant-numeric:tabular-nums}
 .ac{position:relative}
-.ac ul{position:absolute;z-index:20;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#fff;border:1px solid var(--line);border-radius:6px;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12);display:none}
+.ac ul{position:absolute;z-index:20;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:6px;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12);display:none}
 .ac ul li{padding:6px 8px;cursor:pointer;font-size:13px}
-.ac ul li:hover{background:#f3f7ef}
+.ac ul li:hover{background:var(--hover)}
 .pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .pt.a{background:#1f9d3a}.pt.b{background:#d32f2f}
 
@@ -208,7 +226,7 @@ table.t tr.flash td{background:#ffe9a8}
 .pin{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
 .pin span{transform:rotate(45deg);color:#fff;font-weight:700;font-size:12px}
 .pin.a{background:#1f9d3a}.pin.b{background:#d32f2f}
-.vx{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #7b3fa0}
+.vx{width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid #7b3fa0}
 .dlabel{background:#1d3a29;color:#fff;border:0;font-weight:700;padding:3px 7px}
 .dlabel::before{display:none}
 .popt{border-collapse:collapse;font-size:12px}
@@ -229,20 +247,20 @@ table.t tr.best td{background:#fde7d3;font-weight:700}
 
 /* ===== 10. CARGA, MODAL Y AVISOS ===== */
 #loading{position:fixed;inset:0;background:rgba(251,250,246,.75);display:none;align-items:center;justify-content:center;z-index:4000}
-#loading .box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 22px;min-width:300px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+#loading .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 22px;min-width:300px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
 #loading .bar{height:6px;background:var(--sand);border-radius:3px;margin-top:10px;overflow:hidden}
 #loading .bar div{height:100%;background:var(--leaf);width:0;transition:width .15s}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:4100}
-#modal .box{background:#fff;border-radius:10px;padding:18px 20px;width:min(460px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#modal .box{background:var(--card);border-radius:10px;padding:18px 20px;width:min(460px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #modal h3{margin:0 0 6px;color:var(--forest)}
 #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;align-items:center;z-index:4200;display:flex;flex-direction:column;gap:8px;max-width:min(420px,90vw)}
-.toast{background:#fff;border-left:5px solid var(--leaf);border-radius:6px;padding:9px 12px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:13px}
+.toast{background:var(--card);border-left:5px solid var(--leaf);border-radius:6px;padding:9px 12px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:13px}
 .toast.error{border-color:var(--danger)}.toast.warn{border-color:var(--warn)}
 
 /* ===== 11. RESPONSIVE (notebook / tablet) ===== */
 @media (max-width:900px){
   :root{--side:min(400px,92vw)}
-  aside{position:absolute;top:0;bottom:0;left:0;box-shadow:4px 0 16px rgba(0,0,0,.2)}
+  aside{position:absolute;top:0;bottom:0;left:0;z-index:1060;box-shadow:4px 0 16px rgba(0,0,0,.2)}
   header h1 small,#layerName{display:none}
 }
 @media (max-width:600px){
@@ -250,6 +268,11 @@ table.t tr.best td{background:#fde7d3;font-weight:700}
   header h1{font-size:15px}
   .hbtn .tx{display:none}
   .coords{min-width:0}
+  header label[for=selBase]{display:none}header .owner{font-size:10.5px;white-space:nowrap}
+  header select{max-width:104px}
+  #btnSample{display:none}
+  .brand{min-width:0;overflow:hidden}.brand h1{overflow:hidden;text-overflow:ellipsis}
+  .hbtn{padding:0 9px}
 }
 @media (prefers-reduced-motion:reduce){aside{transition:none}}
 /* ===== 12. VERSIÓN 4: etiquetas, barra de herramientas, impresión ===== */
@@ -273,8 +296,72 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
 .dpop .popbtn{margin:3px 2px 0 0;font-size:12px}.dpop .popbtn.del{background:#b3261e;border-color:#b3261e}
 .dpop .buf{display:flex;gap:4px;align-items:center;margin-top:3px}.dpop .buf input{width:60px;margin:0}
 .dpin{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.vh{width:12px;height:12px;border-radius:2px;background:#fff;border:2px solid #1d3a29;cursor:move}
+.vh{width:12px;height:12px;border-radius:2px;background:var(--card);border:2px solid #1d3a29;cursor:move}
 .dlist td{cursor:pointer}.dlist .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+/* ===== 15. BÚSQUEDA POR VOZ DE CAPAS (v4.3) ===== */
+.vc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.vbtns{display:flex;gap:6px;flex-wrap:wrap}.vbtns .btn{display:inline-flex;align-items:center;gap:5px}.vbtns svg{width:15px;height:15px}
+.vstat{display:flex;align-items:center;gap:7px;margin:8px 0 4px;font-size:12.5px;color:var(--muted)}
+.micdot{width:10px;height:10px;border-radius:50%;background:#9a9a90}.micdot.on{background:#d32f2f;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(211,47,47,.18)}}
+@media (prefers-reduced-motion:reduce){.micdot.on{animation:none}}
+.vconf{margin-left:auto;font-variant-numeric:tabular-nums}
+.vtext{min-height:38px;background:var(--hover);border-radius:6px;padding:7px 9px;font-size:14px;margin-bottom:6px}
+.vtext.interim{color:var(--muted);font-style:italic}
+.qrow{display:flex;gap:6px}.qrow input{flex:1}
+.qex{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--leaf)}.chip.k{cursor:default;background:var(--hover)}.chip.k b{color:var(--forest2)}
+.interp{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 2px}
+.ask{background:#fff8e6;border:1px solid #ecd9a8;border-radius:8px;padding:9px 10px;margin:8px 0;color:#3b2f12}
+.ask .qex{margin-top:6px}
+.srcst{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;font-size:11.5px}
+.srcst span{padding:1px 7px;border-radius:9px;background:var(--hover);color:var(--muted)}
+.srcst span.ok{background:#e3f1df;color:#245b2c}.srcst span.err{background:#fbe3e1;color:#8a2019}.srcst span.run{background:#fff1cf;color:#7a5200}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--leaf);border-radius:8px;padding:9px 10px;margin:8px 0}
+.rcard.demo{border-left-color:#a86b00;background:repeating-linear-gradient(-45deg,var(--card),var(--card) 10px,var(--hover) 10px,var(--hover) 20px)}
+.rcard h3{font-size:14px;margin:0 0 3px;color:var(--forest);line-height:1.25}
+.rcard .meta{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:12px;margin:5px 0}
+.rcard .meta dt{color:var(--muted)}.rcard .meta dd{margin:0;overflow-wrap:anywhere}
+.rcard .desc{font-size:12.5px;color:var(--ink);margin:3px 0;max-height:54px;overflow:hidden}
+.rcard .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.rcard .acts .btn{height:28px;font-size:12px;padding:0 9px}
+.rcard a{color:#2b6cb0}
+.tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:8px;background:var(--sand);color:var(--earth);margin-right:3px;font-weight:600}
+.tag.demo{background:#a86b00;color:#fff}
+.links a{display:inline-block;margin:3px 8px 3px 0;font-size:12.5px;color:#2b6cb0}
+.slrow{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:5px 0;font-size:12.5px}
+.slrow .top{display:flex;align-items:center;gap:6px}.slrow .top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slrow .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.slrow input[type=range]{width:100%;accent-color:var(--leaf)}
+.slrow .btn{height:24px;font-size:11.5px;padding:0 7px}
+.hrow{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)}
+.hrow button{flex:1;text-align:left;border:0;background:none;color:var(--ink);padding:2px 0}
+.hrow time{color:var(--muted);font-size:11px;white-space:nowrap}
+.addurl{margin-top:10px;font-size:13px}.addurl summary{cursor:pointer;color:var(--forest);font-weight:600}
+.hsearch{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:0 4px 0 12px;height:36px;width:min(320px,28vw)}
+.hsearch input{flex:1;border:0;background:none;color:#f3efe3;outline:none;font-size:14px}
+.hsearch input::placeholder{color:rgba(243,239,227,.65)}
+.hsearch button{border:0;background:none;color:#f3efe3;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.hsearch button:hover{background:rgba(255,255,255,.15)}.hsearch button.on{background:#d32f2f}
+.hsearch svg{width:17px;height:17px}
+@media (max-width:1100px){.hsearch{width:200px}}
+@media (max-width:700px){.hsearch{display:none}}
+/* Tema oscuro */
+body.dark{--paper:#121814;--card:#1a221d;--hover:#223029;--ink:#e3eade;--muted:#9fab9a;--line:#2f3c33;--sand:#1f2a23;--forest:#b9e0a5;--forest2:#7fc28a;--earth:#d9b98c}
+body.dark .note{background:#2b2615;border-color:#5a4b1e;color:#efe3c0}body.dark .note.ok{background:#17301d;border-color:#2e5a37;color:#cfe8c8}body.dark .note.err{background:#3a1a18;border-color:#6b2c27;color:#f3cfcb}
+body.dark .ask{background:#2b2615;border-color:#5a4b1e;color:#efe3c0}
+body.dark select.i,body.dark input.i,body.dark .btn{background:var(--card);color:var(--ink);border-color:var(--line)}
+body.dark .btn.green{background:#2c5a3c;color:#fff}body.dark .btn.on{background:var(--leaf);color:#fff}
+body.dark table.t th{background:#1f2a23;color:var(--ink)}body.dark table.t td{border-color:#26322a}
+body.dark table.t tr:hover td{background:#223029}body.dark table.t tr.sel td{background:#4a3018}
+body.dark .indctl,body.dark .mapbox{background:rgba(26,34,29,.95);color:var(--ink)}
+body.dark .toast{background:#1a221d;color:var(--ink)}
+body.dark .rcard a,body.dark .links a{color:#8cc4ff}
+body.dark .srcst span.ok{background:#17301d;color:#cfe8c8}body.dark .srcst span.err{background:#3a1a18;color:#f3cfcb}body.dark .srcst span.run{background:#3a2f12;color:#f0d79a}
+body.dark .drop{background:#17201a;color:var(--ink)}
+body.dark #modal .box,body.dark #loading .box{background:#1a221d;color:var(--ink)}
+body.dark header,body.dark #modeBar{background:#0d1a12;color:#f3efe3}body.dark .leaflet-popup-content-wrapper,body.dark .leaflet-popup-tip{background:#1a221d;color:var(--ink)}
 /* ===== 13. CAPA INDUSTRIA FORESTAL ===== */
 .indctl{background:rgba(255,255,255,.96);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);padding:8px 10px;font-size:12.5px;width:250px;max-height:calc(100vh - 140px);overflow:auto}
 .indctl .hd{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--forest);font-size:13.5px}
@@ -283,7 +370,7 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
 .indctl label{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 .indctl .c{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .indctl .sw{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);flex:none}
-.indctl select{width:100%;height:30px;border:1px solid var(--line);border-radius:5px;margin:6px 0 4px;background:#fff}
+.indctl select{width:100%;height:30px;border:1px solid var(--line);border-radius:5px;margin:6px 0 4px;background:var(--card)}
 .indctl .src{font-size:11px;color:var(--muted);margin-top:4px}
 .indctl .btn{height:28px;font-size:12px;width:100%;margin-top:4px}
 .indpop b{font-size:13.5px;color:#1d3a29}.indpop .cat{display:inline-block;margin:3px 0;padding:1px 7px;border-radius:9px;color:#fff;font-size:11px;font-weight:700}
@@ -291,7 +378,7 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
   .indctl .bd select,.indctl .btn,.indctl .hd button{display:none!important}
   header .hbtn,header select,header label,#btnToggle,aside,#toasts,#modeBar,.leaflet-control-zoom,.toolctl{display:none!important}
   main{top:56px} body{overflow:visible} #map{height:calc(100vh - 70px)}
-  header{background:#fff;color:#000;box-shadow:none;border-bottom:2px solid #1d3a29}
+  header{background:var(--card);color:#000;box-shadow:none;border-bottom:2px solid #1d3a29}
   #layerName{display:inline!important;color:#000;opacity:1}
 }
 </style>
@@ -309,13 +396,15 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.2">v4.2</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.3">v4.3</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
   <input type="file" id="fileInput" multiple accept=".zip,.shp,.shx,.dbf,.prj,.cpg,.kml,.kmz" hidden>
   <span id="layerName"></span>
   <span class="spacer"></span>
+  <form class="hsearch" id="hForm" role="search" autocomplete="off"><input id="hInput" maxlength="200" placeholder="Buscar capas… (o use el micrófono)" aria-label="Buscar capas"><button type="button" id="hMic" title="Buscar por voz" aria-label="Buscar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" title="Buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></form>
+  <button class="hbtn" id="btnTheme" title="Tema claro / oscuro" aria-label="Cambiar tema claro u oscuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <label for="selBase" class="small" style="opacity:.8">Mapa base</label>
   <select id="selBase">
     <option value="sat">Esri satélite</option>
@@ -336,6 +425,7 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
       <button data-tab="tabla">Tabla</button>
       <button data-tab="dist">Distancias</button>
       <button data-tab="dibujo">Dibujo</button>
+      <button data-tab="capas">Capas</button>
     </nav>
 
     <!-- RESUMEN -->
@@ -542,6 +632,48 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
       </div>
       <input type="file" id="dFile" accept=".geojson,.json" hidden>
       <p class="small muted">Los dibujos se guardan en este navegador y se mantienen al recargar la página.</p>
+    </section>
+    <!-- CAPAS: búsqueda por voz o texto en servicios cartográficos públicos (v4.3) -->
+    <section class="panel" id="p-capas">
+      <h2>Consola de búsqueda</h2>
+      <div class="vc">
+        <div class="vbtns">
+          <button class="btn green" id="vStart" title="Iniciar escucha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Iniciar escucha</button>
+          <button class="btn" id="vStop" disabled>Detener</button>
+          <button class="btn" id="vRepeat" disabled title="Repetir la última búsqueda">Repetir búsqueda</button>
+        </div>
+        <div class="vstat"><span class="micdot" id="micDot"></span><span id="micState">Micrófono inactivo</span><span class="vconf" id="vConf"></span></div>
+        <div class="vtext" id="vText" aria-live="polite">Diga o escriba, por ejemplo: «Buscar humedales en la Región del Biobío».</div>
+        <form id="qForm" class="qrow" autocomplete="off">
+          <input class="i" id="qInput" maxlength="200" placeholder="Escriba su consulta…" aria-label="Consulta">
+          <button class="btn green" type="submit">Buscar</button>
+        </form>
+        <div class="qex" id="qEx"></div>
+      </div>
+      <div id="qInterp"></div>
+      <div id="qAsk"></div>
+      <div id="qSources"></div>
+      <div id="qFilters" hidden>
+        <h2>Filtrar resultados <span class="muted small" id="qCount"></span></h2>
+        <div class="fgrid">
+          <select class="i" id="fRegion" aria-label="Región"></select>
+          <select class="i" id="fFormat" aria-label="Formato"></select>
+          <select class="i" id="fInst" aria-label="Institución"></select>
+          <select class="i" id="fYear" aria-label="Año"></select>
+          <select class="i" id="fCat" aria-label="Tipo de información"></select>
+        </div>
+      </div>
+      <div id="qResults"></div>
+      <div id="qLinks"></div>
+      <h2>Capas en el mapa <span class="muted small" id="slCount"></span></h2>
+      <div id="slList"><p class="small muted">Las capas que visualice desde los resultados aparecerán aquí, con interruptor, transparencia y descarga.</p></div>
+      <details class="addurl"><summary>Agregar un servicio por URL (WMS o ArcGIS REST)</summary>
+        <input class="i" id="uUrl" placeholder="https://…/MapServer, …/FeatureServer/0 o …/wms" aria-label="URL del servicio">
+        <input class="i" id="uLayer" placeholder="Nombre de capa WMS (si aplica)" aria-label="Capa WMS" style="margin-top:6px">
+        <button class="btn" id="uAdd" style="margin-top:6px">Agregar al mapa</button>
+      </details>
+      <h2>Historial <button class="btn warn" id="hClear" style="height:24px;font-size:12px;float:right">Borrar</button></h2>
+      <div id="hList"></div>
     </section>
   </aside>
 
@@ -2114,6 +2246,11 @@ function identifyAt(latlng) {
       return turf.pointToLineDistance(pt, dGeo(it), { units: 'meters' }) <= tol;
     } catch (e) { return false; }
   });
+  // Capas buscadas (v4.3)
+  const sl = [];
+  for (const L0 of QS.layers) { if (!L0.on || !L0.fc) continue; for (const f of L0.fc.features) { if (sl.length >= 10) break; try { const g = f.geometry; if (!g) continue;
+    const hit = g.type === 'Point' ? map.latLngToContainerPoint([g.coordinates[1], g.coordinates[0]]).distanceTo(p0) <= 12 : /Polygon/.test(g.type) ? turf.booleanPointInPolygon(pt, f) : /LineString/.test(g.type) ? turf.pointToLineDistance(pt, g.type === 'LineString' ? f : turf.lineString(g.coordinates[0]), { units: 'meters' }) <= tol : false;
+    if (hit) sl.push([L0, f]); } catch (e) { } } }
   const u = toUTM(lng, lat);
   let h = `<div class="idpop"><b>Identificar</b><div class="small muted">Lat ${fmt(lat, 6)} · Lon ${fmt(lng, 6)} · UTM ${u.z}S E ${fmt(u.e, 0)} N ${fmt(u.n, 0)}</div>`;
   if (pred.length) {
@@ -2122,7 +2259,8 @@ function identifyAt(latlng) {
   }
   if (plants.length) h += `<h4>Industria Forestal (${plants.length})</h4>` + plants.map(r => indPopup(r)).join('<hr style="border:0;border-top:1px solid #eee">');
   if (dr.length) h += `<h4>Dibujos (${dr.length})</h4>` + dr.map(it => `<div class="small"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${it.color}"></span> <b>${esc(it.name)}</b> (${DTYPES[it.type]}) · ${dMeasure(it)}${it.desc ? '<br>' + esc(it.desc) : ''} <button class="popbtn" data-dopen="${it.id}">Ver / editar</button></div>`).join('');
-  if (!pred.length && !plants.length && !dr.length) h += '<p class="small">No hay predios, plantas ni dibujos en este punto.</p>';
+  if (sl.length) h += `<h4>Capas buscadas (${sl.length})</h4>` + sl.map(([L0, f]) => `<details><summary>${esc(L0.name)}</summary>${featHtml(L0, f)}</details>`).join('');
+  if (!pred.length && !plants.length && !dr.length && !sl.length) h += '<p class="small">No hay predios, plantas ni dibujos en este punto.</p>';
   h += '<button class="popbtn" data-usea="' + lat + ',' + lng + '">Usar como origen A</button></div>';
   L.popup({ maxWidth: 380, autoPanPadding: [30, 30] }).setLatLng(latlng).setContent(h).openOn(map);
 }
@@ -2304,6 +2442,492 @@ map.on('popupopen', e => L.DomEvent.on(e.popup.getElement(), 'keydown keyup keyp
 }));
 // Restaurar dibujos guardados
 for (const o of store.get('draw', [])) { if (!o || !o.ll || !DTYPES[o.type]) continue; const it = { ...o }; DRAW.seq = Math.max(DRAW.seq, it.id || 0); DRAW.items.push(it); renderDrawItem(it); }
+
+/* =====================================================================================
+   BÚSQUEDA DE CAPAS POR VOZ O TEXTO (v4.3)
+   Flujo: 1) transcribir 2) interpretar 3) buscar en fuentes 4) mostrar 5) visualizar 6) descargar
+   Seguridad: todo texto externo se escapa con esc(); los enlaces se validan con safeUrl()
+   (solo http/https); nunca se evalúa código recibido.
+   ===================================================================================== */
+const safeUrl = u => { try { const x = new URL(String(u), location.href); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } };
+const aLink = (u, t) => { const s = safeUrl(u); return s ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>` : ''; };
+const cleanTxt = s => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const sanitizeQuery = s => String(s ?? '').replace(/[<>{}\[\]`$\;"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+async function fetchJSON(url, ms = 15000, opt = {}) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { ...opt, signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'tiempo agotado' : (e.message === 'Failed to fetch' ? 'sin conexión o bloqueado (CORS)' : e.message)); }
+  finally { clearTimeout(t); }
+}
+
+/* ---------- 1. Diccionarios del intérprete ---------- */
+const REGIONS = [
+  { n: 'Arica y Parinacota', re: /arica|parinacota|\bxv\b|regi[oó]n 15/, b: [-70.4, -19.3, -68.9, -17.5] },
+  { n: 'Tarapacá', re: /tarapac[aá]|\bi\b regi|primera regi/, b: [-70.3, -21.7, -68.4, -18.9] },
+  { n: 'Antofagasta', re: /antofagasta|segunda regi/, b: [-70.7, -26.1, -67.0, -20.9] },
+  { n: 'Atacama', re: /atacama|tercera regi/, b: [-71.6, -29.6, -68.3, -25.3] },
+  { n: 'Coquimbo', re: /coquimbo|cuarta regi/, b: [-71.8, -32.3, -69.8, -29.0] },
+  { n: 'Valparaíso', re: /valpara[ií]so|quinta regi/, b: [-72.0, -33.0, -69.9, -32.0] },
+  { n: 'Metropolitana', re: /metropolitana|santiago|\brm\b/, b: [-71.8, -34.3, -69.8, -32.9] },
+  { n: "O'Higgins", re: /o.?higgins|libertador|sexta regi/, b: [-72.1, -35.0, -70.0, -33.8] },
+  { n: 'Maule', re: /maule|s[eé]ptima regi/, b: [-72.8, -36.6, -70.3, -34.7] },
+  { n: 'Ñuble', re: /[ñn]uble/, b: [-72.9, -37.2, -71.0, -36.0] },
+  { n: 'Biobío', re: /b[ií]o ?-?b[ií]o|octava regi|\bviii\b/, b: [-73.8, -38.5, -71.0, -36.4] },
+  { n: 'La Araucanía', re: /araucan[ií]a|novena regi/, b: [-73.6, -39.7, -70.8, -37.5] },
+  { n: 'Los Ríos', re: /los r[ií]os|valdivia/, b: [-73.8, -40.8, -71.6, -39.2] },
+  { n: 'Los Lagos', re: /los lagos|d[eé]cima regi/, b: [-74.5, -44.1, -71.6, -40.2] },
+  { n: 'Aysén', re: /ays[eé]n|ais[eé]n/, b: [-75.7, -49.2, -71.1, -43.6] },
+  { n: 'Magallanes', re: /magallanes|ant[aá]rtica/, b: [-75.8, -56.0, -66.4, -48.6] },
+];
+const CHILE_BBOX = [-76, -56, -66.4, -17.5];
+/* Temas: palabras clave → términos de búsqueda, etiquetas OSM y archivos Natural Earth */
+const THEMES = [
+  { k: 'plantaciones', n: 'Plantaciones forestales', re: /plantaci/, q: 'plantaciones forestales', osm: ['nwr["landuse"="forest"]'], cat: 'Forestal' },
+  { k: 'nativo', n: 'Bosque nativo', re: /bosque nativo|\bnativo/, q: 'bosque nativo', osm: ['nwr["natural"="wood"]'], cat: 'Forestal' },
+  { k: 'predios', n: 'Límites prediales', re: /predi|catastro de propiedad|\broles?\b/, q: 'predios', osm: [], cat: 'Catastro' },
+  { k: 'uso', n: 'Cobertura y uso de suelo', re: /uso (de|del) suelo|uso de la tierra|cobertura|recursos vegetacionales/, q: 'uso de suelo cobertura', osm: [], cat: 'Uso de suelo' },
+  { k: 'humedales', n: 'Humedales', re: /humedal/, q: 'humedales', osm: ['nwr["natural"="wetland"]'], cat: 'Medio ambiente' },
+  { k: 'industria', n: 'Industria forestal y biomasa', re: /industri|biomasa|aserrader|astill|celulos|pulpa|termoel[eé]ctric/, q: 'industria forestal biomasa', osm: ['nwr["craft"="sawmill"]', 'nwr["industrial"="sawmill"]', 'nwr["power"="plant"]["plant:source"="biomass"]'], cat: 'Industria', local: 'infor' },
+  { k: 'cuencas', n: 'Cuencas hidrográficas', re: /cuenca/, q: 'cuencas hidrográficas', osm: [], cat: 'Hidrografía' },
+  { k: 'hidro', n: 'Ríos y cuerpos de agua', re: /\br[ií]os?\b(?! claro)|hidrogr|esteros?|lagos?\b|red h[ií]drica/, q: 'red hidrográfica ríos', osm: ['way["waterway"="river"]'], ne: 'ne_10m_rivers_lake_centerlines', cat: 'Hidrografía' },
+  { k: 'catastro', n: 'Catastro de vegetación (CONAF)', re: /catastro/, q: 'catastro vegetacional', osm: [], cat: 'Forestal' },
+  { k: 'incendios', n: 'Incendios forestales', re: /incendi|cicatri|quemad/, q: 'incendios forestales', osm: [], cat: 'Riesgo' },
+  { k: 'protegidas', n: 'Áreas protegidas (SNASPE)', re: /protegid|snaspe|parques? nacional|reservas? nacional/, q: 'áreas protegidas SNASPE', osm: ['nwr["boundary"="protected_area"]'], cat: 'Medio ambiente' },
+  { k: 'suelos', n: 'Suelos y erosión', re: /\bsuelos?\b|erosi|capacidad de uso|agrol/, q: 'suelos erosión', osm: [], cat: 'Suelos' },
+  { k: 'vial', n: 'Red vial', re: /caminos?|rutas?\b|vial|carreteras?/, q: 'red vial caminos', osm: ['way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]'], cat: 'Infraestructura' },
+  { k: 'limites', n: 'Límites administrativos', re: /l[ií]mites? (comunal|regional|provincial|administrativ)|divisi[oó]n pol[ií]tic|comunas de/, q: 'división político administrativa límites comunales', osm: [], cat: 'Límites' },
+];
+const ORGS = [
+  { n: 'CONAF', re: /conaf/ }, { n: 'INFOR', re: /infor\b/ }, { n: 'SAG', re: /\bsag\b/ }, { n: 'CIREN', re: /ciren/ },
+  { n: 'MMA', re: /medio ambiente|\bmma\b/ }, { n: 'IDE Chile', re: /ide chile|\bide\b/ }, { n: 'Minagri', re: /minagri|ministerio de agricultura/ },
+  { n: 'FAO', re: /\bfao\b/ }, { n: 'Copernicus', re: /copernicus/ }, { n: 'Global Forest Watch', re: /global forest|gfw/ },
+  { n: 'Natural Earth', re: /natural earth/ }, { n: 'OpenStreetMap', re: /openstreetmap|\bosm\b/ }, { n: 'ArcGIS Online', re: /arcgis/ },
+];
+const FORMATS = [
+  { n: 'SHP', re: /\bshp\b|shape ?file|shapefile/, agol: 'Shapefile' }, { n: 'KMZ', re: /\bkmz\b/, agol: 'KML' }, { n: 'KML', re: /\bkml\b/, agol: 'KML' },
+  { n: 'GeoJSON', re: /geo ?json/, agol: 'GeoJson' }, { n: 'GPKG', re: /geopackage|gpkg|geo package/, agol: 'GeoPackage' },
+  { n: 'WMS', re: /\bwms\b/, agol: 'WMS' }, { n: 'WFS', re: /\bwfs\b/, agol: 'WFS' }, { n: 'CSV', re: /\bcsv\b/, agol: 'CSV' },
+];
+const STOP = new Set('buscar busca busque buscame mostrar muestra muestrame ver necesito quiero dame encontrar encuentra informacion cartografica cartografia capas capa mapa mapas datos de del la las el los en para por con formato region provincia comuna y o un una sobre archivo archivos me sector localidad zona area geografica geograficos geografico disponibles disponible a al todos todas que limite limites cobertura coberturas prediales predial areas año ano años'.split(' '));
+const normQ = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ\s'-]/g, ' ');
+
+/** Interpreta una consulta en lenguaje natural (sin servicios externos) */
+function interpret(text) {
+  const raw = sanitizeQuery(text), low = raw.toLowerCase(), nq = normQ(raw);
+  const I = { raw, themes: [], region: null, place: null, placeKind: null, org: null, format: null, ambiguous: false };
+  for (const t of THEMES) if (t.re.test(low) || t.re.test(nq)) I.themes.push(t);
+  if (I.themes.some(t => t.k === 'catastro') && I.themes.length > 1) I.themes = I.themes.filter(t => t.k !== 'catastro' || /catastro (de )?(vegetac|recursos)|catastros? conaf/.test(nq));
+  I.region = REGIONS.find(r => r.re.test(low) || r.re.test(nq)) || null;
+  I.org = ORGS.find(o => o.re.test(nq)) || null;
+  I.format = FORMATS.find(f => f.re.test(nq)) || null;
+  // Lugar explícito: «comuna de X», «provincia de X»
+  const m = nq.match(/\b(comuna|provincia|localidad|ciudad|sector) de(?:l)? ([a-zñ' -]{3,40}?)(?=$| en | con | formato| region| y )/);
+  if (m) { I.place = m[2].split(/\s+/).filter(w => !STOP.has(w) && !(I.format && I.format.re.test(w))).join(' ').trim() || null; I.placeKind = m[1]; }
+  else {
+    // Resto de palabras que no son tema, región, formato ni organismo → posible lugar (ej. «Río Claro»)
+    // Se borran palabras completas: si una expresión calza dentro de una palabra, se elimina la palabra entera
+    let rest = ' ' + nq + ' ';
+    const wipe = re => { rest = rest.replace(new RegExp('[a-z0-9ñ\'-]*(?:' + re.source + ')[a-z0-9ñ\'-]*', 'g'), ' '); };
+    for (const t of THEMES) wipe(t.re);
+    for (const r of [I.region, I.org, I.format]) if (r) wipe(r.re);
+    wipe(/forestal(es)?|bosques?|vegetac|informaci|cartogr|\d+/);
+    const words = rest.split(/\s+/).filter(w => w && !STOP.has(w) && w.length > 1);
+    if (words.length && words.length <= 4) { I.place = words.join(' '); I.placeKind = 'lugar'; }
+  }
+  const y = nq.match(/\b(19[5-9]\d|20[0-4]\d)\b/); I.year = y ? +y[1] : null;
+  const generic = /forestal|bosque|informacion (forestal|ambiental)|vegetac/.test(nq);
+  if (!I.themes.length && generic) { I.ambiguous = !I.format && !I.org && !I.place && !I.region; I.generic = 'forestal'; }
+  if (!I.themes.length && !generic && !I.place && !I.region && !I.org) I.ambiguous = true;
+  return I;
+}
+const CLARIFY = {
+  forestal: { q: '¿Busca plantaciones forestales, bosque nativo, predios forestales o industrias forestales?', opts: ['plantaciones forestales', 'bosque nativo', 'límites prediales forestales', 'industrias forestales y de biomasa', 'catastro de vegetación CONAF', 'incendios forestales'] },
+  general: { q: '¿Qué tipo de información necesita? Puede indicar también una región o comuna.', opts: ['plantaciones forestales', 'humedales', 'cobertura de uso de suelo', 'cuencas hidrográficas', 'áreas protegidas', 'industrias de biomasa'] },
+};
+
+/* ---------- 2. Estado y utilidades de la búsqueda ---------- */
+const QS = { results: [], last: null, interp: null, bbox: null, layers: [], seq: 0, colors: ['#e63946', '#2b6cb0', '#f4a261', '#7b3fa0', '#2a9d8f', '#d4a017', '#c2185b', '#00897b'] };
+const fmtDate = d => { if (!d) return '–'; const x = new Date(d); return isNaN(x) ? esc(String(d).slice(0, 10)) : x.toLocaleDateString('es-CL', { year: 'numeric', month: '2-digit', day: '2-digit' }); };
+const yearOf = d => { const x = new Date(d); return isNaN(x) ? null : x.getFullYear(); };
+const fmtExt = b => b ? `${fmt(b[0], 2)}; ${fmt(b[1], 2)} a ${fmt(b[2], 2)}; ${fmt(b[3], 2)}` : '–';
+const regionOfBbox = b => { if (!b) return null; const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; const r = REGIONS.find(r => cx >= r.b[0] && cx <= r.b[2] && cy >= r.b[1] && cy <= r.b[3]); return r ? r.n : (cx > -80 && cx < -66 && cy > -56 && cy < -17 ? 'Chile' : 'Otra zona'); };
+function overpassToGeoJSON(j) {
+  const feats = [];
+  for (const el of j.elements || []) {
+    const p = { ...(el.tags || {}), osm_id: el.type + '/' + el.id };
+    if (el.type === 'node' && el.lat != null) feats.push({ type: 'Feature', properties: p, geometry: { type: 'Point', coordinates: [el.lon, el.lat] } });
+    else if (el.type === 'way' && el.geometry) {
+      const c = el.geometry.map(g => [g.lon, g.lat]); const closed = c.length > 3 && c[0][0] === c[c.length - 1][0] && c[0][1] === c[c.length - 1][1];
+      const area = closed && !p.highway && !p.waterway;
+      feats.push({ type: 'Feature', properties: p, geometry: area ? { type: 'Polygon', coordinates: [c] } : { type: 'LineString', coordinates: c } });
+    } else if (el.type === 'relation' && el.members) {
+      const rings = el.members.filter(m => m.role !== 'inner' && m.geometry).map(m => m.geometry.map(g => [g.lon, g.lat])).filter(c => c.length > 3 && c[0][0] === c[c.length - 1][0] && c[0][1] === c[c.length - 1][1]);
+      if (rings.length) feats.push({ type: 'Feature', properties: p, geometry: { type: 'MultiPolygon', coordinates: rings.map(r => [r]) } });
+      else if (el.center) feats.push({ type: 'Feature', properties: p, geometry: { type: 'Point', coordinates: [el.center.lon, el.center.lat] } });
+    }
+  }
+  return { type: 'FeatureCollection', features: feats };
+}
+/** GeoJSON → KML genérico (puntos, líneas, polígonos y sus variantes múltiples) */
+function geojsonToKML(fc, name) {
+  const x = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cs = a => a.map(c => `${c[0]},${c[1]},0`).join(' ');
+  const geom = g => {
+    if (!g) return '';
+    if (g.type === 'Point') return `<Point><coordinates>${g.coordinates[0]},${g.coordinates[1]},0</coordinates></Point>`;
+    if (g.type === 'LineString') return `<LineString><coordinates>${cs(g.coordinates)}</coordinates></LineString>`;
+    if (g.type === 'Polygon') return `<Polygon>${g.coordinates.map((r, i) => `<${i ? 'inner' : 'outer'}BoundaryIs><LinearRing><coordinates>${cs(r)}</coordinates></LinearRing></${i ? 'inner' : 'outer'}BoundaryIs>`).join('')}</Polygon>`;
+    if (g.type.startsWith('Multi')) return `<MultiGeometry>${g.coordinates.map(c => geom({ type: g.type.slice(5), coordinates: c })).join('')}</MultiGeometry>`;
+    if (g.type === 'GeometryCollection') return `<MultiGeometry>${g.geometries.map(geom).join('')}</MultiGeometry>`;
+    return '';
+  };
+  const pm = fc.features.map((f, i) => { const p = f.properties || {}; const nm = p.name || p.nombre || p.NOMBRE || p.title || `Elemento ${i + 1}`;
+    return `<Placemark><name>${x(nm)}</name><ExtendedData>${Object.entries(p).filter(([, v]) => v != null && typeof v !== 'object').map(([k, v]) => `<Data name="${x(k)}"><value>${x(v)}</value></Data>`).join('')}</ExtendedData>${geom(f.geometry)}</Placemark>`; }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(name)}</name>\n${pm}\n</Document></kml>`;
+}
+const fileSafe = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '_').slice(0, 60) || 'capa';
+
+/* ---------- 3. Fuentes de búsqueda ---------- */
+/** ArcGIS Online: API de búsqueda pública con CORS */
+async function srcArcGIS(I, terms, bbox) {
+  const types = I.format && ['Shapefile', 'KML', 'GeoJson', 'GeoPackage', 'CSV', 'WMS', 'WFS'].includes(I.format.agol) ? [I.format.agol] : ['Feature Service', 'Map Service', 'Image Service', 'Shapefile', 'KML', 'GeoJson', 'GeoPackage', 'WMS', 'WFS'];
+  const q = `(${terms}) AND (${types.map(t => `type:"${t}"`).join(' OR ')}) -type:"Web Map" -type:"Web Mapping Application"`;
+  const u = `https://www.arcgis.com/sharing/rest/search?f=json&num=25&sortField=numviews&sortOrder=desc&q=${encodeURIComponent(q)}&bbox=${bbox.map(v => v.toFixed(3)).join(',')}`;
+  const j = await fetchJSON(u);
+  return (j.results || []).map(it => {
+    const ext = it.extent && it.extent.length === 2 ? [it.extent[0][0], it.extent[0][1], it.extent[1][0], it.extent[1][1]] : null;
+    const kind = it.type === 'Feature Service' ? 'agol-fs' : it.type === 'Map Service' ? 'agol-ms' : it.type === 'Image Service' ? 'agol-is' : it.type === 'WMS' ? 'wms' : ['Shapefile', 'KML', 'GeoJson', 'GeoPackage', 'CSV'].includes(it.type) ? 'agol-file' : 'link';
+    const fmtMap = { Shapefile: 'SHP', KML: 'KML', GeoJson: 'GeoJSON', GeoPackage: 'GPKG', CSV: 'CSV', 'Feature Service': 'WFS/REST', 'Map Service': 'WMS/REST', 'Image Service': 'Ráster REST', WMS: 'WMS', WFS: 'WFS' };
+    const data = `https://www.arcgis.com/sharing/rest/content/items/${encodeURIComponent(it.id)}/data`;
+    const hub = f => `https://hub.arcgis.com/api/download/v1/items/${encodeURIComponent(it.id)}/${f}?redirect=true&layers=0`;
+    const dl = kind === 'agol-file' ? [{ f: fmtMap[it.type], u: data }] : kind === 'agol-fs' ? [{ f: 'SHP (ArcGIS Hub)', u: hub('shapefile') }, { f: 'KML (ArcGIS Hub)', u: hub('kml') }, { f: 'GeoJSON (ArcGIS Hub)', u: hub('geojson') }, { f: 'CSV (ArcGIS Hub)', u: hub('csv') }] : [];
+    return {
+      id: 'agol-' + it.id, name: cleanTxt(it.title), desc: cleanTxt(it.snippet || it.description).slice(0, 300), source: 'ArcGIS Online',
+      inst: cleanTxt(it.accessInformation).slice(0, 80) || cleanTxt(it.owner), date: it.modified, crs: it.spatialReference ? 'EPSG/WKID ' + cleanTxt(it.spatialReference) : 'Según servicio', ext,
+      scale: '–', cat: I.themes[0] ? I.themes[0].cat : 'General', formats: [fmtMap[it.type] || it.type], kind, service: safeUrl(it.url) || null, itemType: it.type,
+      page: `https://www.arcgis.com/home/item.html?id=${encodeURIComponent(it.id)}`, dl, dataUrl: data,
+    };
+  });
+}
+/** datos.gob.cl (CKAN). Si el portal no permite CORS, se informa y queda el enlace */
+async function srcCKAN(I, terms) {
+  const u = `https://datos.gob.cl/api/3/action/package_search?rows=15&q=${encodeURIComponent(terms)}`;
+  const j = await fetchJSON(u);
+  return ((j.result && j.result.results) || []).map(p => {
+    const res = (p.resources || []).filter(r => safeUrl(r.url));
+    const geo = res.filter(r => /shp|zip|kml|kmz|geojson|json|gpkg|wms|wfs|csv/i.test((r.format || '') + ' ' + r.url));
+    return {
+      id: 'ckan-' + p.id, name: cleanTxt(p.title), desc: cleanTxt(p.notes).slice(0, 300), source: 'datos.gob.cl', inst: cleanTxt(p.organization && p.organization.title) || '–',
+      date: p.metadata_modified, crs: '–', ext: null, scale: '–', cat: I.themes[0] ? I.themes[0].cat : 'General',
+      formats: [...new Set(geo.map(r => (r.format || 'archivo').toUpperCase()))], kind: 'ckan', service: null,
+      page: `https://datos.gob.cl/dataset/${encodeURIComponent(p.name)}`, dl: geo.slice(0, 6).map(r => ({ f: (r.format || 'archivo').toUpperCase(), u: r.url })),
+      geoRes: geo.find(r => /geojson/i.test(r.format + r.url)) || null,
+    };
+  }).filter(r => r.dl.length || /geo|mapa|cartogr|shp|kml/i.test(r.name + r.desc));
+}
+/** OpenStreetMap vía Overpass: datos reales dentro del área consultada */
+function srcOSM(I, bbox) {
+  const tags = I.themes.flatMap(t => t.osm || []);
+  if (!tags.length) return [];
+  const area = (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]);
+  const t = I.themes.find(t => t.osm && t.osm.length);
+  return [{
+    id: 'osm-' + t.k + bbox.join(','), name: `${t.n} — OpenStreetMap`, desc: `Elementos de OpenStreetMap (${tags.map(x => x.replace(/^\w+/, '')).join(', ')}) dentro del área consultada. Datos colaborativos; la cobertura puede ser incompleta.`,
+    source: 'OpenStreetMap (Overpass API)', inst: 'Colaboradores de OpenStreetMap (ODbL)', date: new Date().toISOString(), crs: 'WGS84 (EPSG:4326)', ext: bbox, scale: 'Variable',
+    cat: t.cat, formats: ['GeoJSON', 'KML (generado)'], kind: 'osm', service: 'https://overpass-api.de/api/interpreter', page: 'https://www.openstreetmap.org', dl: [],
+    note: area > 4 ? 'Área grande: se limitará a 2.000 elementos.' : '',
+    query: `[out:json][timeout:40];(${tags.map(x => `${x}(${bbox[1]},${bbox[0]},${bbox[3]},${bbox[2]});`).join('')});out geom 2000;`,
+  }];
+}
+/** Natural Earth (dominio público): archivos globales conocidos */
+function srcNE(I) {
+  const t = I.themes.find(t => t.ne); if (!t) return [];
+  return [{
+    id: 'ne-' + t.ne, name: `${t.n} — Natural Earth (1:10 millones)`, desc: 'Capa global de dominio público, útil como referencia a escala regional o nacional.',
+    source: 'Natural Earth', inst: 'Natural Earth / NACIS', date: '2018-05-21', crs: 'WGS84 (EPSG:4326)', ext: [-180, -90, 180, 90], scale: '1:10.000.000', cat: t.cat,
+    formats: ['SHP', 'GeoJSON'], kind: 'geojson-url', geoUrl: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/${t.ne}.geojson`,
+    page: 'https://www.naturalearthdata.com/downloads/', service: null,
+    dl: [{ f: 'SHP', u: `https://naciscdn.org/naturalearth/10m/physical/${t.ne}.zip` }, { f: 'GeoJSON', u: `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/${t.ne}.geojson` }],
+  }];
+}
+/** Capas locales incluidas en este archivo (no requieren conexión) */
+function srcLocal(I) {
+  const out = [];
+  if (I.themes.some(t => t.local === 'infor') || (I.org && I.org.n === 'INFOR')) out.push({
+    id: 'local-infor', name: 'Industria Forestal INFOR 2025 (incluida en el tablero)', desc: `${fmt(IND.data.length, 0)} plantas: Pulpa y Papel, Tableros y Chapas, Aserraderos, Astillas, Postes y Polines.`,
+    source: 'Capa local (INFOR)', inst: 'INFOR', date: '2025-01-01', crs: 'WGS84 (EPSG:4326)', ext: [-74, -54, -69, -29], scale: 'Puntual', cat: 'Industria',
+    formats: ['GeoJSON (generado)', 'KML (generado)'], kind: 'local-infor', page: 'https://wef.infor.cl/index.php/mapa-industria', dl: [], service: null,
+  });
+  if (S.feats.length && I.themes.some(t => ['plantaciones', 'predios', 'uso', 'catastro', 'nativo'].includes(t.k))) out.push({
+    id: 'local-predios', name: `Cobertura cargada: ${S.src.name}`, desc: `${fmt(S.feats.length, 0)} polígonos cargados en el tablero.`, source: 'Capa local (cargada por el usuario)',
+    inst: '–', date: null, crs: S.src.crs, ext: S.bbox.length ? [layerBounds().getWest(), layerBounds().getSouth(), layerBounds().getEast(), layerBounds().getNorth()] : null, scale: '–', cat: 'Forestal',
+    formats: ['GeoJSON (generado)'], kind: 'local-predios', dl: [], page: null, service: null,
+  });
+  return out;
+}
+/** Resultados de EJEMPLO (ficticios) solo si ninguna fuente en línea respondió */
+function demoResults(I, bbox) {
+  const t = I.themes[0] || { n: 'Información cartográfica', cat: 'General', k: 'gen' };
+  const cx = (bbox[0] + bbox[2]) / 2, cy = (bbox[1] + bbox[3]) / 2, w = Math.min(0.6, (bbox[2] - bbox[0]) / 4);
+  const feats = [];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < 6; k++) {
+    const x = cx + (rnd() - 0.5) * w * 2, y = cy + (rnd() - 0.5) * w * 2, r = 0.02 + rnd() * 0.05;
+    const ring = []; for (let a = 0; a < 7; a++) { const an = a / 7 * Math.PI * 2; ring.push([x + Math.cos(an) * r * (0.7 + rnd() * 0.5), y + Math.sin(an) * r * (0.7 + rnd() * 0.5)]); } ring.push(ring[0]);
+    feats.push({ type: 'Feature', properties: { nombre: `EJEMPLO ${t.n} ${k + 1}`, nota: 'Dato ficticio de demostración; no usar para análisis' }, geometry: { type: 'Polygon', coordinates: [ring] } });
+  }
+  return [{
+    id: 'demo-' + t.k, demo: true, name: `${t.n} (datos ficticios)`, desc: 'Resultado de demostración generado sin conexión a los servicios. Las geometrías son ficticias.',
+    source: 'Datos de ejemplo', inst: 'Ficticio', date: new Date().toISOString(), crs: 'WGS84 (EPSG:4326)', ext: turf.bbox({ type: 'FeatureCollection', features: feats }),
+    scale: '–', cat: t.cat, formats: ['GeoJSON (generado)', 'KML (generado)'], kind: 'demo', fc: { type: 'FeatureCollection', features: feats }, dl: [], page: null, service: null,
+  }];
+}
+/** Catálogos sin API abierta desde el navegador: enlaces de búsqueda */
+function catalogLinks(terms) {
+  const q = encodeURIComponent(terms);
+  return [
+    ['IDE Chile (geoportal)', 'https://www.geoportal.cl/'], ['IDE Minagri', 'https://ide.minagri.gob.cl/'], ['CONAF — SIT', 'https://sit.conaf.cl/'],
+    ['INFOR — Mapa de la industria', 'https://wef.infor.cl/index.php/mapa-industria'], ['SAG', 'https://www.sag.gob.cl/'], ['Biblioteca CIREN', `https://bibliotecadigital.ciren.cl/discover?query=${q}`],
+    ['IDE Medio Ambiente (MMA)', 'https://ide.mma.gob.cl/'], ['datos.gob.cl', `https://datos.gob.cl/dataset?q=${q}`], ['ArcGIS Online', `https://www.arcgis.com/home/search.html?q=${q}&t=content`],
+    ['OpenStreetMap', `https://www.openstreetmap.org/search?query=${q}`], ['Natural Earth', 'https://www.naturalearthdata.com/downloads/'], ['FAO — Map Catalog', 'https://data.apps.fao.org/map/catalog/'],
+    ['Copernicus Land', 'https://land.copernicus.eu/'], ['Global Forest Watch (datos)', `https://data.globalforestwatch.org/search?q=${q}`],
+  ];
+}
+/** Geocodificación del lugar con Nominatim (OpenStreetMap) */
+async function geocode(place, region) {
+  const q = `${place}${region ? ', ' + region.n : ''}, Chile`;
+  const j = await fetchJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&countrycodes=cl&q=${encodeURIComponent(q)}`, 10000, { headers: { 'Accept-Language': 'es' } });
+  if (!j.length) return null;
+  const r = j[0], bb = r.boundingbox.map(Number);
+  const a = r.address || {};
+  return { name: cleanTxt(r.display_name).split(',')[0], full: cleanTxt(r.display_name), bbox: [bb[2], bb[0], bb[3], bb[1]], kind: cleanTxt(r.addresstype || r.type), comuna: cleanTxt(a.city || a.town || a.municipality || a.village || ''), provincia: cleanTxt(a.county || a.province || ''), region: cleanTxt(a.state || '') };
+}
+
+/* ---------- 4. Orquestación de la búsqueda ---------- */
+function setSrc(name, st, txt) { QS.src[name] = { st, txt }; renderSources(); }
+function renderSources() { $('#qSources').innerHTML = '<div class="srcst">' + Object.entries(QS.src).map(([k, v]) => `<span class="${v.st}" title="${esc(v.txt || '')}">${esc(k)}${v.txt ? ': ' + esc(v.txt) : ''}</span>`).join('') + '</div>'; }
+function renderInterp(I) {
+  const ch = (k, v) => v ? `<span class="chip k">${esc(k)}: <b>${esc(v)}</b></span>` : '';
+  $('#qInterp').innerHTML = `<div class="interp">${ch('Tipo de capa', I.themes.map(t => t.n).join(', ') || (I.generic ? 'forestal (general)' : '—'))}${ch('Región', I.region ? I.region.n : I.geo && I.geo.region ? I.geo.region : '')}${ch('Provincia', I.geo && I.geo.provincia)}${ch('Comuna', I.geo && I.geo.comuna)}${ch(I.geo ? 'Lugar' : 'Lugar (sin ubicar)', I.place ? (I.geo ? I.geo.name : I.place) : '')}${ch('Organismo', I.org && I.org.n)}${ch('Formato', I.format && I.format.n)}${ch('Año', I.year)}</div>`;
+}
+function askClarify(kind) {
+  const c = CLARIFY[kind];
+  $('#qAsk').innerHTML = `<div class="ask"><b>Asistente:</b> ${esc(c.q)}<div class="qex">${c.opts.map(o => `<button class="chip" data-q="Buscar ${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+  speak(c.q);
+}
+function speak(t) { try { if ($('#vText').dataset.voice === '1' && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(t); u.lang = 'es-CL'; speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch (e) { } }
+async function runQuery(text, fromVoice) {
+  const raw = sanitizeQuery(text);
+  if (!raw) return toast('Escriba o diga una consulta.', 'warn');
+  $$('.tabs button').find(b => b.dataset.tab === 'capas').click();
+  if (document.body.classList.contains('collapsed')) { document.body.classList.remove('collapsed'); setTimeout(() => map.invalidateSize(), 230); }
+  $('#qInput').value = raw; $('#vText').textContent = raw; $('#vText').classList.remove('interim'); $('#vText').dataset.voice = fromVoice ? '1' : '';
+  QS.last = raw; $('#vRepeat').disabled = false; addHistory(raw);
+  const I = interpret(raw); QS.interp = I; QS.src = {}; QS.results = []; $('#qAsk').innerHTML = ''; $('#qResults').innerHTML = ''; $('#qLinks').innerHTML = ''; $('#qFilters').hidden = true;
+  renderInterp(I);
+  if (I.ambiguous) { askClarify(I.generic || 'general'); $('#qSources').innerHTML = ''; return; }
+  // Área de búsqueda: lugar geocodificado > región > vista del mapa si está acercada > Chile
+  let bbox = I.region ? I.region.b : null;
+  if (I.place) {
+    setSrc('Ubicar lugar', 'run', '…');
+    try { I.geo = await geocode(I.place, I.region); if (I.geo) { bbox = I.geo.bbox; setSrc('Ubicar lugar', 'ok', I.geo.name); } else setSrc('Ubicar lugar', 'err', 'no encontrado'); }
+    catch (e) { setSrc('Ubicar lugar', 'err', e.message); }
+    renderInterp(I);
+  }
+  if (!bbox) { const b = map.getBounds(); bbox = map.getZoom() >= 9 ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : CHILE_BBOX; }
+  // Ensanchar áreas muy chicas (una comuna) para Overpass/ArcGIS
+  if (bbox[2] - bbox[0] < 0.05) { const cx = (bbox[0] + bbox[2]) / 2, cy = (bbox[1] + bbox[3]) / 2; bbox = [cx - 0.1, cy - 0.1, cx + 0.1, cy + 0.1]; }
+  QS.bbox = bbox;
+  const terms = [I.themes.map(t => t.q).join(' ') || (I.generic ? 'forestal' : ''), I.org && !['ArcGIS Online', 'OpenStreetMap', 'Natural Earth'].includes(I.org.n) ? I.org.n : '', I.place && !I.themes.length ? I.place : '', I.year || ''].filter(Boolean).join(' ').trim() || raw;
+  const termsPlace = [terms, I.geo ? I.geo.name : I.region ? I.region.n : ''].filter(Boolean).join(' ');
+  QS.results = srcLocal(I); renderResults();
+  const tasks = [];
+  const only = I.org ? I.org.n : null;
+  if (!only || only === 'ArcGIS Online' || !['OpenStreetMap', 'Natural Earth', 'INFOR'].includes(only)) tasks.push(['ArcGIS Online', () => srcArcGIS(I, terms, bbox)]);
+  if (!only || !['ArcGIS Online', 'OpenStreetMap', 'Natural Earth', 'INFOR'].includes(only)) tasks.push(['datos.gob.cl', () => srcCKAN(I, termsPlace)]);
+  const osm = srcOSM(I, bbox); if (osm.length && (!only || only === 'OpenStreetMap')) { QS.results.push(...osm); setSrc('OpenStreetMap', 'ok', 'listo para ver'); }
+  const ne = srcNE(I); if (ne.length && (!only || only === 'Natural Earth')) { QS.results.push(...ne); setSrc('Natural Earth', 'ok', '1'); }
+  if (QS.results.some(r => r.kind === 'local-infor')) setSrc('INFOR (local)', 'ok', '1');
+  renderResults();
+  let anyOnline = false;
+  await Promise.all(tasks.map(async ([name, fn]) => {
+    setSrc(name, 'run', 'buscando…');
+    try { const r = await fn(); anyOnline = true; QS.results.push(...r); setSrc(name, 'ok', fmt(r.length, 0)); }
+    catch (e) { setSrc(name, 'err', e.message); }
+    renderResults();
+  }));
+  if (!anyOnline && !QS.results.some(r => !r.kind.startsWith('local'))) { QS.results.push(...demoResults(I, bbox)); setSrc('Ejemplo', 'err', 'sin conexión: se muestran datos de EJEMPLO'); }
+  else if (!anyOnline) { QS.results.push(...demoResults(I, bbox)); setSrc('Ejemplo', 'err', 'servicios en línea sin respuesta'); }
+  renderResults();
+  $('#qLinks').innerHTML = `<h2>Buscar también en</h2><p class="small muted" style="margin-top:0">Estos catálogos no permiten la consulta directa desde una página local; se abren con su propio buscador.</p><div class="links">${catalogLinks(termsPlace).map(([n, u]) => aLink(u, n)).join('')}</div>`;
+  // Visualizar automáticamente el primer resultado que se pueda dibujar
+  const first = QS.results.find(r => ['agol-fs', 'osm', 'local-infor', 'demo'].includes(r.kind));
+  if (first && !QS.layers.some(l => l.rid === first.id)) showResult(first.id, true);
+  const n = QS.results.length; speak(n ? `Encontré ${n} resultados.` : 'No encontré resultados.');
+}
+
+/* ---------- 5. Resultados: tarjetas y filtros ---------- */
+function fillSel(sel, label, vals, cur) { sel.innerHTML = `<option value="">${esc(label)}: todos</option>` + [...vals].filter(Boolean).sort().map(v => `<option ${v == cur ? 'selected' : ''}>${esc(v)}</option>`).join(''); }
+function renderResults() {
+  const R = QS.results;
+  if (!R.length) { $('#qResults').innerHTML = ''; $('#qFilters').hidden = true; return; }
+  $('#qFilters').hidden = false;
+  const cur = { r: $('#fRegion').value, f: $('#fFormat').value, i: $('#fInst').value, y: $('#fYear').value, c: $('#fCat').value };
+  for (const r of R) r.region = r.region || regionOfBbox(r.ext);
+  fillSel($('#fRegion'), 'Región', new Set(R.map(r => r.region)), cur.r);
+  fillSel($('#fFormat'), 'Formato', new Set(R.flatMap(r => r.formats)), cur.f);
+  fillSel($('#fInst'), 'Institución', new Set(R.map(r => r.inst)), cur.i);
+  fillSel($('#fYear'), 'Año', new Set(R.map(r => yearOf(r.date))), cur.y);
+  fillSel($('#fCat'), 'Tipo', new Set(R.map(r => r.cat)), cur.c);
+  const vis = R.filter(r => (!cur.r || r.region === cur.r) && (!cur.f || r.formats.includes(cur.f)) && (!cur.i || r.inst === cur.i) && (!cur.y || String(yearOf(r.date)) === cur.y) && (!cur.c || r.cat === cur.c));
+  $('#qCount').textContent = `(${fmt(vis.length, 0)} de ${fmt(R.length, 0)})`;
+  $('#qResults').innerHTML = vis.map(r => {
+    const can = ['agol-fs', 'agol-ms', 'agol-is', 'agol-file', 'osm', 'geojson-url', 'local-infor', 'local-predios', 'demo', 'wms'].includes(r.kind) || (r.kind === 'ckan' && r.geoRes);
+    const onMap = QS.layers.some(l => l.rid === r.id);
+    return `<article class="rcard${r.demo ? ' demo' : ''}"><h3>${r.demo ? '<span class="tag demo">EJEMPLO</span>' : ''}${esc(r.name)}</h3>
+      <div>${r.formats.map(f => `<span class="tag">${esc(f)}</span>`).join('')}</div>
+      ${r.desc ? `<div class="desc">${esc(r.desc)}</div>` : ''}${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}
+      <dl class="meta"><dt>Fuente</dt><dd>${esc(r.source)}</dd><dt>Institución</dt><dd>${esc(r.inst || '–')}</dd><dt>Actualización</dt><dd>${fmtDate(r.date)}</dd>
+        <dt>Categoría</dt><dd>${esc(r.cat)}</dd><dt>Escala</dt><dd>${esc(r.scale || '–')}</dd><dt>Sist. coord.</dt><dd>${esc(r.crs || '–')}</dd><dt>Extensión</dt><dd>${fmtExt(r.ext)}</dd>
+        ${r.service ? `<dt>Servicio</dt><dd>${aLink(r.service, 'Abrir servicio')}</dd>` : ''}${r.page ? `<dt>Ficha</dt><dd>${aLink(r.page, 'Ver en la fuente')}</dd>` : ''}</dl>
+      <div class="acts">${can ? `<button class="btn ${onMap ? 'on' : 'green'}" data-rshow="${esc(r.id)}">${onMap ? 'En el mapa' : 'Ver en mapa'}</button>` : ''}
+        ${r.dl.map(d => safeUrl(d.u) ? `<a class="btn" href="${esc(safeUrl(d.u))}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">Descargar ${esc(d.f)}</a>` : '').join('')}
+        ${['agol-fs', 'osm', 'local-infor', 'local-predios', 'demo', 'geojson-url'].includes(r.kind) || (r.kind === 'ckan' && r.geoRes) ? `<button class="btn" data-rdl="${esc(r.id)}" data-f="geojson">Descargar GeoJSON</button><button class="btn" data-rdl="${esc(r.id)}" data-f="kml">Descargar KML</button>` : ''}
+        ${['agol-ms', 'agol-is', 'wms'].includes(r.kind) ? '<span class="small muted">Servicio de imagen: solo visualización.</span>' : ''}</div></article>`;
+  }).join('') || '<p class="small muted">Ningún resultado coincide con los filtros.</p>';
+}
+
+/* ---------- 6. Visualización: capas de búsqueda en el mapa ---------- */
+/** Capa dinámica para servicios ArcGIS MapServer/ImageServer (exporta una imagen por vista) */
+function esriDynamic(url, isImage) {
+  const lyr = L.imageOverlay('data:image/gif;base64,R0lGODlhAQABAAAAACw=', map.getBounds(), { opacity: 0.85, interactive: false });
+  const upd = () => { const b = map.getBounds(), sz = map.getSize();
+    const u = `${url.replace(/\/+$/, '')}/${isImage ? 'exportImage' : 'export'}?bbox=${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}&bboxSR=4326&imageSR=3857&size=${sz.x},${sz.y}&format=png32&transparent=true&f=image`;
+    lyr.setUrl(u); lyr.setBounds(b); };
+  lyr.on('add', () => { map.on('moveend', upd); upd(); }); lyr.on('remove', () => map.off('moveend', upd));
+  return lyr;
+}
+async function featureServiceGeoJSON(url, bbox) {
+  let u = url.replace(/\/+$/, '').replace(/\?.*$/, '');
+  if (/FeatureServer$/i.test(u)) { const j = await fetchJSON(u + '?f=json'); const id = (j.layers && j.layers[0] && j.layers[0].id) ?? 0; u += '/' + id; }
+  const q = `${u}/query?where=1%3D1&geometry=${bbox.join(',')}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&f=geojson&resultRecordCount=2000`;
+  const fc = await fetchJSON(q, 25000); if (!fc || !fc.features) throw new Error('el servicio no devolvió GeoJSON'); return fc;
+}
+async function loadResultData(r) {
+  if (r.fc) return r.fc;
+  if (r.kind === 'demo') return r.fc;
+  if (r.kind === 'local-infor') return (r.fc = { type: 'FeatureCollection', features: IND.data.map(d => ({ type: 'Feature', properties: { nombre: d[3][0], categoria: IND_CATS[d[0]].name, region: d[4], descripcion: d[3].slice(1).join(' · ') }, geometry: { type: 'Point', coordinates: [d[2], d[1]] } })) });
+  if (r.kind === 'local-predios') return (r.fc = { type: 'FeatureCollection', features: S.feats.map((f, i) => ({ type: 'Feature', properties: { ...f.properties, area_calc_ha: +S.area[i].toFixed(4) }, geometry: f.geometry })) });
+  if (r.kind === 'osm') { const j = await fetchJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(r.query), 60000); return (r.fc = overpassToGeoJSON(j)); }
+  if (r.kind === 'geojson-url') return (r.fc = await fetchJSON(r.geoUrl, 60000));
+  if (r.kind === 'agol-fs') { const b = r.ext && QS.bbox ? QS.bbox : CHILE_BBOX; return (r.fc = await featureServiceGeoJSON(r.service, b)); }
+  if (r.kind === 'ckan' && r.geoRes) return (r.fc = await fetchJSON(r.geoRes.url, 60000));
+  if (r.kind === 'agol-file') {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const resp = await fetch(r.dataUrl, { signal: ctl.signal }); if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      if (r.itemType === 'GeoJson') return (r.fc = await resp.json());
+      if (r.itemType === 'Shapefile') { const g = await shp(await resp.arrayBuffer()); return (r.fc = Array.isArray(g) ? { type: 'FeatureCollection', features: g.flatMap(x => x.features) } : g); }
+      throw new Error('formato ' + r.itemType + ': use «Descargar»');
+    } finally { clearTimeout(t); }
+  }
+  throw new Error('este resultado no se puede dibujar');
+}
+async function showResult(id, auto) {
+  const r = QS.results.find(x => x.id === id); if (!r) return;
+  const ex = QS.layers.find(l => l.rid === id); if (ex) { zoomLayer(ex); return; }
+  if (r.kind === 'local-infor') { IND.on = true; buildIndustria(); }
+  const color = QS.colors[QS.seq % QS.colors.length];
+  const L0 = { id: ++QS.seq, rid: id, name: r.name, color, on: true, op: 0.85, demo: !!r.demo };
+  try {
+    if (['agol-ms', 'agol-is'].includes(r.kind)) L0.layer = esriDynamic(r.service, r.kind === 'agol-is');
+    else if (r.kind === 'wms') L0.layer = L.tileLayer.wms(r.service, { layers: r.wmsLayer || '0', format: 'image/png', transparent: true, opacity: 0.85 });
+    else {
+      if (!auto) toast(`Cargando «${esc(r.name)}»…`, 'info', 3000);
+      const fc = await loadResultData(r);
+      if (!fc.features || !fc.features.length) { if (!auto) toast('La capa no tiene elementos en el área consultada.', 'warn'); return; }
+      L0.fc = fc;
+      L0.layer = L.geoJSON(fc, {
+        renderer: canvasR,
+        style: () => ({ color, weight: 2, opacity: 0.9, fillColor: color, fillOpacity: 0.25 }),
+        pointToLayer: (f, ll) => L.circleMarker(ll, { renderer: canvasR, radius: 6, color: '#fff', weight: 1.5, fillColor: color, fillOpacity: 0.95 }),
+        onEachFeature: (f, l) => { const p = f.properties || {}; const nm = p.name || p.nombre || p.NOMBRE || p.title || p.Name; if (nm) l.bindTooltip(esc(String(nm)), { direction: 'top', className: 'tip' }); l.on('click', e => { if (S.mode === 'normal') { L.DomEvent.stopPropagation(e); L.popup({ maxWidth: 360, maxHeight: 300 }).setLatLng(e.latlng).setContent(featHtml(L0, f)).openOn(map); } }); },
+      });
+    }
+    L0.layer.addTo(map); QS.layers.push(L0); renderLayers(); renderResults();
+    if (!auto || !['agol-ms', 'agol-is', 'wms'].includes(r.kind)) zoomLayer(L0);
+    if (L0.fc && L0.fc.features.length >= 2000) toast('Se muestran los primeros 2.000 elementos. Acerque el mapa y repita la búsqueda para más detalle.', 'warn', 6000);
+  } catch (e) { toast(`No se pudo visualizar «${esc(r.name)}»: ${esc(e.message)}`, 'warn', 8000); }
+}
+function featHtml(L0, f) {
+  const p = f.properties || {};
+  const rows = Object.entries(p).filter(([, v]) => v != null && v !== '' && typeof v !== 'object').slice(0, 40).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v))}</td></tr>`).join('');
+  return `<b style="font-size:13.5px">${L0.demo ? '<span class="tag demo">EJEMPLO</span>' : ''}${esc(L0.name)}</b><table class="popt">${rows || '<tr><td>Sin atributos</td></tr>'}</table>`;
+}
+function zoomLayer(L0) { try { const b = L0.layer.getBounds ? L0.layer.getBounds() : null; if (b && b.isValid()) map.fitBounds(b, { padding: [30, 30], maxZoom: 15 }); else if (QS.bbox) map.fitBounds([[QS.bbox[1], QS.bbox[0]], [QS.bbox[3], QS.bbox[2]]]); } catch (e) { } }
+function setLayerOpacity(L0) {
+  const o = L0.op;
+  if (L0.layer.setOpacity) L0.layer.setOpacity(o);
+  else L0.layer.setStyle({ opacity: Math.min(1, o + 0.1), fillOpacity: 0.3 * o });
+}
+function renderLayers() {
+  $('#slCount').textContent = QS.layers.length ? `(${QS.layers.length})` : '';
+  if (!QS.layers.length) { $('#slList').innerHTML = '<p class="small muted">Las capas que visualice desde los resultados aparecerán aquí, con interruptor, transparencia y descarga.</p>'; return; }
+  $('#slList').innerHTML = QS.layers.map(l => `<div class="slrow" data-sl="${l.id}"><div class="top"><input type="checkbox" data-slon ${l.on ? 'checked' : ''} aria-label="Mostrar capa"><span class="sw" style="background:${l.color}"></span><b title="${esc(l.name)}">${l.demo ? 'EJEMPLO · ' : ''}${esc(l.name)}</b>
+    <button class="btn" data-slz title="Zoom">Zoom</button>${l.fc ? '<button class="btn" data-sldl="geojson" title="Descargar GeoJSON">GeoJSON</button><button class="btn" data-sldl="kml" title="Descargar KML">KML</button>' : ''}<button class="btn warn" data-slx title="Quitar">✕</button></div>
+    <label class="small muted">Transparencia ${Math.round(l.op * 100)} %${l.fc ? ` · ${fmt(l.fc.features.length, 0)} elementos` : ''}<input type="range" min="5" max="100" step="5" value="${Math.round(l.op * 100)}" data-slop></label></div>`).join('');
+}
+function downloadFC(fc, name, f) {
+  if (f === 'kml') downloadText(fileSafe(name) + '.kml', geojsonToKML(fc, name), 'application/vnd.google-earth.kml+xml');
+  else downloadText(fileSafe(name) + '.geojson', JSON.stringify(fc), 'application/geo+json');
+}
+/** Agregar servicio por URL (ArcGIS REST o WMS) */
+function addByUrl() {
+  const u = safeUrl($('#uUrl').value.trim()); if (!u) return toast('URL no válida (debe comenzar con http o https).', 'warn');
+  const kind = /\/FeatureServer(\/\d+)?\/?$/i.test(u) ? 'agol-fs' : /\/MapServer\/?$/i.test(u) ? 'agol-ms' : /\/ImageServer\/?$/i.test(u) ? 'agol-is' : 'wms';
+  if (kind === 'wms' && !$('#uLayer').value.trim()) return toast('Indique el nombre de la capa WMS.', 'warn');
+  const r = { id: 'url-' + Date.now(), name: kind === 'wms' ? `WMS: ${cleanTxt($('#uLayer').value)}` : decodeURIComponent(u.split('/').slice(-3).join('/')), desc: 'Servicio agregado por URL', source: 'URL', inst: new URL(u).hostname, date: null, crs: 'Según servicio', ext: null, scale: '–', cat: 'General', formats: [kind === 'wms' ? 'WMS' : 'REST'], kind, service: u, wmsLayer: cleanTxt($('#uLayer').value), dl: [], page: null };
+  QS.results.unshift(r); if (!QS.bbox) { const b = map.getBounds(); QS.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; }
+  renderResults(); showResult(r.id);
+}
+
+/* ---------- 7. Historial ---------- */
+function addHistory(q) { const h = store.get('qhist', []).filter(x => x.q !== q); h.unshift({ q, t: Date.now() }); store.set('qhist', h.slice(0, 25)); renderHistory(); }
+function renderHistory() {
+  const h = store.get('qhist', []);
+  $('#hList').innerHTML = h.length ? h.map(x => `<div class="hrow"><button data-q="${esc(x.q)}">${esc(x.q)}</button><time>${new Date(x.t).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time></div>`).join('') : '<p class="small muted">Sin búsquedas todavía.</p>';
+}
+
+/* ---------- 8. Reconocimiento de voz (Web Speech API) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const VOICE = { rec: null, on: false };
+function micUI(on, txt) {
+  VOICE.on = on; $('#micDot').classList.toggle('on', on); $('#micState').textContent = txt;
+  $('#vStart').disabled = on || !SR; $('#vStop').disabled = !on; $('#hMic').classList.toggle('on', on);
+}
+function startVoice() {
+  if (!SR) { toast('Este navegador no permite reconocimiento de voz. Use Chrome o Edge, o escriba la consulta.', 'warn', 8000); return; }
+  if (VOICE.on) return stopVoice();
+  try {
+    const rec = new SR(); VOICE.rec = rec;
+    rec.lang = 'es-CL'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+    rec.onstart = () => { micUI(true, 'Escuchando… hable ahora'); $('#vConf').textContent = ''; };
+    rec.onresult = e => {
+      let fin = null, interim = '';
+      for (let k = e.resultIndex; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) fin = r[0]; else interim += r[0].transcript; }
+      if (interim) { $('#vText').textContent = interim; $('#vText').classList.add('interim'); }
+      if (fin) {
+        const conf = fin.confidence; $('#vConf').textContent = conf ? `Confianza: ${fmt(conf * 100, 0)} %` : 'Confianza: n/d';
+        $('#vText').textContent = fin.transcript; $('#vText').classList.remove('interim');
+        runQuery(fin.transcript, true);
+      }
+    };
+    rec.onerror = e => { const m = { 'not-allowed': 'Permiso de micrófono denegado', 'service-not-allowed': 'Reconocimiento no permitido en esta página', 'no-speech': 'No se detectó voz', 'audio-capture': 'No hay micrófono disponible', network: 'Error de red del servicio de voz' }; micUI(false, m[e.error] || ('Error: ' + e.error)); };
+    rec.onend = () => { if (VOICE.on) micUI(false, 'Micrófono inactivo'); };
+    rec.start();
+  } catch (e) { micUI(false, 'No se pudo iniciar: ' + e.message); }
+}
+function stopVoice() { try { VOICE.rec && VOICE.rec.stop(); } catch (e) { } micUI(false, 'Micrófono inactivo'); }
 
 /* =====================================================================================
    12. MODOS DE INTERACCIÓN DEL MAPA (normal, distancia, medición, rectángulo)
@@ -2549,6 +3173,33 @@ $('#dList').onclick = e => {
   openDrawPopup(it);
 };
 renderDrawList();
+/* Eventos de la búsqueda por voz (v4.3) */
+$('#qForm').onsubmit = e => { e.preventDefault(); runQuery($('#qInput').value); };
+$('#hForm').onsubmit = e => { e.preventDefault(); runQuery($('#hInput').value); $('#hInput').value = ''; };
+$('#hMic').onclick = () => { $$('.tabs button').find(b => b.dataset.tab === 'capas').click(); if (document.body.classList.contains('collapsed')) { document.body.classList.remove('collapsed'); setTimeout(() => map.invalidateSize(), 230); } startVoice(); };
+$('#vStart').onclick = startVoice; $('#vStop').onclick = stopVoice;
+$('#vRepeat').onclick = () => { if (QS.last) runQuery(QS.last); };
+['#fRegion', '#fFormat', '#fInst', '#fYear', '#fCat'].forEach(id => { $(id).onchange = renderResults; });
+$('#qEx').innerHTML = ['Buscar plantaciones forestales en la Región del Biobío', 'Buscar humedales', 'Buscar industrias de biomasa', 'Mostrar cuencas hidrográficas', 'Buscar catastros CONAF', 'Buscar información cartográfica de Río Claro', 'Necesito información forestal'].map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+document.addEventListener('click', e => { const c = e.target.closest('[data-q]'); if (c && (c.closest('#p-capas'))) runQuery(c.dataset.q); });
+$('#qResults').onclick = e => {
+  const s = e.target.closest('[data-rshow]'); if (s) { showResult(s.dataset.rshow); return; }
+  const d = e.target.closest('[data-rdl]'); if (d) { const r = QS.results.find(x => x.id === d.dataset.rdl); if (!r) return; loadResultData(r).then(fc => downloadFC(fc, r.name, d.dataset.f)).catch(err => toast('No se pudo generar el archivo: ' + esc(err.message), 'warn')); }
+};
+$('#slList').addEventListener('input', e => { const row = e.target.closest('[data-sl]'); if (!row || e.target.dataset.slop == null) return; const L0 = QS.layers.find(l => l.id === +row.dataset.sl); L0.op = +e.target.value / 100; setLayerOpacity(L0); e.target.previousSibling.textContent = `Transparencia ${e.target.value} %${L0.fc ? ' · ' + fmt(L0.fc.features.length, 0) + ' elementos' : ''}`; });
+$('#slList').addEventListener('click', e => {
+  const row = e.target.closest('[data-sl]'); if (!row) return; const L0 = QS.layers.find(l => l.id === +row.dataset.sl); if (!L0) return;
+  if (e.target.matches('[data-slon]')) { L0.on = e.target.checked; if (L0.on) L0.layer.addTo(map); else map.removeLayer(L0.layer); }
+  else if (e.target.closest('[data-slz]')) zoomLayer(L0);
+  else if (e.target.closest('[data-sldl]')) downloadFC(L0.fc, L0.name, e.target.closest('[data-sldl]').dataset.sldl);
+  else if (e.target.closest('[data-slx]')) { map.removeLayer(L0.layer); QS.layers = QS.layers.filter(l => l !== L0); renderLayers(); renderResults(); }
+});
+$('#uAdd').onclick = addByUrl;
+$('#hClear').onclick = () => { store.set('qhist', []); renderHistory(); };
+$('#btnTheme').onclick = () => { document.body.classList.toggle('dark'); store.set('dark', document.body.classList.contains('dark')); };
+if (store.get('dark', false)) document.body.classList.add('dark');
+if (!SR) { $('#vStart').disabled = true; $('#micState').textContent = 'Reconocimiento de voz no disponible en este navegador (use Chrome o Edge). Puede escribir la consulta.'; }
+renderHistory();
 renderDestStatus();
 buildIndustria(); // capa Industria Forestal visible al abrir
 $('#btnDistSel').onclick = () => distToSelected();
