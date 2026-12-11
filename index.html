@@ -308,7 +308,7 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
 .vconf{margin-left:auto;font-variant-numeric:tabular-nums}
 .vtext{min-height:38px;background:var(--hover);border-radius:6px;padding:7px 9px;font-size:14px;margin-bottom:6px}
 .vtext.interim{color:var(--muted);font-style:italic}
-.qrow{display:flex;gap:6px}.qrow input{flex:1}
+.qrow{display:flex;gap:6px;flex-wrap:wrap}.qrow input{flex:1 1 160px}
 .qex{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer}
 .chip:hover{border-color:var(--leaf)}.chip.k{cursor:default;background:var(--hover)}.chip.k b{color:var(--forest2)}
@@ -647,6 +647,7 @@ body.dark header,body.dark #modeBar{background:#0d1a12;color:#f3efe3}body.dark .
         <form id="qForm" class="qrow" autocomplete="off">
           <input class="i" id="qInput" maxlength="200" placeholder="Escriba su consulta…" aria-label="Consulta">
           <button class="btn green" type="submit">Buscar</button>
+          <button class="btn warn" type="button" id="qClear" title="Borra la consulta, los resultados y las capas buscadas del mapa (no toca su cobertura, la Industria Forestal ni los dibujos)">Limpiar búsqueda</button>
         </form>
         <div class="qex" id="qEx"></div>
       </div>
@@ -2722,6 +2723,7 @@ async function runQuery(text, fromVoice) {
   $$('.tabs button').find(b => b.dataset.tab === 'capas').click();
   if (document.body.classList.contains('collapsed')) { document.body.classList.remove('collapsed'); setTimeout(() => map.invalidateSize(), 230); }
   $('#qInput').value = raw; $('#vText').textContent = raw; $('#vText').classList.remove('interim'); $('#vText').dataset.voice = fromVoice ? '1' : '';
+  const run = QS.run = (QS.run || 0) + 1; const stale = () => run !== QS.run;
   QS.last = raw; $('#vRepeat').disabled = false; addHistory(raw);
   const I = interpret(raw); QS.interp = I; QS.src = {}; QS.results = []; $('#qAsk').innerHTML = ''; $('#qResults').innerHTML = ''; $('#qLinks').innerHTML = ''; $('#qFilters').hidden = true;
   renderInterp(I);
@@ -2732,6 +2734,7 @@ async function runQuery(text, fromVoice) {
     setSrc('Ubicar lugar', 'run', '…');
     try { I.geo = await geocode(I.place, I.region); if (I.geo) { bbox = I.geo.bbox; setSrc('Ubicar lugar', 'ok', I.geo.name); } else setSrc('Ubicar lugar', 'err', 'no encontrado'); }
     catch (e) { setSrc('Ubicar lugar', 'err', e.message); }
+    if (stale()) return;
     renderInterp(I);
   }
   if (!bbox) { const b = map.getBounds(); bbox = map.getZoom() >= 9 ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : CHILE_BBOX; }
@@ -2752,10 +2755,11 @@ async function runQuery(text, fromVoice) {
   let anyOnline = false;
   await Promise.all(tasks.map(async ([name, fn]) => {
     setSrc(name, 'run', 'buscando…');
-    try { const r = await fn(); anyOnline = true; QS.results.push(...r); setSrc(name, 'ok', fmt(r.length, 0)); }
-    catch (e) { setSrc(name, 'err', e.message); }
+    try { const r = await fn(); if (stale()) return; anyOnline = true; QS.results.push(...r); setSrc(name, 'ok', fmt(r.length, 0)); }
+    catch (e) { if (stale()) return; setSrc(name, 'err', e.message); }
     renderResults();
   }));
+  if (stale()) return;
   if (!anyOnline && !QS.results.some(r => !r.kind.startsWith('local'))) { QS.results.push(...demoResults(I, bbox)); setSrc('Ejemplo', 'err', 'sin conexión: se muestran datos de EJEMPLO'); }
   else if (!anyOnline) { QS.results.push(...demoResults(I, bbox)); setSrc('Ejemplo', 'err', 'servicios en línea sin respuesta'); }
   renderResults();
@@ -2764,6 +2768,22 @@ async function runQuery(text, fromVoice) {
   const first = QS.results.find(r => ['agol-fs', 'osm', 'local-infor', 'demo'].includes(r.kind));
   if (first && !QS.layers.some(l => l.rid === first.id)) showResult(first.id, true);
   const n = QS.results.length; speak(n ? `Encontré ${n} resultados.` : 'No encontré resultados.');
+}
+
+/** Limpiar búsqueda: borra consulta, interpretación, resultados, filtros y capas buscadas del mapa.
+ *  No toca la cobertura cargada, la capa Industria Forestal, los dibujos ni el historial. */
+function clearSearch() {
+  QS.run = (QS.run || 0) + 1;                       // descarta respuestas de búsquedas aún en curso
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
+  QS.layers.forEach(l => { if (l.layer) map.removeLayer(l.layer); });
+  QS.layers = []; QS.results = []; QS.src = {}; QS.interp = null; QS.bbox = null; QS.last = null;
+  ['#qInput', '#hInput'].forEach(id => { $(id).value = ''; });
+  ['#qInterp', '#qAsk', '#qSources', '#qResults', '#qLinks', '#vConf'].forEach(id => { $(id).innerHTML = ''; });
+  ['#fRegion', '#fFormat', '#fInst', '#fYear', '#fCat'].forEach(id => { $(id).innerHTML = ''; });
+  $('#qFilters').hidden = true; $('#vRepeat').disabled = true;
+  $('#vText').textContent = 'Diga o escriba, por ejemplo: «Buscar humedales en la Región del Biobío».'; $('#vText').classList.remove('interim');
+  renderLayers(); $('#qInput').focus();
+  toast('Búsqueda limpiada.', 'ok');
 }
 
 /* ---------- 5. Resultados: tarjetas y filtros ---------- */
@@ -3194,6 +3214,7 @@ $('#slList').addEventListener('click', e => {
   else if (e.target.closest('[data-sldl]')) downloadFC(L0.fc, L0.name, e.target.closest('[data-sldl]').dataset.sldl);
   else if (e.target.closest('[data-slx]')) { map.removeLayer(L0.layer); QS.layers = QS.layers.filter(l => l !== L0); renderLayers(); renderResults(); }
 });
+$('#qClear').onclick = clearSearch;
 $('#uAdd').onclick = addByUrl;
 $('#hClear').onclick = () => { store.set('qhist', []); renderHistory(); };
 $('#btnTheme').onclick = () => { document.body.classList.toggle('dark'); store.set('dark', document.body.classList.contains('dark')); };
