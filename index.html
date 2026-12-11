@@ -3,8 +3,16 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.1
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.2  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
+------------------------------------------------------------------------------------------
+  NOVEDADES DE LA VERSIÓN 4.2
+     · Botón Identificar (icono «i» en la barra del mapa): clic en cualquier punto y muestra
+       los atributos de todos los predios, plantas industriales y dibujos que hay ahí.
+     · Pestaña «Dibujo»: crear puntos, líneas y polígonos con nombre, notas y color; editar
+       su forma; área de influencia (buffer en km); seleccionar los predios que tocan un
+       dibujo; usar un punto como origen A o destino; exportar a GeoJSON/KML e importar
+       GeoJSON. Los dibujos se guardan en el navegador.
 ------------------------------------------------------------------------------------------
   NOVEDADES DE LA VERSIÓN 4.1
      · Capa «Industria Forestal» (INFOR 2025, 1.207 plantas incluidas en el archivo): visible
@@ -54,7 +62,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v4.1</title>
+<title>GIS Gestión BIOMASA v4.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -87,6 +95,9 @@ button{cursor:pointer}
 header{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--forest);color:#f3efe3;box-shadow:0 1px 0 rgba(0,0,0,.25);position:relative;z-index:1100}
 header h1{font-size:18px;font-weight:700;margin:0 8px 0 4px;white-space:nowrap;letter-spacing:.2px}
 header h1 small{font-weight:400;opacity:.7;font-size:13px;margin-left:6px}
+.brand{display:flex;flex-direction:column;justify-content:center;line-height:1.1;margin:0 8px 0 4px}
+.brand h1{margin:0!important}
+.brand .owner{font-size:12px;opacity:.78;white-space:nowrap;margin-top:2px}
 .hbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#f3efe3;white-space:nowrap}
 .hbtn:hover{background:rgba(255,255,255,.14)}
 .hbtn.primary{background:var(--ochre);border-color:var(--ochre);color:#1b1408;font-weight:600}
@@ -102,7 +113,7 @@ aside{width:var(--side);flex:none;display:flex;flex-direction:column;background:
 body.collapsed aside{margin-left:calc(-1 * var(--side))}
 #map{flex:1;height:100%;background:#dfe5da}
 .tabs{display:flex;border-bottom:1px solid var(--line);background:var(--sand)}
-.tabs button{flex:1;padding:11px 4px;border:0;background:none;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button{flex:1;padding:11px 2px;font-size:13.5px;border:0;background:none;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
 .tabs button.on{color:var(--forest);border-bottom-color:var(--leaf);background:var(--paper)}
 .tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--sel);color:#fff;font-size:11px;line-height:18px}
 .panel{display:none;flex:1;overflow:auto;padding:12px 14px 40px}
@@ -207,6 +218,7 @@ table.t tr.flash td{background:#ffe9a8}
 #modeBar{pointer-events:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1050;background:var(--forest);color:#fff;padding:7px 14px;border-radius:20px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3);display:none;white-space:nowrap}
 #modeBar button{pointer-events:auto;margin-left:10px;border:0;background:var(--ochre);color:#1b1408;border-radius:12px;padding:2px 10px;font-weight:600}
 .leaflet-container.crosshair{cursor:crosshair}
+.leaflet-pane > svg{pointer-events:none} /* el SVG no tapa el lienzo de predios; sus trazos interactivos siguen recibiendo clics */
 .leaflet-container.pan,.leaflet-container.pan .leaflet-interactive{cursor:grab!important}
 .leaflet-container.pan.leaflet-dragging,.leaflet-container.pan.leaflet-dragging .leaflet-interactive{cursor:grabbing!important}
 .toolctl a{display:flex!important;align-items:center;justify-content:center;width:34px!important;height:34px!important;color:#1d3a29}
@@ -249,6 +261,20 @@ table.t tr.best td{background:#fde7d3;font-weight:700}
 .popbtn{margin-top:6px;border:1px solid #2c5a3c;background:#2c5a3c;color:#fff;border-radius:5px;padding:3px 9px;cursor:pointer}
 input[type=range].op{width:100%;accent-color:var(--leaf)}
 #map.nobase{background:#f4f2ec}
+/* ===== 14. IDENTIFICAR Y DIBUJO (v4.2) ===== */
+.idpop{max-height:340px;overflow:auto;min-width:250px}
+.idpop h4{margin:8px 0 3px;font-size:12.5px;color:var(--forest);border-bottom:1px solid #e5e0d2}
+.idpop details{margin:2px 0 4px}.idpop summary{cursor:pointer;font-weight:600}
+.dpop{width:260px}.dpop input,.dpop textarea{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;font:inherit;font-size:13px;margin-bottom:5px}
+.dpop textarea{height:48px;resize:vertical}
+.dpop .sws{display:flex;gap:5px;margin:2px 0 6px}.dpop .sws button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);padding:0}
+.dpop .sws button.on{box-shadow:0 0 0 2px #1d3a29}
+.dpop .meas{font-size:12px;color:#333;margin-bottom:4px}
+.dpop .popbtn{margin:3px 2px 0 0;font-size:12px}.dpop .popbtn.del{background:#b3261e;border-color:#b3261e}
+.dpop .buf{display:flex;gap:4px;align-items:center;margin-top:3px}.dpop .buf input{width:60px;margin:0}
+.dpin{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.vh{width:12px;height:12px;border-radius:2px;background:#fff;border:2px solid #1d3a29;cursor:move}
+.dlist td{cursor:pointer}.dlist .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
 /* ===== 13. CAPA INDUSTRIA FORESTAL ===== */
 .indctl{background:rgba(255,255,255,.96);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);padding:8px 10px;font-size:12.5px;width:250px;max-height:calc(100vh - 140px);overflow:auto}
 .indctl .hd{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--forest);font-size:13.5px}
@@ -283,7 +309,7 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.1">v4.1</span><small>Tablero de predios · Biobío</small></h1>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.2">v4.2</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -309,6 +335,7 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
       <button data-tab="filtros">Filtros <span class="badge" id="fBadge" hidden></span></button>
       <button data-tab="tabla">Tabla</button>
       <button data-tab="dist">Distancias</button>
+      <button data-tab="dibujo">Dibujo</button>
     </nav>
 
     <!-- RESUMEN -->
@@ -492,6 +519,29 @@ input[type=range].op{width:100%;accent-color:var(--leaf)}
       <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="chkAllRoutes"> Dibujar la ruta de todos los destinos (no solo del más cercano)</label>
       <div class="btns"><button class="btn green" id="btnDestCalc">Calcular rutas OSRM</button><button class="btn" id="btnDestCsv">Exportar CSV</button></div>
       <div id="destRes"></div>
+    </section>
+    <!-- DIBUJO (v4.2) -->
+    <section class="panel" id="p-dibujo">
+      <h2>Crear elementos</h2>
+      <p class="small muted" style="margin-top:0">Punto: un clic. Línea y polígono: clic en cada vértice y doble clic (o Enter) para terminar; Retroceso borra el último vértice; Esc cancela.</p>
+      <div class="btns">
+        <button class="btn" id="btnDPoint">Punto</button>
+        <button class="btn" id="btnDLine">Línea</button>
+        <button class="btn" id="btnDPoly">Polígono</button>
+      </div>
+      <label class="f" for="selDColor">Color para nuevos elementos</label>
+      <select class="i" id="selDColor"><option value="#e63946">Rojo</option><option value="#f4a261">Naranjo</option><option value="#ffd23f">Amarillo</option><option value="#2a9d8f">Turquesa</option><option value="#2b6cb0">Azul</option><option value="#7b3fa0">Morado</option><option value="#ffffff">Blanco</option></select>
+      <h2>Elementos dibujados <span class="muted small" id="dCount"></span></h2>
+      <div id="dList"><p class="small muted">Aún no hay elementos. Clic en un elemento del mapa para nombrarlo, editarlo o analizarlo.</p></div>
+      <h2>Exportar e importar</h2>
+      <div class="btns">
+        <button class="btn" id="btnDExpGeo">Exportar GeoJSON</button>
+        <button class="btn" id="btnDExpKml">Exportar KML</button>
+        <button class="btn" id="btnDImp">Importar GeoJSON</button>
+        <button class="btn warn" id="btnDClear">Borrar todo</button>
+      </div>
+      <input type="file" id="dFile" accept=".geojson,.json" hidden>
+      <p class="small muted">Los dibujos se guardan en este navegador y se mantienen al recargar la página.</p>
     </section>
   </aside>
 
@@ -955,6 +1005,7 @@ async function finalizeLoad(d) {
   detectSpecialFields();
   showLoading('Dibujando ' + fmt(n, 0) + ' predios…', 0.9); await sleep0();
   buildLayer();
+  if (IND.layer) IND.layer.eachLayer(l => l.bringToFront()); // plantas sobre los predios
   buildUI();
   hideLoading();
   map.fitBounds(layerBounds(), { padding: [20, 20] });
@@ -1123,12 +1174,16 @@ function buildLayer() {
   });
   gLayer.addTo(map);
 }
-function openPopup(i, latlng) {
+function predioRows(i) {
   const p = S.feats[i].properties;
   let rows = `<tr class="hl"><td>Área calculada</td><td>${fmtHa(S.area[i])}</td></tr>`;
   if (S.areaField && p[S.areaField] != null) rows += `<tr><td>${esc(S.areaField)} (.dbf)</td><td>${esc(fmtVal(S.areaField, p[S.areaField]))}${S.areaFactor !== 1 ? ' m²' : ''}</td></tr>`;
   for (const f of S.fields) if (p[f] != null && p[f] !== '') rows += `<tr><td>${esc(f)}</td><td>${esc(fmtVal(f, p[f]))}</td></tr>`;
   if (S.feats[i]._invalid) rows += `<tr><td>Validación</td><td style="color:#b3261e">Geometría con problemas${S.feats[i]._kink ? ' (auto-intersección)' : ''}</td></tr>`;
+  return rows;
+}
+function openPopup(i, latlng) {
+  const rows = predioRows(i);
   L.popup({ maxWidth: 360, maxHeight: 320 }).setLatLng(latlng || L.latLng(S.cent[i][1], S.cent[i][0]))
     .setContent(`<b style="font-size:14px">${esc(fullLabel(i))}</b><table class="popt">${rows}</table>`).openOn(map);
 }
@@ -1805,6 +1860,7 @@ function exportDestCSV() {
 /* ---------- Modo desplazamiento (icono de mano) ---------- */
 const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
 const ICO = {
+  ident: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8"/></svg>',
   area: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 7 5l11 3 2 10z" fill="currentColor" fill-opacity=".15"/><circle cx="4" cy="18" r="1.6"/><circle cx="7" cy="5" r="1.6"/><circle cx="18" cy="8" r="1.6"/><circle cx="20" cy="18" r="1.6"/></svg>',
   goto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>',
@@ -1814,7 +1870,7 @@ const ICO = {
 };
 const ToolCtl = L.Control.extend({ onAdd() {
   const d = L.DomUtil.create('div', 'leaflet-bar toolctl');
-  const B = [['btnPan', HAND, 'Modo desplazamiento: mover el mapa sin seleccionar predios (Esc para salir)'], ['btnHome', ICO.home, 'Zoom a la extensión de la capa'],
+  const B = [['btnPan', HAND, 'Modo desplazamiento: mover el mapa sin seleccionar predios (Esc para salir)'], ['btnIdent', ICO.ident, 'Identificar: clic en el mapa para ver los atributos de lo que hay en ese punto (Esc para salir)'], ['btnHome', ICO.home, 'Zoom a la extensión de la capa'],
     ['btnArea', ICO.area, 'Medir área y perímetro (clic en vértices, doble clic para terminar)'], ['btnGoto', ICO.goto, 'Ir a coordenada e identificar el predio'],
     ['btnLocate', ICO.loc, 'Mi ubicación (GPS del dispositivo)'], ['btnFull', ICO.full, 'Pantalla completa'], ['btnPrint', ICO.print, 'Imprimir o guardar el mapa como PDF']];
   d.innerHTML = B.map(([id, ic, t]) => `<a href="#" role="button" id="${id}" title="${t}" aria-label="${t}">${ic}</a>`).join('');
@@ -1834,8 +1890,7 @@ const IND_CATS = [
 ];
 const IND = { data: [], layer: null, on: true, cats: [1, 1, 1, 1, 1], region: '', visible: [] }; // siempre visible al abrir
 try { IND.data = JSON.parse(document.getElementById('industriaData').textContent); } catch (e) { IND.data = []; }
-map.createPane('industria'); map.getPane('industria').style.zIndex = 620;
-const indRenderer = L.canvas({ pane: 'industria', padding: 0.3, tolerance: 3 });
+// Las plantas comparten el lienzo (canvas) de los predios: un segundo lienzo superpuesto bloquearía los clics sobre los predios
 function indPopup(r) {
   const c = IND_CATS[r[0]], L_ = r[3];
   return `<div class="indpop"><b>${esc(L_[0] || '')}</b><br><span class="cat" style="background:${c.color}">${esc(c.name)}</span>`
@@ -1850,11 +1905,12 @@ function buildIndustria() {
     for (const r of IND.data) {
       if (!IND.cats[r[0]] || (IND.region && r[4] !== IND.region)) continue;
       const c = IND_CATS[r[0]];
-      const m = L.circleMarker([r[1], r[2]], { renderer: indRenderer, pane: 'industria', radius: r[0] < 2 ? 7 : 5.5, color: '#fff', weight: 1.5, fillColor: c.color, fillOpacity: 0.95, bubblingMouseEvents: false });
+      const m = L.circleMarker([r[1], r[2]], { renderer: canvasR, radius: r[0] < 2 ? 7 : 5.5, color: '#fff', weight: 1.5, fillColor: c.color, fillOpacity: 0.95, bubblingMouseEvents: false });
       m.bindTooltip(`${esc(r[3][0] || '')}<br><span style="font-weight:400">${esc(c.name)}</span>`, { direction: 'top', offset: [0, -6], className: 'tip' });
       m.on('click', e => {
+        if (S.mode === 'pan') return; // modo desplazamiento: solo mover el mapa
         if (S.mode === 'dest') { if (!D.a) setPoint('a', [r[1], r[2]], r[3][0]); else addDest([r[1], r[2]], r[3][0] + ' (' + c.name + ')'); }
-        else if (S.mode === 'refpt' || S.mode === 'dist' || S.mode === 'measure' || S.mode === 'area' || S.mode === 'rect') map.fire('click', { latlng: L.latLng(r[1], r[2]), originalEvent: e.originalEvent });
+        else if (['refpt', 'dist', 'measure', 'area', 'rect', 'identify', 'dpoint', 'dline', 'dpoly'].includes(S.mode)) map.fire('click', { latlng: L.latLng(r[1], r[2]), originalEvent: e.originalEvent });
         else L.popup({ maxWidth: 320 }).setLatLng([r[1], r[2]]).setContent(indPopup(r)).openOn(map);
       });
       m.addTo(IND.layer); IND.visible.push(r);
@@ -1914,6 +1970,7 @@ document.addEventListener('click', e => {
 });
 
 const TOOL = {
+  btnIdent: () => setMode(S.mode === 'identify' ? 'normal' : 'identify'),
   btnPan: () => setMode(S.mode === 'pan' ? 'normal' : 'pan'),
   btnHome: () => { if (S.feats.length) map.fitBounds(layerBounds(), { padding: [20, 20] }); else toast('Aún no hay una cobertura cargada.', 'warn', 3000); },
   btnArea: () => { if (S.mode === 'area') setMode('normal'); else { clearArea(); setMode('area'); } },
@@ -2037,14 +2094,228 @@ function selectByRadius() {
 }
 
 
+/* ---------- Identificar (v4.2): atributos de todo lo que hay bajo un clic ---------- */
+const idHi = L.layerGroup().addTo(map);
+function pxMeters(latlng, px) { const p = map.latLngToContainerPoint(latlng); return map.distance(latlng, map.containerPointToLatLng(p.add([px, 0]))); }
+function identifyAt(latlng) {
+  idHi.clearLayers();
+  const lng = latlng.lng, lat = latlng.lat, pt = turf.point([lng, lat]), p0 = map.latLngToContainerPoint(latlng);
+  const tol = pxMeters(latlng, 10);
+  // Predios que contienen el punto
+  const pred = [];
+  for (let i = 0; i < S.bbox.length && pred.length < 15; i++) { const b = S.bbox[i]; if (lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3]) { try { if (turf.booleanPointInPolygon(pt, S.feats[i])) pred.push(i); } catch (e) { } } }
+  // Plantas industriales visibles a menos de 12 px
+  const plants = IND.on ? IND.visible.filter(r => map.latLngToContainerPoint([r[1], r[2]]).distanceTo(p0) <= 12) : [];
+  // Dibujos: polígonos que contienen, líneas y puntos cercanos
+  const dr = DRAW.items.filter(it => {
+    try {
+      if (it.type === 'Point') return map.latLngToContainerPoint(it.ll[0]).distanceTo(p0) <= 14;
+      if (it.type === 'Polygon') return turf.booleanPointInPolygon(pt, dGeo(it));
+      return turf.pointToLineDistance(pt, dGeo(it), { units: 'meters' }) <= tol;
+    } catch (e) { return false; }
+  });
+  const u = toUTM(lng, lat);
+  let h = `<div class="idpop"><b>Identificar</b><div class="small muted">Lat ${fmt(lat, 6)} · Lon ${fmt(lng, 6)} · UTM ${u.z}S E ${fmt(u.e, 0)} N ${fmt(u.n, 0)}</div>`;
+  if (pred.length) {
+    h += `<h4>Predios (${pred.length})</h4>` + pred.map((i, k) => `<details ${k === 0 ? 'open' : ''}><summary>${esc(fullLabel(i))} · ${fmtHa(S.area[i])}</summary><table class="popt">${predioRows(i)}</table><button class="popbtn" data-selp="${i}">Seleccionar</button></details>`).join('');
+    for (const i of pred) L.geoJSON(S.feats[i], { style: { color: '#00e5ff', weight: 4, fillOpacity: 0.08, fillColor: '#00e5ff' }, interactive: false }).addTo(idHi);
+  }
+  if (plants.length) h += `<h4>Industria Forestal (${plants.length})</h4>` + plants.map(r => indPopup(r)).join('<hr style="border:0;border-top:1px solid #eee">');
+  if (dr.length) h += `<h4>Dibujos (${dr.length})</h4>` + dr.map(it => `<div class="small"><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${it.color}"></span> <b>${esc(it.name)}</b> (${DTYPES[it.type]}) · ${dMeasure(it)}${it.desc ? '<br>' + esc(it.desc) : ''} <button class="popbtn" data-dopen="${it.id}">Ver / editar</button></div>`).join('');
+  if (!pred.length && !plants.length && !dr.length) h += '<p class="small">No hay predios, plantas ni dibujos en este punto.</p>';
+  h += '<button class="popbtn" data-usea="' + lat + ',' + lng + '">Usar como origen A</button></div>';
+  L.popup({ maxWidth: 380, autoPanPadding: [30, 30] }).setLatLng(latlng).setContent(h).openOn(map);
+}
+
+/* ---------- Dibujo (v4.2): puntos, líneas y polígonos del usuario ---------- */
+map.createPane('draw'); map.getPane('draw').style.zIndex = 450; // sobre los predios, bajo los marcadores
+const DRAW = { items: [], layer: L.layerGroup().addTo(map), tmp: L.layerGroup().addTo(map), pts: [], seq: 0, editing: null, sketch: null };
+const DTYPES = { Point: 'Punto', LineString: 'Línea', Polygon: 'Polígono' };
+const DSW = ['#e63946', '#f4a261', '#ffd23f', '#2a9d8f', '#2b6cb0', '#7b3fa0', '#ffffff'];
+function dGeo(it) {
+  const c = it.ll.map(p => [p[1], p[0]]);
+  if (it.type === 'Point') return turf.point(c[0]);
+  if (it.type === 'LineString') return turf.lineString(c);
+  return turf.polygon([[...c, c[0]]]);
+}
+function dMeasure(it) {
+  try {
+    if (it.type === 'Point') { const u = toUTM(it.ll[0][1], it.ll[0][0]); return `${fmt(it.ll[0][0], 5)}; ${fmt(it.ll[0][1], 5)} · UTM ${u.z}S ${fmt(u.e, 0)} / ${fmt(u.n, 0)}`; }
+    if (it.type === 'LineString') return 'Largo ' + fmtDist(turf.length(dGeo(it)) * 1000);
+    const g = dGeo(it); return `Área ${fmtHa(turf.area(g) / 10000)} · perímetro ${fmtDist(turf.length(turf.polygonToLine(g)) * 1000)}`;
+  } catch (e) { return '–'; }
+}
+function saveDraw() { store.set('draw', DRAW.items.map(({ id, type, name, desc, color, ll }) => ({ id, type, name, desc, color, ll }))); }
+function renderDrawItem(it) {
+  if (it.lyr) DRAW.layer.removeLayer(it.lyr);
+  const ll = it.ll;
+  if (it.type === 'Point') it.lyr = L.marker(ll[0], { pane: 'draw', icon: L.divIcon({ className: '', html: `<div class="dpin" style="background:${it.color}"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] }), bubblingMouseEvents: false });
+  else if (it.type === 'LineString') it.lyr = L.polyline(ll, { pane: 'draw', color: it.color, weight: 4, opacity: 0.95, bubblingMouseEvents: false });
+  else it.lyr = L.polygon(ll, { pane: 'draw', color: it.color, weight: 3, fillColor: it.color, fillOpacity: 0.18, bubblingMouseEvents: false });
+  it.lyr.bindTooltip(esc(it.name), { direction: 'top', className: 'tip' });
+  it.lyr.on('click', e => {
+    if (S.mode === 'normal' || S.mode === 'pan') openDrawPopup(it, false, e.latlng);
+    else if (S.mode !== 'dedit') map.fire('click', { latlng: e.latlng, originalEvent: e.originalEvent });
+  });
+  it.lyr.addTo(DRAW.layer);
+}
+function addDrawItem(type, ll, o = {}) {
+  const n = DRAW.items.filter(x => x.type === type).length + 1;
+  const it = { id: ++DRAW.seq, type, ll, name: o.name || `${DTYPES[type]} ${n}`, desc: o.desc || '', color: o.color || $('#selDColor').value };
+  DRAW.items.push(it); renderDrawItem(it); saveDraw(); renderDrawList();
+  return it;
+}
+function removeDrawItem(id) {
+  const k = DRAW.items.findIndex(x => x.id === id); if (k < 0) return;
+  if (DRAW.editing && DRAW.editing.id === id) setMode('normal');
+  DRAW.layer.removeLayer(DRAW.items[k].lyr); DRAW.items.splice(k, 1); saveDraw(); renderDrawList(); map.closePopup();
+}
+function drawPopupHtml(it) {
+  const extra = it.type === 'Point'
+    ? `<button class="popbtn" data-usea="${it.ll[0][0]},${it.ll[0][1]}">Usar como origen A</button><button class="popbtn" data-dact="dest">Agregar como destino</button>`
+    : `<button class="popbtn" data-dact="sel">Seleccionar predios que toca</button>`;
+  return `<div class="dpop" data-id="${it.id}"><div class="small muted">${DTYPES[it.type]}</div>
+    <input class="dn" value="${esc(it.name)}" placeholder="Nombre" aria-label="Nombre">
+    <textarea class="dd" placeholder="Notas (uso, observaciones…)" aria-label="Notas">${esc(it.desc)}</textarea>
+    <div class="sws">${DSW.map(c => `<button data-col="${c}" class="${c === it.color ? 'on' : ''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+    <div class="meas">${dMeasure(it)}</div><div class="dres small"></div>
+    ${extra}<button class="popbtn" data-dact="edit">Editar forma</button>
+    <div class="buf"><span class="small">Área de influencia</span><input class="dkm" value="5" inputmode="decimal" aria-label="Radio en km"><span class="small">km</span><button class="popbtn" data-dact="buf" style="margin:0">Crear</button></div>
+    <button class="popbtn del" data-dact="del">Eliminar</button></div>`;
+}
+function openDrawPopup(it, focus, latlng) {
+  const at = latlng || (it.type === 'Point' ? it.ll[0] : it.lyr.getBounds().getCenter());
+  L.popup({ maxWidth: 300, autoPanPadding: [30, 30] }).setLatLng(at).setContent(drawPopupHtml(it)).openOn(map);
+  if (focus) setTimeout(() => { const i = document.querySelector('.dpop .dn'); if (i) { i.focus(); i.select(); } }, 30);
+}
+function renderDrawList() {
+  $('#dCount').textContent = DRAW.items.length ? `(${DRAW.items.length})` : '';
+  if (!DRAW.items.length) { $('#dList').innerHTML = '<p class="small muted">Aún no hay elementos. Clic en un elemento del mapa para nombrarlo, editarlo o analizarlo.</p>'; return; }
+  $('#dList').innerHTML = `<div class="tblwrap" style="max-height:300px"><table class="t dlist"><thead><tr><th>Nombre</th><th>Tipo</th><th>Medida</th><th></th></tr></thead><tbody>
+    ${DRAW.items.map(it => `<tr data-did="${it.id}"><td><span class="sw" style="background:${it.color}"></span>${esc(it.name)}</td><td>${DTYPES[it.type]}</td><td>${dMeasure(it).replace(/ · UTM.*$/, '')}</td><td><button class="btn warn" data-ddel="${it.id}" title="Eliminar" style="height:24px;padding:0 7px">✕</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+// Bosquejo de línea/polígono en curso
+function sketchAdd(latlng) {
+  const last = DRAW.pts[DRAW.pts.length - 1];
+  if (last && map.latLngToContainerPoint(last).distanceTo(map.latLngToContainerPoint(latlng)) < 5) return;
+  DRAW.pts.push(latlng); drawSketch();
+}
+function drawSketch(preview) {
+  DRAW.tmp.clearLayers();
+  const pts = preview ? [...DRAW.pts, preview] : DRAW.pts; const col = $('#selDColor').value;
+  for (const p of DRAW.pts) L.circleMarker(p, { radius: 4, color: '#1d3a29', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(DRAW.tmp);
+  if (pts.length < 2) return;
+  (S.mode === 'dpoly' && pts.length >= 3 ? L.polygon(pts, { color: col, weight: 2, dashArray: '6 4', fillOpacity: 0.12, interactive: false }) : L.polyline(pts, { color: col, weight: 3, dashArray: '6 4', interactive: false })).addTo(DRAW.tmp);
+}
+function finishSketch(mode) {
+  const pts = DRAW.pts.map(p => [p.lat, p.lng]); DRAW.pts = []; DRAW.tmp.clearLayers();
+  const need = mode === 'dpoly' ? 3 : 2;
+  if (pts.length < need) { if (pts.length) toast(`Se necesitan al menos ${need} vértices.`, 'warn', 3000); return; }
+  const it = addDrawItem(mode === 'dpoly' ? 'Polygon' : 'LineString', pts);
+  setTimeout(() => openDrawPopup(it, true), 0);
+}
+// Edición de vértices
+function startEdit(it) {
+  setMode('normal'); map.closePopup(); DRAW.editing = it; setMode('dedit');
+  const handles = it.ll.map((p, k) => {
+    const h = L.marker(p, { draggable: true, icon: L.divIcon({ className: '', html: '<div class="vh"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }), zIndexOffset: 2000 }).addTo(DRAW.tmp);
+    h.on('drag', ev => { const q = ev.target.getLatLng(); it.ll[k] = [q.lat, q.lng]; if (it.type === 'Point') it.lyr.setLatLng(q); else it.lyr.setLatLngs(it.ll); });
+    return h;
+  });
+  DRAW.handles = handles;
+}
+function endEdit() { DRAW.tmp.clearLayers(); const it = DRAW.editing; DRAW.editing = null; if (it) { renderDrawItem(it); saveDraw(); renderDrawList(); toast(`«${esc(it.name)}» actualizado: ${dMeasure(it)}`, 'info', 4000); } }
+/** Predios que intersectan un dibujo (línea o polígono) → selección */
+function predsTouching(it) {
+  const g = dGeo(it), bb = turf.bbox(g), out = [];
+  for (let i = 0; i < S.bbox.length; i++) { const b = S.bbox[i]; if (b[0] <= bb[2] && b[2] >= bb[0] && b[1] <= bb[3] && b[3] >= bb[1]) { try { if (turf.booleanIntersects(g, S.feats[i])) out.push(i); } catch (e) { } } }
+  return out;
+}
+// Eventos de la ventana de un dibujo
+document.addEventListener('input', e => {
+  const box = e.target.closest('.dpop'); if (!box) return;
+  const it = DRAW.items.find(x => x.id === +box.dataset.id); if (!it) return;
+  if (e.target.classList.contains('dn')) { it.name = e.target.value || DTYPES[it.type]; it.lyr.setTooltipContent(esc(it.name)); }
+  if (e.target.classList.contains('dd')) it.desc = e.target.value;
+  saveDraw(); renderDrawList();
+});
+document.addEventListener('click', e => {
+  const op = e.target.closest('[data-dopen]'); if (op) { const it = DRAW.items.find(x => x.id === +op.dataset.dopen); if (it) openDrawPopup(it); return; }
+  const box = e.target.closest('.dpop'); if (!box) return;
+  const it = DRAW.items.find(x => x.id === +box.dataset.id); if (!it) return;
+  const col = e.target.closest('[data-col]');
+  if (col) { it.color = col.dataset.col; renderDrawItem(it); saveDraw(); renderDrawList(); box.querySelectorAll('[data-col]').forEach(b => b.classList.toggle('on', b === col)); return; }
+  const act = e.target.closest('[data-dact]')?.dataset.dact; if (!act) return;
+  if (act === 'del') removeDrawItem(it.id);
+  else if (act === 'edit') startEdit(it);
+  else if (act === 'dest') { if (!D.a) return toast('Defina primero el origen A.', 'warn'); addDest(it.ll[0], it.name); toast('Punto agregado como destino (pestaña Distancias).', 'info', 3000); }
+  else if (act === 'sel') {
+    if (!S.feats.length) return toast('Cargue primero una cobertura de predios.', 'warn');
+    const hits = predsTouching(it); S.sel = new Set(hits); onSelectionChanged();
+    let a = 0; for (const i of hits) a += S.area[i];
+    box.querySelector('.dres').innerHTML = `<b style="color:var(--sel)">${fmt(hits.length, 0)} predios</b> tocan este elemento (${fmtHa(a)}). Quedaron seleccionados.`;
+  } else if (act === 'buf') {
+    const km = parseNum(box.querySelector('.dkm').value); if (!(km > 0)) return toast('Radio no válido.', 'warn');
+    try {
+      const bf = turf.buffer(dGeo(it), km, { units: 'kilometers', steps: 32 });
+      const ring = (bf.geometry.type === 'Polygon' ? bf.geometry.coordinates[0] : bf.geometry.coordinates[0][0]).slice(0, -1).map(c => [c[1], c[0]]);
+      const nb = addDrawItem('Polygon', ring, { name: `Influencia ${fmt(km, km % 1 ? 1 : 0)} km · ${it.name}`, color: it.color });
+      nb.lyr.bringToBack(); map.fitBounds(nb.lyr.getBounds(), { padding: [30, 30] }); openDrawPopup(nb);
+    } catch (err) { toast('No se pudo crear el área de influencia.', 'warn'); }
+  }
+});
+// Exportar / importar
+function drawFC() { return { type: 'FeatureCollection', features: DRAW.items.map(it => { const f = dGeo(it); f.properties = { nombre: it.name, notas: it.desc, color: it.color, tipo: DTYPES[it.type], medida: dMeasure(it) }; return f; }) }; }
+function exportDrawKML() {
+  const x = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const kc = c => 'ff' + c.slice(5, 7) + c.slice(3, 5) + c.slice(1, 3);
+  const pm = DRAW.items.map(it => {
+    const co = it.ll.map(p => `${p[1]},${p[0]},0`); const st = `<Style><LineStyle><color>${kc(it.color)}</color><width>3</width></LineStyle><PolyStyle><color>${'55' + kc(it.color).slice(2)}</color></PolyStyle><IconStyle><color>${kc(it.color)}</color></IconStyle></Style>`;
+    const g = it.type === 'Point' ? `<Point><coordinates>${co[0]}</coordinates></Point>` : it.type === 'LineString' ? `<LineString><coordinates>${co.join(' ')}</coordinates></LineString>` : `<Polygon><outerBoundaryIs><LinearRing><coordinates>${[...co, co[0]].join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
+    return `<Placemark><name>${x(it.name)}</name><description>${x((it.desc ? it.desc + ' · ' : '') + dMeasure(it))}</description>${st}${g}</Placemark>`;
+  }).join('\n');
+  downloadText('dibujos_gis_biomasa.kml', `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Dibujos GIS Gestión BIOMASA</name>\n${pm}\n</Document></kml>`, 'application/vnd.google-earth.kml+xml');
+}
+async function importDraw(file) {
+  try {
+    const j = JSON.parse(await file.text()); const fs = j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [];
+    let n = 0;
+    for (const f of fs) {
+      const g = f.geometry, p = f.properties || {}; if (!g) continue;
+      const o = { name: p.nombre || p.name || p.NOMBRE || undefined, desc: p.notas || p.description || '', color: /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : undefined };
+      const parts = g.type.startsWith('Multi') ? g.coordinates.map(c => ({ type: g.type.slice(5), coordinates: c })) : [g];
+      for (const q of parts) {
+        if (q.type === 'Point') { addDrawItem('Point', [[q.coordinates[1], q.coordinates[0]]], o); n++; }
+        else if (q.type === 'LineString') { addDrawItem('LineString', q.coordinates.map(c => [c[1], c[0]]), o); n++; }
+        else if (q.type === 'Polygon') { addDrawItem('Polygon', q.coordinates[0].slice(0, -1).map(c => [c[1], c[0]]), o); n++; }
+      }
+    }
+    if (!n) return toast('El archivo no contiene puntos, líneas ni polígonos.', 'warn');
+    map.fitBounds(L.featureGroup(DRAW.items.map(i => i.lyr)).getBounds(), { padding: [30, 30], maxZoom: 16 });
+    toast(`${fmt(n, 0)} elementos importados.`, 'info', 4000);
+  } catch (e) { toast('No se pudo leer el GeoJSON: ' + esc(e.message), 'error'); }
+}
+// Teclas dentro de ventanas emergentes: no deben mover ni hacer zoom al mapa al escribir
+map.on('popupopen', e => L.DomEvent.on(e.popup.getElement(), 'keydown keyup keypress', ev => {
+  L.DomEvent.stopPropagation(ev);
+  if (ev.type !== 'keydown') return;
+  if (ev.key === 'Escape') { map.closePopup(); if (S.mode !== 'normal') setMode('normal'); }
+  else if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') map.closePopup();
+}));
+// Restaurar dibujos guardados
+for (const o of store.get('draw', [])) { if (!o || !o.ll || !DTYPES[o.type]) continue; const it = { ...o }; DRAW.seq = Math.max(DRAW.seq, it.id || 0); DRAW.items.push(it); renderDrawItem(it); }
+
 /* =====================================================================================
    12. MODOS DE INTERACCIÓN DEL MAPA (normal, distancia, medición, rectángulo)
    ===================================================================================== */
-const MODE_TXT = { area: 'Clic para agregar vértices del área; doble clic o Esc para terminar', pan: 'Modo desplazamiento: arrastre para mover el mapa (los clics no seleccionan predios)', dest: 'Clic para agregar destinos', refpt: 'Clic en el mapa para fijar el punto de referencia', dist: 'Clic para fijar el inicio (A)', measure: 'Clic para agregar vértices; doble clic o Esc para terminar', rect: 'Clic en la primera esquina del rectángulo (Ctrl/Shift: sumar a la selección)' };
+const MODE_TXT = { identify: 'Identificar: clic en el mapa para ver atributos (Esc para salir)', dpoint: 'Clic para crear un punto (Esc para terminar)', dline: 'Clic en cada vértice de la línea; doble clic o Enter para terminar', dpoly: 'Clic en cada vértice del polígono; doble clic o Enter para terminar', dedit: 'Arrastre los vértices (cuadrados blancos) para editar; Esc o Enter para terminar', area: 'Clic para agregar vértices del área; doble clic o Esc para terminar', pan: 'Modo desplazamiento: arrastre para mover el mapa (los clics no seleccionan predios)', dest: 'Clic para agregar destinos', refpt: 'Clic en el mapa para fijar el punto de referencia', dist: 'Clic para fijar el inicio (A)', measure: 'Clic para agregar vértices; doble clic o Esc para terminar', rect: 'Clic en la primera esquina del rectángulo (Ctrl/Shift: sumar a la selección)' };
 function setModeText(t) { $('#modeTxt').textContent = t; }
 function setMode(m) {
   if (S.mode === 'measure' && m !== 'measure') { drawMeasure(); }
   if (S.mode === 'area' && m !== 'area') finishArea();
+  if ((S.mode === 'dline' || S.mode === 'dpoly') && m !== S.mode) finishSketch(S.mode);
+  if (S.mode === 'dedit' && m !== 'dedit') endEdit();
+  if (S.mode === 'identify' && m !== 'identify') idHi.clearLayers();
   if (S.mode === 'rect' && rectShape) { map.removeLayer(rectShape); rectShape = null; rectStart = null; }
   S.mode = m;
   $('#btnDistClick').classList.toggle('on', m === 'dist');
@@ -2056,28 +2327,42 @@ function setMode(m) {
   $('#btnDistClick').textContent = m === 'dist' ? 'Desactivar clic en mapa' : 'Activar clic en mapa';
   $('#btnMeasure').textContent = m === 'measure' ? 'Terminar medición' : 'Medición libre';
   map.getContainer().classList.toggle('crosshair', m !== 'normal' && m !== 'pan');
-  if (m === 'measure' || m === 'area') map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+  if (['measure', 'area', 'dline', 'dpoly'].includes(m)) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+  $('#btnIdent').classList.toggle('on', m === 'identify'); $('#btnDPoint').classList.toggle('on', m === 'dpoint'); $('#btnDLine').classList.toggle('on', m === 'dline'); $('#btnDPoly').classList.toggle('on', m === 'dpoly');
   $('#btnArea').classList.toggle('on', m === 'area');
   $('#modeBar').style.display = m === 'normal' ? 'none' : 'block';
-  if (m !== 'normal') { setModeText(MODE_TXT[m]); map.closePopup(); }
+  if (m !== 'normal') { setModeText(MODE_TXT[m]); if (m !== 'dedit') map.closePopup(); }
   if (m === 'dist' && D.a && !D.b) setModeText('Clic para fijar la llegada (B)');
   if (m === 'dest') setModeText(D.a ? 'Clic para agregar destinos (Esc para terminar)' : 'Primer clic: origen A; luego clic para agregar destinos');
 }
 map.on('click', e => {
-  if (S.mode === 'area') areaAdd(e.latlng);
+  if (S.mode === 'identify') identifyAt(e.latlng);
+  else if (S.mode === 'dpoint') { const it = addDrawItem('Point', [[e.latlng.lat, e.latlng.lng]]); openDrawPopup(it, true); }
+  else if (S.mode === 'dline' || S.mode === 'dpoly') sketchAdd(e.latlng);
+  else if (S.mode === 'area') areaAdd(e.latlng);
   else if (S.mode === 'refpt') { if (D.b) clearPoints(); setPoint('a', e.latlng, 'Punto de referencia'); setMode('normal'); if (S.sel.size) distToSelected(true); }
   else if (S.mode === 'dest') { if (!D.a) { setPoint('a', e.latlng, 'Origen A'); setModeText('Clic para agregar destinos (Esc para terminar)'); } else addDest(e.latlng); }
   else if (S.mode === 'dist') distClick(e.latlng);
   else if (S.mode === 'measure') measureAdd(e.latlng);
   else if (S.mode === 'rect') rectClick(e);
 });
-map.on('dblclick', () => { if (S.mode === 'measure' || S.mode === 'area') setMode('normal'); });
+map.on('dblclick', () => { if (['measure', 'area', 'dline', 'dpoly'].includes(S.mode)) setMode('normal'); });
 map.on('mousemove', e => {
   if (S.mode === 'measure' && D.meas.length) drawMeasure(e.latlng);
   if (S.mode === 'area' && AREA.pts.length) drawArea(e.latlng);
+  if ((S.mode === 'dline' || S.mode === 'dpoly') && DRAW.pts.length) drawSketch(e.latlng);
   if (S.mode === 'rect' && rectStart && rectShape) rectShape.setBounds(L.latLngBounds(rectStart, e.latlng));
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.mode !== 'normal') setMode('normal'); });
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if ((S.mode === 'dline' || S.mode === 'dpoly') && !typing) {
+    if (e.key === 'Escape') { DRAW.pts = []; drawSketch(); setMode('normal'); return; }
+    if (e.key === 'Enter') { setMode('normal'); return; }
+    if (e.key === 'Backspace') { e.preventDefault(); DRAW.pts.pop(); drawSketch(); return; }
+  }
+  if (S.mode === 'dedit' && e.key === 'Enter' && !typing) { setMode('normal'); return; }
+  if (e.key === 'Escape' && S.mode !== 'normal') setMode('normal');
+});
 
 /* =====================================================================================
    13. CONSTRUCCIÓN DE LA INTERFAZ TRAS CARGAR Y EVENTOS
@@ -2249,6 +2534,21 @@ $('#btnDestCalc').onclick = calcDest;
 $('#btnDestCsv').onclick = exportDestCSV;
 $('#chkAllRoutes').onchange = () => { if (DEST.res) calcDest(); };
 $('#destRes').onclick = e => { const tr = e.target.closest('tr[data-d]'); if (tr) showDestRoute(+tr.dataset.d); };
+$('#btnDPoint').onclick = () => setMode(S.mode === 'dpoint' ? 'normal' : 'dpoint');
+$('#btnDLine').onclick = () => setMode(S.mode === 'dline' ? 'normal' : 'dline');
+$('#btnDPoly').onclick = () => setMode(S.mode === 'dpoly' ? 'normal' : 'dpoly');
+$('#btnDExpGeo').onclick = () => { if (!DRAW.items.length) return toast('No hay dibujos.', 'warn'); downloadText('dibujos_gis_biomasa.geojson', JSON.stringify(drawFC()), 'application/geo+json'); };
+$('#btnDExpKml').onclick = () => { if (!DRAW.items.length) return toast('No hay dibujos.', 'warn'); exportDrawKML(); };
+$('#btnDImp').onclick = () => $('#dFile').click();
+$('#dFile').onchange = e => { if (e.target.files[0]) importDraw(e.target.files[0]); e.target.value = ''; };
+$('#btnDClear').onclick = () => { if (!DRAW.items.length) return; if ($('#btnDClear').dataset.ok !== '1') { $('#btnDClear').dataset.ok = '1'; $('#btnDClear').textContent = '¿Seguro? Clic otra vez'; setTimeout(() => { $('#btnDClear').dataset.ok = ''; $('#btnDClear').textContent = 'Borrar todo'; }, 3000); return; } DRAW.layer.clearLayers(); DRAW.items = []; saveDraw(); renderDrawList(); map.closePopup(); $('#btnDClear').dataset.ok = ''; $('#btnDClear').textContent = 'Borrar todo'; };
+$('#dList').onclick = e => {
+  const d = e.target.closest('[data-ddel]'); if (d) { removeDrawItem(+d.dataset.ddel); return; }
+  const tr = e.target.closest('tr[data-did]'); if (!tr) return; const it = DRAW.items.find(x => x.id === +tr.dataset.did); if (!it) return;
+  if (it.type === 'Point') map.setView(it.ll[0], Math.max(map.getZoom(), 14)); else map.fitBounds(it.lyr.getBounds(), { padding: [40, 40], maxZoom: 17 });
+  openDrawPopup(it);
+};
+renderDrawList();
 renderDestStatus();
 buildIndustria(); // capa Industria Forestal visible al abrir
 $('#btnDistSel').onclick = () => distToSelected();
