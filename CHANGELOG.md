@@ -2,6 +2,18 @@
 
 Prop. Jorge Requena R.
 
+## v5.03 — 2026-12-12 · Corrección: la búsqueda de escenas dejaba de mostrar resultados
+
+### Corregido
+- Cuando las teselas a resolución nativa de una escena de **Planetary Computer** fallaban, la v5.02 pedía un token nuevo por cada tesela y reintento (más de 80 pedidos en segundos). Planetary Computer limita las peticiones por usuario (HTTP 429) y ese límite también bloquea su **búsqueda**, por eso dejaban de aparecer escenas.
+- Ahora se pide **un solo token a la vez** por colección, hay **un único reintento por capa** y, tras 3 fallas sin ninguna tesela correcta, se deja de insistir con esa escena (queda la imagen de la grilla de análisis). Volver a marcar «Desplegar a resolución nativa» permite reintentar.
+- Las búsquedas sin resultados ya no se guardan en caché, y un HTTP 429 muestra un mensaje claro («espere un minuto y vuelva a buscar»).
+
+### Verificado
+- Simulación con límite de peticiones: v5.02 → búsqueda en Planetary Computer con error 429; v5.03 → 0 tokens extra y la búsqueda funciona.
+- Sentinel-2 real (AWS) y regresión: 13 pruebas sin errores JS. Earth Search y Planetary Computer reales no son accesibles desde el entorno de pruebas.
+- v5.02 respaldada en `versiones/v5_02.html` y rama `respaldo-v5.02`.
+
 ## v5.02 — 2026-12-12 · Corrección: «Ver» no desplegaba la escena
 
 ### Corregido
