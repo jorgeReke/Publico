@@ -2,6 +2,20 @@
 
 Prop. Jorge Requena R.
 
+## v5.02 — 2026-12-12 · Corrección: «Ver» no desplegaba la escena
+
+### Corregido
+- **«Ver» siempre despliega la escena**: si antes se había usado la capa Δ (modo «Cambio Δ») o el comparador, «Ver» quedaba en ese modo y, sin «Antes»/«Después» elegidos (se vacían en cada búsqueda nueva), no dibujaba nada aunque el botón cambiara a «Dejar de ver». Ahora vuelve al último modo de escena (o color verdadero) y apaga el comparador.
+- **Imagen de respaldo**: la imagen de la grilla de análisis se muestra al tiro y queda visible mientras cargan las teselas a resolución nativa; si estas fallan (red, CORS o firma vencida) se mantiene y se avisa.
+- **Planetary Computer**: las URL firmadas se renuevan antes de vencer, cada tesela reintenta una vez con firma nueva, y la lectura se hace en cola (máx. 6 teselas a la vez, 60 s de tope) para no saturar el servidor.
+- El botón de la tarjeta reconoce la escena activa después de una búsqueda nueva.
+
+### Verificado
+- Caso reportado reproducido (Δ previo + búsqueda nueva + «Ver») con Planetary Computer simulado: ahora despliega 20/20 teselas. Falla simulada de las teselas: la imagen de la grilla queda visible con aviso.
+- Sentinel-2 real (AWS): flujo v5.01 completo sin cambios. Regresión: 13 pruebas sin errores JS.
+- No se pudo probar contra Planetary Computer real desde el entorno de pruebas (red bloqueada).
+- v5.01 respaldada en `versiones/v5_01.html` y rama `respaldo-v5.01`.
+
 ## v5.01 — 2026-12-12 · Escenas a resolución nativa, descarga del mosaico e índices por escena
 
 ### Agregado

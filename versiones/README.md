@@ -4,6 +4,7 @@ Respaldo de versiones publicadas. Cada archivo es un HTML único que se abre en 
 
 | Archivo | Versión | Fecha | Ver en línea |
 |---|---|---|---|
+| v5_01.html | v5.01 (resolución nativa, índices por escena) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v5_01.html |
 | v5_00.html | v5.00 (relieve DTM y vista 3D) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v5_00.html |
 | v4_7.html | v4.7 (ayuda y tutorial de índices) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_7.html |
 | v4_6_2.html | v4.6.2 (comparador corregido) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_6_2.html |

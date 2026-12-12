@@ -3,9 +3,11 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 5.01  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 5.02  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 5.02: «Ver» siempre despliega la escena (sale del modo Δ y del comparador); la imagen de la grilla queda visible
+  mientras cargan las teselas nativas o si fallan; re-firma Planetary Computer, reintento y cola de lectura.
   VERSIÓN 5.01: escenas desplegadas a resolución nativa por teselas (10 m / 30 m) con botón on/off, descarga del mosaico
   recortado al AOI a resolución nativa (RGB, bandas, índices) e índices de cada escena en Comparar con descarga individual.
   VERSIÓN 5.00: capa Relieve (DTM) activable como Industria Forestal (sombreado, altitud, pendiente, opacidad),
@@ -131,7 +133,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v5.01</title>
+<title>GIS Gestión BIOMASA v5.02</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -509,7 +511,7 @@ body.split #map2{display:block}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 5.01">v5.01</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 5.02">v5.02</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -3910,7 +3912,7 @@ const SCL_BAD = new Set([0, 1, 3, 8, 9, 10]);          // sin dato, saturado, so
 /** Lee las 6 bandas + máscara de nubes de una escena, recortadas al AOI y remuestreadas a la grilla g */
 async function readScene(it, g, signal, onStep) {
   const key = it.prov + '|' + it.id + '|' + g.key;
-  if (SAT.sceneCache.has(key)) { const sc = SAT.sceneCache.get(key); SAT.sceneCache.delete(key); SAT.sceneCache.set(key, sc); return sc; }
+  if (SAT.sceneCache.has(key)) { const sc = SAT.sceneCache.get(key); SAT.sceneCache.delete(key); SAT.sceneCache.set(key, sc); if (sc.item !== it) { for (const f of ['harmonized', 'harmChecked']) if (sc.item[f]) it[f] = sc.item[f]; sc.item = it; } return sc; }   // nueva búsqueda: mismo id, objeto nuevo
   let sc;
   if (it.demo) sc = synthScene(it, g);
   else {
@@ -4144,6 +4146,9 @@ async function loadSceneUI(it, g = gridFor(GRID_MAXPX)) {
 async function viewScene(it, mode) {
   if (!SAT.aoi) return toast('Defina primero el área de interés.', 'warn');
   if (mode) { $('#vMode').value = mode; }
+  else if (!NAT_MODES.has($('#vMode').value)) $('#vMode').value = NAT_MODES.has(SAT.prevMode) ? SAT.prevMode : 'tc';   // «Ver» muestra la escena, no la capa Δ
+  if ($('#cMode').value !== 'off') $('#cMode').value = 'off';
+  $('#vShow').checked = true;
   let sc; try { sc = await loadSceneUI(it); } catch (e) { return toast('No se pudo visualizar la escena: ' + esc(e.message) + '. Puede descargarla o probar otra.', 'warn', 10000); }
   SAT.active = sc;
   const k = SAT.items.indexOf(it); if (k >= 0) $('#vScene').value = k;
@@ -4174,7 +4179,7 @@ async function redrawSat() {
       SAT.lastCanvas = { cv: cvB, g: B.g, name: mode + '_despues' };
       const nat = canNative(A.item, mode) && canNative(B.item, mode);
       if (cmp === 'swipe') {
-        if (nat) { SAT.natA = natLayer(A.item, mode).addTo(map); SAT.natB = natLayer(B.item, mode, 'satPaneB').addTo(map); }
+        if (nat) { SAT.natA = natLayer(A.item, mode).addTo(map); SAT.natB = natLayer(B.item, mode, 'satPaneB').addTo(map); }   // swipe: la cortina recorta el panel nativo
         else { SAT.ovA = mkOverlay(cvA, A.g).addTo(map); SAT.ovB = mkOverlay(cvB, B.g).addTo(map); }
         setSwipeUI(true, sceneTitle(A), sceneTitle(B));
       } else {
@@ -4187,7 +4192,7 @@ async function redrawSat() {
     const sc = SAT.active; if (!sc) return;
     const cv = renderMode(sc, mode); SAT.lastCanvas = { cv, g: sc.g, name: mode + '_' + isoDay(sc.item.date) };
     const nat = canNative(sc.item, mode);
-    if (nat) SAT.nat = natLayer(sc.item, mode).addTo(map); else SAT.ov = mkOverlay(cv, sc.g).addTo(map);
+    SAT.ov = mkOverlay(cv, sc.g).addTo(map); if (nat) SAT.nat = natLayer(sc.item, mode, 'satPane', SAT.ov).addTo(map);
     setLegend(mode, (MODE_NAMES[mode] || mode) + ' · ' + sceneTitle(sc) + (nat ? ` · ${sc.item.res} m nativos` : ''));
   } catch (e) { toast('No se pudo dibujar: ' + esc(e.message), 'warn'); }
 }
@@ -4517,7 +4522,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v5.01. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v5.02. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4539,7 +4544,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v5.01', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v5.02', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -5203,13 +5208,22 @@ const natOn = () => !$('#vNative') || $('#vNative').checked;
 const _bandTiff = new Map();
 /** Abre (y guarda) el GeoTIFF remoto de una banda de la escena */
 async function bandTiff(it, k) {
-  const key = it.prov + '|' + it.id + '|' + k;
-  if (_bandTiff.has(key)) return _bandTiff.get(key);
-  const p = (async () => { const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF'); return GT.fromUrl(await pcSign(it, it.assets[k].href), { allowFullFile: false }); })();
-  _bandTiff.set(key, p); p.catch(() => _bandTiff.delete(key));
+  const key = it.prov + '|' + it.id + '|' + k, c = _bandTiff.get(key);
+  if (c && c.exp > Date.now() + 120e3) return c.p;   // en Planetary Computer la URL firmada caduca: se vuelve a firmar
+  const e = { exp: Infinity }; e.p = (async () => {
+    const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF'), url = await pcSign(it, it.assets[k].href);
+    if (it.prov === 'pc' && SAT.pcTok[it.collection]) e.exp = SAT.pcTok[it.collection].exp;
+    return GT.fromUrl(url, { allowFullFile: false });
+  })();
+  _bandTiff.set(key, e); e.p.catch(() => { if (_bandTiff.get(key) === e) _bandTiff.delete(key); });
   while (_bandTiff.size > 48) _bandTiff.delete(_bandTiff.keys().next().value);
-  return p;
+  return e.p;
 }
+function dropBandTiffs(it) { for (const k of [..._bandTiff.keys()]) if (k.startsWith(it.prov + '|' + it.id + '|')) _bandTiff.delete(k); if (it.prov === 'pc') delete SAT.pcTok[it.collection]; }
+// Límite de teselas leyéndose a la vez (evita saturar el servidor con cientos de peticiones; las del centro van primero)
+const _natQ = { n: 0, q: [] };
+function natSlot() { return new Promise(res => { if (_natQ.n < 6) { _natQ.n++; res(); } else _natQ.q.push(res); }); }
+function natFree() { const r = _natQ.q.shift(); if (r) r(); else _natQ.n--; }
 /** Desfase de reflectancia de la banda, con la corrección de armonización de Sentinel-2 ya detectada */
 const bandOff = (it, k) => it.assets[k].offset + (it.harmonized ? 0.1 : 0);
 /** Detecta en datos crudos del azul si Sentinel-2 ya viene armonizado (sin el +1000) aunque el catálogo declare offset −0,1 */
@@ -5228,7 +5242,9 @@ const SceneLayer = L.GridLayer.extend({
   },
   createTile(c, done) {
     const tile = document.createElement('canvas'); tile.width = tile.height = 256;
-    this._draw(tile, c).then(() => done(null, tile), err => { this.fire('tileerr', { err }); done(null, tile); });
+    const run = async () => { await natSlot(); try { if (!this._map) return; await Promise.race([this._draw(tile, c), new Promise((_, rej) => setTimeout(() => rej(new Error('tiempo agotado (60 s)')), 60000))]); } finally { natFree(); } };
+    run().catch(err => { if (!this._map) throw err; dropBandTiffs(this.options.it); return run(); })   // 2.º intento: vuelve a abrir y firmar
+      .then(() => { this._ok = (this._ok || 0) + 1; done(null, tile); }, err => { this.fire('tileerr', { err }); done(null, tile); });
     return tile;
   },
   async _draw(tile, coords) {
@@ -5276,9 +5292,12 @@ const SceneLayer = L.GridLayer.extend({
     }
   },
 });
-function natLayer(it, mode, pane = 'satPane') {
+function natLayer(it, mode, pane = 'satPane', under = null) {
   const l = new SceneLayer({ it, mode, pane, clip: true, opacity: satOpacity() });
-  l.on('tileerr', ev => { if (!l._warned) { l._warned = true; toast('Parte de la imagen nativa no se pudo leer (' + esc(/fetch|network|CORS/i.test(ev.err && ev.err.message || '') ? 'sin conexión o bloqueado (CORS)' : String(ev.err && ev.err.message || ev.err).slice(0, 80)) + ').', 'warn', 7000); } });
+  l._under = under;   // imagen de la grilla de análisis, visible mientras llegan las teselas nativas
+  l.on('tileerr', ev => { if (!l._warned) { l._warned = true; console.warn('Escena nativa:', ev.err); toast('Parte de la imagen a resolución nativa no se pudo leer (' + esc(/fetch|network|CORS|Failed/i.test(ev.err && ev.err.message || '') ? 'sin conexión, bloqueado (CORS) o firma vencida' : String(ev.err && ev.err.message || ev.err).slice(0, 80)) + '). Se mantiene la imagen de la grilla de análisis.', 'warn', 8000); } });
+  l.on('load', () => { if (l._under && l._ok && l._map) { const u = l._under; l._under = null; if (u._map) u._map.removeLayer(u); [...['ov', 'ovA', 'ovB']].forEach(k => { if (SAT[k] === u) SAT[k] = null; }); if (SAT.ov2 === u) SAT.ov2 = null; } });
+  l.on('remove', () => { if (l._under && l._under._map) l._under._map.removeLayer(l._under); l._under = null; });
   return l;
 }
 const canNative = (it, mode) => natOn() && it && !it.demo && it.readable && it.epsg && NAT_MODES.has(mode);
@@ -5406,7 +5425,7 @@ async function pngOf(sc, mode, name) {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v5.01.\r\n`);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v5.02.\r\n`);
   downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
 }
 
