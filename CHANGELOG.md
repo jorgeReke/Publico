@@ -2,6 +2,28 @@
 
 Prop. Jorge Requena R.
 
+## v6.0 PLUS — 2026-12-12 · Modelo híbrido: Ejecutivo, Operaciones, GIS, IA y Usuarios
+
+### Agregado
+- **Riel de módulos** a la izquierda (barra inferior en el teléfono): Ejecutivo, Operaciones, GIS, IA, Usuarios y Buscar. Un clic en el módulo activo pliega el panel. Se recuerda el último módulo.
+- **Dashboard ejecutivo**: 12 KPI (predios, superficie, seleccionados, oferta, demanda, meses cubiertos, plantas INFOR en el radio, producción declarada, distancia media, costo de transporte, stock, contratos), monitoreo satelital y dos gráficos. Un KPI sin fuente muestra «sin datos» y un botón para cargarla; nada se inventa. Reporte ejecutivo en HTML imprimible.
+- **Centro de operaciones**: Oferta (rendimiento del usuario o campo de la cobertura), Demanda (CSV, puntos en el mapa, referencia INFOR), Abastecimiento (plantas en el radio y meses cubiertos por punto), Logística (destino más cercano por predio), Transporte (costo y viajes), Planificación (plan, stock y contratos por CSV), Escenarios (guardar y comparar) y Reportes (CSV y plantillas).
+- **Usuarios y licencias (demostración local, sin seguridad real)**: roles Visor, Analista, Editor y Administrador; licencias por fechas, por días desde el primer acceso o solo rol; estados, días restantes, bloqueo por licencia vencida y auditoría local. Desactivado por defecto.
+- **Motor IA preparado**: contrato `POST {tarea, pregunta, contexto}` → `{texto}` hacia un servicio propio (sin claves en la página); sin servicio, búsqueda de acciones por palabras clave, rotulada como tal.
+- **Búsqueda universal (Ctrl+K)**: módulos, acciones, predios, plantas INFOR y puntos de demanda.
+- **Documentación v6 PLUS** en `docs/v6plus/`: esquema PostgreSQL/PostGIS con RLS (`schema.sql`, validado) y configuración de Supabase.
+
+### Corregido (auditoría v5.04)
+- A1: en «dos mapas» la barra del comparador quedaba cortada; ahora se centra sobre el mapa visible.
+- A2: «Todos los índices» a resolución nativa podía pedir ~1,2 GB; ahora hay un tope de 700 MB estimado con mensaje claro.
+- A4: en el teléfono, barra inferior de módulos y panel Industria plegado al abrir.
+- M7: la caché de búsquedas STAC baja a 6 entradas de 300 KB y se libera sola si el almacenamiento del navegador se llena.
+
+### Verificado
+- Nuevas pruebas de los módulos (CSV con fila inválida, oferta, demanda, transporte, escenarios, reporte, Ctrl+K, roles, licencia vencida). Regresión de las pruebas anteriores sin errores JS.
+- `schema.sql` en PostgreSQL 16 + PostGIS 3 + pgvector: 8 casos de RLS con el resultado esperado.
+- v5.04 respaldada en `versiones/v5_04.html` y rama `respaldo-v5.04`.
+
 ## v5.04 — 2026-12-12 · Índices en el comparador y Visualización reorganizada
 
 ### Agregado / cambiado

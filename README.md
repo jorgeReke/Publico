@@ -1,12 +1,14 @@
 # Publico
 Depositorio publicos mis proyectos
 
-## GIS Gestión BIOMASA (v5.04)
+## GIS Gestión BIOMASA (v6.0 PLUS)
 
 Prop. Jorge Requena R.
 
 Tablero web de predios forestales para la gestión de biomasa en la región del Biobío.
 Es un único archivo HTML (`index.html`) que funciona en el navegador, sin servidor.
+
+**v6.0 PLUS (modelo híbrido):** riel de módulos con **Dashboard Ejecutivo** (KPI solo con datos reales; «sin datos» si faltan), **Centro de Operaciones** (oferta, demanda, abastecimiento, logística, transporte, planificación, escenarios y reportes, con CSV del usuario), **GIS Corporativo** (todo lo anterior), **Motor IA** preparado (sin servicio conectado) y **Usuarios y licencias** en demostración local (no es seguridad real). Búsqueda universal con Ctrl+K. La arquitectura segura con Supabase (Auth, PostgreSQL/PostGIS, RLS) está documentada en [docs/v6plus/](docs/v6plus/).
 
 **Ver en línea:** https://jorgereke.github.io/Publico/
 
