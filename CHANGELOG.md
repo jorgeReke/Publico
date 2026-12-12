@@ -2,6 +2,16 @@
 
 Prop. Jorge Requena R.
 
+## v4.6.1 — 2026-12-12 · Capa Δ en Comparar antes / después
+
+### Corregido
+- Elegir «Antes», «Después» e «Índice para Δ» no desplegaba nada si el modo de visualización no era «Cambio Δ». Ahora hay un botón **Generar capa Δ** que calcula la diferencia (después − antes) del índice elegido y la despliega en el mapa con leyenda; al cambiar el índice la capa se regenera sola.
+
+### Agregado
+- Resumen de la capa Δ: media, % y hectáreas de pérdida, % de ganancia y píxeles válidos en ambas fechas.
+- **Descargar Δ GeoTIFF** (1 banda Float32 con los valores reales, EPSG:3857, sin dato = NaN) y **Descargar Δ PNG + PGW** (capa coloreada georreferenciada).
+- Escala de color de ΔGCI ampliada a ±2 (los demás índices ±0,5).
+
 ## v4.6 — 2026-12-12 · Otros sensores gratuitos y mosaicos propios
 
 ### Agregado (pestaña Imágenes satelitales)
