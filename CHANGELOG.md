@@ -2,6 +2,15 @@
 
 Prop. Jorge Requena R.
 
+## v4.6.2 — 2026-12-12 · Comparador antes / después
+
+### Corregido (probado con imágenes Sentinel-2 reales)
+- Después de «Generar capa Δ», elegir **Swipe** o **Split map** no mostraba nada: la vista seguía en modo «Cambio Δ», que ignoraba el comparador. Ahora, al activar el comparador, la vista vuelve al último modo de una escena (color verdadero, NDVI, etc.) y despliega «Antes» y «Después»; la capa Δ se vuelve a ver con «Generar capa Δ».
+- Al poner el comparador en «Desactivado» quedaban la cortina o el segundo mapa en pantalla. Ahora se quitan.
+
+### Mejorado
+- La cortina del swipe tiene una zona de agarre más ancha y las etiquetas «Antes» y «Después» van junto a la cortina, sin quedar ocultas bajo los paneles del mapa.
+
 ## v4.6.1 — 2026-12-12 · Capa Δ en Comparar antes / después
 
 ### Corregido
