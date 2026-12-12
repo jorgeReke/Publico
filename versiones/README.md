@@ -4,6 +4,7 @@ Respaldo de versiones publicadas. Cada archivo es un HTML único que se abre en 
 
 | Archivo | Versión | Fecha | Ver en línea |
 |---|---|---|---|
+| v4_7.html | v4.7 (ayuda y tutorial de índices) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_7.html |
 | v4_6_2.html | v4.6.2 (comparador corregido) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_6_2.html |
 | v4_6_1.html | v4.6.1 (capa Δ con descarga) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_6_1.html |
 | v4_6.html | v4.6 (Sentinel-1, Maxar, mosaicos propios) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_6.html |

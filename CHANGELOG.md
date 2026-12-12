@@ -2,6 +2,23 @@
 
 Prop. Jorge Requena R.
 
+## v5.00 — 2026-12-12 · Relieve (DTM) y Vista 3D
+
+### Agregado
+- Control **Relieve (DTM)** en el mapa, bajo Industria Forestal: se activa o desactiva con su casilla y recuerda el estado. Modos **Sombreado** (iluminación noroeste 315°, 45°), **Altitud** (colores hipsométricos), **Pendiente** (clases 0–5°, 5–15°, 15–30°, 30–45°, > 45°) y **Sombreado + altitud**, con opacidad ajustable y leyenda.
+- **Altitud del punto**: en el popup de Identificar (interpolación bilineal) y en el panel de coordenadas mientras el relieve está activo.
+- **Vista 3D** del terreno con MapLibre GL 5.24.1 (se descarga solo al usarla): imagen Esri (o topográfico), predios cargados (seleccionados en naranjo), plantas visibles, AOI, dibujos e imagen satelital o mosaico visible; exageración vertical 1× a 4×, sombreado opcional, botones Planta/Inclinar, clic con altitud y predio, y regreso al mapa 2D en el mismo lugar (botón o Esc). Aviso si el equipo no tiene WebGL.
+- Ayuda «10. Relieve (DTM) y Vista 3D» (botón en el control y en el tutorial).
+
+### Fuente y limitaciones
+- Terrain Tiles en AWS Open Data (CORS abierto, sin clave). En Chile proviene de SRTM ~30 m: es un **modelo de superficie** (incluye la copa de los árboles), apto para relieve general y pendientes, no para volumen ni altura de árboles. La pendiente es fiable desde zoom 12.
+
+### Verificado
+- Teselas reales: 25 de 25 pintadas en los 4 modos; decodificación igual a Python; altitudes de control coherentes (Los Ángeles 134 m, mar 0 m).
+- Vista 3D en navegador sin GPU (WebGL por software): terreno, 29.330 fragmentos de predios, exageración, cambio de base, cierre y Esc. Estado persistente tras recargar.
+- Regresión: 12 pruebas automáticas sin errores JS.
+- v4.7 respaldada en `versiones/v4_7.html` y rama `respaldo-v4.7`.
+
 ## v4.7 — 2026-12-12 · Ayuda y tutorial del módulo de imágenes
 
 ### Agregado

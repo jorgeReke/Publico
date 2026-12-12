@@ -3,9 +3,11 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.7  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 5.00  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 5.00: capa Relieve (DTM) activable como Industria Forestal (sombreado, altitud, pendiente, opacidad),
+  altitud del punto en Identificar y en el panel de coordenadas, y Vista 3D del terreno con MapLibre GL (carga diferida).
   VERSIÓN 4.7: botón «Ayuda» en cada sección de Imágenes satelitales y tutorial completo del módulo,
   con cada índice explicado (qué es, fórmula, bandas, valores y recomendaciones de uso).
 ------------------------------------------------------------------------------------------
@@ -127,7 +129,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v4.7</title>
+<title>GIS Gestión BIOMASA v5.00</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -465,6 +467,22 @@ body.split #map2{display:block}
 .indctl select{width:100%;height:30px;border:1px solid var(--line);border-radius:5px;margin:6px 0 4px;background:var(--card)}
 .indctl .src{font-size:11px;color:var(--muted);margin-top:4px}
 .indctl .btn{height:28px;font-size:12px;width:100%;margin-top:4px}
+.dtmctl{margin-top:6px!important}
+.dtmctl input[type=range]{height:18px;accent-color:var(--forest)}
+.dtmctl .lg{display:flex;align-items:center;gap:6px;font-size:11.5px;padding:1px 0}
+.dtmctl .sq{width:14px;height:11px;border:1px solid rgba(0,0,0,.25);flex:none}
+.dtmctl .hbar{height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.2);margin-top:4px}
+.dtmctl .hlab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.dtmctl .btn.green{margin-top:6px}
+.coords .alt{font-weight:600;color:var(--forest)}body.dark .coords .alt{color:#9fd8a5}
+#v3d{position:absolute;z-index:1200;background:#0b1410}
+#v3dMap{position:absolute;inset:0}
+#v3d .v3dbar{position:absolute;top:10px;right:10px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:min(560px,calc(100% - 70px));font-size:12.5px;padding:8px 10px}
+#v3d .v3dbar label{display:flex;align-items:center;gap:5px}
+#v3d .v3dbar select{height:26px;border:1px solid var(--line);border-radius:5px}
+#v3d .v3dbar .btn{height:28px;font-size:12px}
+#v3d .v3dbar .small{flex-basis:100%}
+@media print{#v3d{display:none}}
 .indpop b{font-size:13.5px;color:#1d3a29}.indpop .cat{display:inline-block;margin:3px 0;padding:1px 7px;border-radius:9px;color:#fff;font-size:11px;font-weight:700}
 @media print{
   .indctl .bd select,.indctl .btn,.indctl .hd button{display:none!important}
@@ -488,7 +506,7 @@ body.split #map2{display:block}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.7">v4.7</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 5.00">v5.00</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -2514,7 +2532,7 @@ function identifyAt(latlng) {
     const hit = g.type === 'Point' ? map.latLngToContainerPoint([g.coordinates[1], g.coordinates[0]]).distanceTo(p0) <= 12 : /Polygon/.test(g.type) ? turf.booleanPointInPolygon(pt, f) : /LineString/.test(g.type) ? turf.pointToLineDistance(pt, g.type === 'LineString' ? f : turf.lineString(g.coordinates[0]), { units: 'meters' }) <= tol : false;
     if (hit) sl.push([L0, f]); } catch (e) { } } }
   const u = toUTM(lng, lat);
-  let h = `<div class="idpop"><b>Identificar</b><div class="small muted">Lat ${fmt(lat, 6)} · Lon ${fmt(lng, 6)} · UTM ${u.z}S E ${fmt(u.e, 0)} N ${fmt(u.n, 0)}</div>`;
+  let h = `<div class="idpop"><b>Identificar</b><div class="small muted">Lat ${fmt(lat, 6)} · Lon ${fmt(lng, 6)} · UTM ${u.z}S E ${fmt(u.e, 0)} N ${fmt(u.n, 0)}</div><div class="small dtmAlt">Altitud: consultando…</div>`;
   if (pred.length) {
     h += `<h4>Predios (${pred.length})</h4>` + pred.map((i, k) => `<details ${k === 0 ? 'open' : ''}><summary>${esc(fullLabel(i))} · ${fmtHa(S.area[i])}</summary><table class="popt">${predioRows(i)}</table><button class="popbtn" data-selp="${i}">Seleccionar</button></details>`).join('');
     for (const i of pred) L.geoJSON(S.feats[i], { style: { color: '#00e5ff', weight: 4, fillOpacity: 0.08, fillColor: '#00e5ff' }, interactive: false }).addTo(idHi);
@@ -2525,7 +2543,8 @@ function identifyAt(latlng) {
   const satH = satIdentify(lat, lng); h += satH;
   if (!pred.length && !plants.length && !dr.length && !sl.length && !satH) h += '<p class="small">No hay predios, plantas ni dibujos en este punto.</p>';
   h += '<button class="popbtn" data-usea="' + lat + ',' + lng + '">Usar como origen A</button></div>';
-  L.popup({ maxWidth: 380, autoPanPadding: [30, 30] }).setLatLng(latlng).setContent(h).openOn(map);
+  const pop = L.popup({ maxWidth: 380, autoPanPadding: [30, 30] }).setLatLng(latlng).setContent(h).openOn(map);
+  dtmFillPopupAlt(pop, lat, lng);
 }
 
 /* ---------- Dibujo (v4.2): puntos, líneas y polígonos del usuario ---------- */
@@ -4472,7 +4491,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v4.7. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v5.00. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4494,7 +4513,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v4.7', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v5.00', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -5136,6 +5155,263 @@ async function mosFromUrl() {
   $$('.tabs button').find(b => b.dataset.tab === 'sat').addEventListener('click', refreshAoiDrawList);
   refreshAoiDrawList();
 })();
+/* ---------- 18. Relieve (DTM) activable y Vista 3D (v5.00) ---------- */
+// Fuente: Terrain Tiles en AWS (Open Data, CORS abierto). En Chile proviene de SRTM ~30 m, que es un modelo de SUPERFICIE:
+// sobre bosques mide la copa de los árboles, no el suelo. Se informa así en la leyenda y en la ayuda.
+const DTM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const DTM_MAXZ = 15, DTM_CACHE = 160;
+const DTM_MODES = { hs: 'Sombreado', alt: 'Altitud (colores)', slope: 'Pendiente (clases)', hsalt: 'Sombreado + altitud' };
+const DTM_HYPSO = [[-1, '#7fb07f'], [0, '#5f9f5a'], [200, '#8dc26b'], [500, '#cfe08c'], [900, '#ecd98f'], [1400, '#d0a868'], [1900, '#a87a4e'], [2600, '#8c6b5d'], [3300, '#cfc6c0'], [4500, '#ffffff']];
+const DTM_SLOPE = [[5, '#1a9641', '0–5°  plano a suave'], [15, '#a6d96a', '5–15°  moderada'], [30, '#ffffbf', '15–30°  fuerte'], [45, '#fdae61', '30–45°  muy fuerte'], [91, '#d7191c', '> 45°  escarpada']];
+const DTM = {
+  on: !!store.get('dtm_on', false), mode: DTM_MODES[store.get('dtm_mode', 'hs')] ? store.get('dtm_mode', 'hs') : 'hs',
+  op: Math.min(1, Math.max(0.1, +store.get('dtm_op', 0.6) || 0.6)), layer: null, cache: new Map(), pend: new Map(), errs: 0, oks: 0, warned: false,
+};
+const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+// Tabla de colores hipsométricos: 1 entrada cada 10 m entre 0 y 6000 m
+const DTM_HLUT = (() => {
+  const n = 601, t = new Uint8Array(n * 3), st = DTM_HYPSO.map(([v, c]) => [v, hex2rgb(c)]);
+  for (let i = 0; i < n; i++) {
+    const e = i * 10; let k = 0; while (k < st.length - 2 && e > st[k + 1][0]) k++;
+    const [v0, c0] = st[k], [v1, c1] = st[k + 1], f = Math.max(0, Math.min(1, (e - v0) / (v1 - v0)));
+    for (let b = 0; b < 3; b++) t[i * 3 + b] = Math.round(c0[b] + (c1[b] - c0[b]) * f);
+  }
+  return t;
+})();
+const DTM_SLUT = DTM_SLOPE.map(s => hex2rgb(s[1]));
+let _dtmDec = null;
+/** Descarga y decodifica una tesela Terrarium: altura = R·256 + G + B/256 − 32768 (m) */
+function dtmTile(z, x, y) {
+  const n = 1 << z; x = ((x % n) + n) % n; if (y < 0 || y >= n) return Promise.resolve(null);
+  const key = z + '/' + x + '/' + y;
+  if (DTM.cache.has(key)) { const v = DTM.cache.get(key); DTM.cache.delete(key); DTM.cache.set(key, v); return Promise.resolve(v); }
+  if (DTM.pend.has(key)) return DTM.pend.get(key);
+  const url = DTM_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  const p = fetch(url, { mode: 'cors', credentials: 'omit' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+    .then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+    .then(bm => {
+      if (!_dtmDec) { _dtmDec = document.createElement('canvas'); _dtmDec.width = _dtmDec.height = 256; }
+      const c = _dtmDec.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, 256, 256); c.drawImage(bm, 0, 0, 256, 256); bm.close && bm.close();
+      const d = c.getImageData(0, 0, 256, 256).data, e = new Float32Array(65536);
+      for (let i = 0, p4 = 0; i < 65536; i++, p4 += 4) e[i] = d[p4] * 256 + d[p4 + 1] + d[p4 + 2] / 256 - 32768;
+      DTM.cache.set(key, e); while (DTM.cache.size > DTM_CACHE) DTM.cache.delete(DTM.cache.keys().next().value);
+      DTM.oks++; return e;
+    })
+    .catch(err => { DTM.errs++; dtmNetWarn(); throw err; })
+    .finally(() => DTM.pend.delete(key));
+  DTM.pend.set(key, p); return p;
+}
+function dtmNetWarn() {
+  if (DTM.warned || DTM.oks > 0 || DTM.errs < 3) return;
+  DTM.warned = true; toast('No se pudo descargar el relieve (servicio Terrain Tiles de AWS inaccesible desde esta red). El resto del tablero sigue funcionando.', 'warn', 7000);
+}
+/** Tamaño de píxel (m) de una tesela de 256 px en la fila j */
+function dtmRes(z, y, j) { const n = 1 << z, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + (j + 0.5) / 256) / n))); return 2 * Math.PI * RM * Math.cos(lat) / (256 * n); }
+/** Pinta una tesela según el modo: sombreado (iluminación NO 315°, 45°), altitud, pendiente o combinado */
+function dtmPaint(cv, e, z, y, mode) {
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(256, 256), o = img.data;
+  const az = 315 * D2R, al = 45 * D2R, lx = Math.sin(az) * Math.cos(al), ly = Math.cos(az) * Math.cos(al), lz = Math.sin(al);
+  const zf = z >= 12 ? 1 : Math.pow(2, (12 - z) * 0.5); // exageración solo visual en zoom lejano (píxeles grandes aplanan el relieve)
+  const needG = mode !== 'alt';
+  for (let j = 0; j < 256; j++) {
+    const res = dtmRes(z, y, j), ju = j > 0 ? j - 1 : j, jd = j < 255 ? j + 1 : j;
+    for (let i = 0; i < 256; i++) {
+      const p = j * 256 + i, h = e[p], q = p * 4;
+      if (!(h > 0.5)) { o[q + 3] = 0; continue; } // mar y sin dato: transparente
+      let gx = 0, gy = 0;
+      if (needG) {
+        const il = i > 0 ? i - 1 : i, ir = i < 255 ? i + 1 : i;
+        gx = (e[j * 256 + ir] - e[j * 256 + il]) / ((ir - il) * res); // dz/dx hacia el este
+        gy = (e[ju * 256 + i] - e[jd * 256 + i]) / ((jd - ju) * res); // dz/dy hacia el norte
+      }
+      if (mode === 'slope') {
+        const s = Math.atan(Math.hypot(gx, gy)) / D2R; let k = 0; while (s > DTM_SLOPE[k][0]) k++;
+        const c = DTM_SLUT[k]; o[q] = c[0]; o[q + 1] = c[1]; o[q + 2] = c[2]; o[q + 3] = 255; continue;
+      }
+      let r = 255, g = 255, b = 255;
+      if (mode !== 'hs') { const k = Math.min(600, Math.max(0, Math.round(h / 10))) * 3; r = DTM_HLUT[k]; g = DTM_HLUT[k + 1]; b = DTM_HLUT[k + 2]; }
+      if (mode === 'alt') { o[q] = r; o[q + 1] = g; o[q + 2] = b; o[q + 3] = 255; continue; }
+      const nx = -gx * zf, ny = -gy * zf, nn = Math.hypot(nx, ny, 1), sh = Math.max(0, (nx * lx + ny * ly + lz) / nn);
+      const f = mode === 'hs' ? sh : 0.35 + 0.65 * sh;
+      o[q] = r * f; o[q + 1] = g * f; o[q + 2] = b * f; o[q + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+map.createPane('dtmPane'); map.getPane('dtmPane').style.zIndex = 300; map.getPane('dtmPane').style.pointerEvents = 'none';
+const DtmLayer = L.GridLayer.extend({
+  options: { pane: 'dtmPane', maxZoom: 22, maxNativeZoom: DTM_MAXZ, tileSize: 256, updateWhenIdle: true, keepBuffer: 1, className: 'dtmlyr',
+    attribution: 'Relieve: Terrain Tiles (AWS Open Data; SRTM, GMTED y otros)' },
+  createTile(c, done) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    dtmTile(c.z, c.x, c.y).then(e => { if (e) dtmPaint(cv, e, c.z, c.y, DTM.mode); done(null, cv); }).catch(err => done(err, cv));
+    return cv;
+  },
+});
+function dtmApply() {
+  if (DTM.on && !DTM.layer) DTM.layer = new DtmLayer({ opacity: DTM.op });
+  if (DTM.layer) { if (DTM.on) { DTM.layer.setOpacity(DTM.op); if (!map.hasLayer(DTM.layer)) DTM.layer.addTo(map); } else if (map.hasLayer(DTM.layer)) map.removeLayer(DTM.layer); }
+  store.set('dtm_on', DTM.on); store.set('dtm_mode', DTM.mode); store.set('dtm_op', DTM.op);
+  renderDtmCtl();
+}
+/** Altura interpolada (bilineal) en lat/lon; z = nivel de tesela (14 ≈ 9,5 m/píxel en el ecuador) */
+async function dtmElev(lat, lng, z = 14) {
+  z = Math.max(0, Math.min(DTM_MAXZ, Math.round(z)));
+  const n = 1 << z, fx = (lng + 180) / 360 * n, s = Math.sin(Math.max(-85.05, Math.min(85.05, lat)) * D2R), fy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
+  const tx = Math.floor(fx), ty = Math.floor(fy), e = await dtmTile(z, tx, ty); if (!e) return null;
+  const px = Math.min(255, Math.max(0, (fx - tx) * 256 - 0.5)), py = Math.min(255, Math.max(0, (fy - ty) * 256 - 0.5));
+  const i0 = Math.floor(px), j0 = Math.floor(py), i1 = Math.min(255, i0 + 1), j1 = Math.min(255, j0 + 1), a = px - i0, b = py - j0;
+  const v = (e[j0 * 256 + i0] * (1 - a) + e[j0 * 256 + i1] * a) * (1 - b) + (e[j1 * 256 + i0] * (1 - a) + e[j1 * 256 + i1] * a) * b;
+  return isFinite(v) ? v : null;
+}
+const dtmAltTxt = v => v == null ? 'sin dato' : v <= 0.5 ? 'nivel del mar o agua' : `≈ ${fmt(v, 0)} m s.n.m.`;
+/** Completa la línea de altitud de un popup de Identificar (consulta asíncrona) */
+function dtmFillPopupAlt(popup, lat, lng) {
+  const z = Math.max(12, Math.min(DTM_MAXZ, Math.round(map.getZoom())));
+  dtmElev(lat, lng, z).then(v => {
+    const el = popup.getElement && popup.getElement(); const t = el && el.querySelector('.dtmAlt'); if (!t) return;
+    t.innerHTML = `Altitud ${dtmAltTxt(v)} <span class="muted">(SRTM ~30 m, modelo de superficie)</span>`;
+  }).catch(() => { const el = popup.getElement && popup.getElement(); const t = el && el.querySelector('.dtmAlt'); if (t) t.textContent = 'Altitud: no disponible (sin conexión al servicio de relieve).'; });
+}
+// Altitud también en el panel de coordenadas mientras la capa Relieve está activa (usa las teselas ya descargadas)
+let _dtmMv = 0, _dtmLast = null;
+map.on('mousemove', ev => {
+  if (!DTM.on) return; _dtmLast = ev.latlng; const now = performance.now(); if (now - _dtmMv < 120) return; _dtmMv = now;
+  const ll = ev.latlng, z = Math.min(DTM_MAXZ, Math.round(map.getZoom()));
+  dtmElev(ll.lat, ll.lng, z).then(v => {
+    if (_dtmLast !== ll || !DTM.on) return; const d = coordCtl.getContainer(); const old = d.querySelector('.alt'); if (old) old.remove();
+    const s = document.createElement('div'); s.className = 'alt'; s.textContent = 'Altitud ' + dtmAltTxt(v); d.appendChild(s);
+  }).catch(() => { });
+});
+const DtmCtl = L.Control.extend({ onAdd() {
+  const d = L.DomUtil.create('div', 'indctl dtmctl' + (store.get('dtm_min', true) ? ' min' : ''));
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  return d;
+} });
+const dtmCtl = new DtmCtl({ position: 'topright' }).addTo(map);
+function dtmLegend() {
+  if (DTM.mode === 'slope') return DTM_SLOPE.map(s => `<div class="lg"><span class="sq" style="background:${s[1]}"></span>${s[2]}</div>`).join('') + '<div class="src">Pendiente fiable desde zoom 12 (a escala lejana se subestima).</div>';
+  if (DTM.mode === 'hs') return '<div class="small">Iluminación desde el noroeste (315°, 45° de altura). Las laderas sur y este quedan en sombra.</div>';
+  const st = DTM_HYPSO.slice(1, -1);
+  return `<div class="hbar" style="background:linear-gradient(90deg,${st.map(s => s[1]).join(',')})"></div><div class="hlab"><span>0 m</span><span>1.000</span><span>2.000</span><span>3.300 m</span></div>`;
+}
+function renderDtmCtl() {
+  const d = dtmCtl.getContainer(), dis = DTM.on ? '' : 'disabled';
+  d.innerHTML = `<div class="hd"><label style="padding:0"><input type="checkbox" id="dtmOn" ${DTM.on ? 'checked' : ''}> Relieve (DTM)</label><button id="dtmMin" title="Plegar/desplegar">${d.classList.contains('min') ? '▸' : '▾'}</button></div>
+    <div class="bd">
+      <select id="dtmMode" ${dis} aria-label="Modo de relieve">${Object.entries(DTM_MODES).map(([k, v]) => `<option value="${k}" ${k === DTM.mode ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <label title="Transparencia de la capa de relieve">Opacidad <input type="range" id="dtmOp" min="10" max="100" step="5" value="${Math.round(DTM.op * 100)}" ${dis} style="flex:1"><span class="c" id="dtmOpV">${Math.round(DTM.op * 100)} %</span></label>
+      <div class="dtmleg">${dtmLegend()}</div>
+      <button class="btn green" id="dtm3d" title="Abre una vista 3D del terreno con la imagen Esri y sus capas (requiere WebGL)">🏔 Vista 3D</button>
+      <button class="btn" id="dtmHelp">? Ayuda relieve y 3D</button>
+      <div class="src">Fuente: Terrain Tiles (AWS), SRTM ~30 m. Es un modelo de <b>superficie</b>: en bosques incluye la altura de los árboles.</div>
+    </div>`;
+}
+dtmCtl.getContainer().addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'dtmOn') { DTM.on = t.checked; if (!DTM.on) { const a = coordCtl.getContainer().querySelector('.alt'); if (a) a.remove(); } }
+  else if (t.id === 'dtmMode') { DTM.mode = t.value; if (DTM.layer) DTM.layer.redraw(); }
+  else if (t.id === 'dtmOp') DTM.op = +t.value / 100;
+  else return;
+  dtmApply();
+});
+dtmCtl.getContainer().addEventListener('input', e => {
+  if (e.target.id !== 'dtmOp') return; DTM.op = +e.target.value / 100; if (DTM.layer) DTM.layer.setOpacity(DTM.op);
+  const v = dtmCtl.getContainer().querySelector('#dtmOpV'); if (v) v.textContent = e.target.value + ' %';
+});
+dtmCtl.getContainer().addEventListener('click', e => {
+  if (e.target.id === 'dtmMin') { const d = dtmCtl.getContainer(); d.classList.toggle('min'); store.set('dtm_min', d.classList.contains('min')); e.target.textContent = d.classList.contains('min') ? '▸' : '▾'; }
+  if (e.target.id === 'dtm3d') open3D();
+  if (e.target.id === 'dtmHelp') openHelp('dtm');
+});
+dtmApply();
+
+/* ---- Vista 3D (MapLibre GL, carga diferida) ---- */
+const ML_VER = '5.24.1', ML_JS = `https://cdn.jsdelivr.net/npm/maplibre-gl@${ML_VER}/dist/maplibre-gl.js`, ML_CSS = `https://cdn.jsdelivr.net/npm/maplibre-gl@${ML_VER}/dist/maplibre-gl.css`;
+const V3D = { ml: null, el: null, busy: false, exag: +store.get('v3d_exag', 1.5) || 1.5, base: store.get('v3d_base', 'sat'), hs: !!store.get('v3d_hs', false) };
+function loadCss(url) {
+  if (document.querySelector(`link[data-css="${url}"]`)) return Promise.resolve();
+  return new Promise((res, rej) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = url; l.dataset.css = url; l.crossOrigin = 'anonymous'; l.onload = res; l.onerror = () => { l.remove(); rej(new Error('no se pudo cargar el estilo 3D')); }; document.head.appendChild(l); });
+}
+function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+function v3dPlace() { if (!V3D.el) return; const m = map.getContainer(); Object.assign(V3D.el.style, { left: m.offsetLeft + 'px', top: m.offsetTop + 'px', width: m.offsetWidth + 'px', height: m.offsetHeight + 'px' }); if (V3D.ml) V3D.ml.resize(); }
+window.addEventListener('resize', v3dPlace);
+/** Datos del tablero para la vista 3D: predios (geometría y selección), plantas visibles, AOI y dibujos */
+function v3dData() {
+  const pred = { type: 'FeatureCollection', features: (S.feats || []).map((f, i) => ({ type: 'Feature', geometry: f.geometry, properties: { i, sel: S.sel.has(i) ? 1 : 0 } })) };
+  const ind = { type: 'FeatureCollection', features: IND.on ? IND.visible.map(r => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [r[2], r[1]] }, properties: { c: IND_CATS[r[0]].color, n: String(r[3][0] || '') } })) : [] };
+  const aoi = { type: 'FeatureCollection', features: SAT.aoi && SAT.aoi.geom ? [{ type: 'Feature', geometry: SAT.aoi.geom.geometry || SAT.aoi.geom, properties: {} }] : [] };
+  const drw = { type: 'FeatureCollection', features: DRAW.items.map(it => { try { const g = dGeo(it); return { type: 'Feature', geometry: g.geometry || g, properties: { c: it.color } }; } catch (e) { return null; } }).filter(Boolean) };
+  const imgs = []; // imágenes satelitales/mosaicos visibles (overlays con datos en memoria)
+  map.eachLayer(l => { if (l instanceof L.ImageOverlay && /^(satPane|mosPane)$/.test(l.options.pane || '') && typeof l._url === 'string' && l._url.startsWith('data:image')) { const b = l.getBounds(); imgs.push({ url: l._url, op: l.options.opacity == null ? 1 : l.options.opacity, coords: [[b.getWest(), b.getNorth()], [b.getEast(), b.getNorth()], [b.getEast(), b.getSouth()], [b.getWest(), b.getSouth()]] }); } });
+  return { pred, ind, aoi, drw, imgs };
+}
+function v3dStyle(D) {
+  const esriT = s => [`https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`];
+  const dem = { type: 'raster-dem', tiles: [DTM_URL], encoding: 'terrarium', tileSize: 256, maxzoom: DTM_MAXZ, attribution: 'Relieve: Terrain Tiles (AWS Open Data)' };
+  const src = {
+    base: { type: 'raster', tiles: esriT(V3D.base === 'topo' ? 'World_Topo_Map' : 'World_Imagery'), tileSize: 256, maxzoom: 19, attribution: V3D.base === 'topo' ? '© Esri' : 'Imágenes © Esri, Maxar, Earthstar Geographics' },
+    dem, demhs: { ...dem }, pred: { type: 'geojson', data: D.pred }, ind: { type: 'geojson', data: D.ind }, aoi: { type: 'geojson', data: D.aoi }, drw: { type: 'geojson', data: D.drw },
+  };
+  const layers = [{ id: 'base', type: 'raster', source: 'base' },
+    { id: 'hs', type: 'hillshade', source: 'demhs', layout: { visibility: V3D.hs ? 'visible' : 'none' }, paint: { 'hillshade-exaggeration': 0.45 } }];
+  D.imgs.forEach((im, k) => { src['img' + k] = { type: 'image', url: im.url, coordinates: im.coords }; layers.push({ id: 'img' + k, type: 'raster', source: 'img' + k, paint: { 'raster-opacity': im.op, 'raster-fade-duration': 0 } }); });
+  layers.push(
+    { id: 'pred-f', type: 'fill', source: 'pred', paint: { 'fill-color': ['case', ['==', ['get', 'sel'], 1], '#f08a24', '#3aa35a'], 'fill-opacity': 0.25 } },
+    { id: 'pred-l', type: 'line', source: 'pred', paint: { 'line-color': ['case', ['==', ['get', 'sel'], 1], '#ffb347', '#d9ffd0'], 'line-width': ['case', ['==', ['get', 'sel'], 1], 2.5, 1] } },
+    { id: 'aoi', type: 'line', source: 'aoi', paint: { 'line-color': '#00e5ff', 'line-width': 2.5, 'line-dasharray': [2, 1] } },
+    { id: 'drw-f', type: 'fill', source: 'drw', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.2 } },
+    { id: 'drw-l', type: 'line', source: 'drw', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': ['get', 'c'], 'line-width': 2.5 } },
+    { id: 'drw-p', type: 'circle', source: 'drw', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': ['get', 'c'], 'circle-radius': 6, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } },
+    { id: 'ind', type: 'circle', source: 'ind', paint: { 'circle-color': ['get', 'c'], 'circle-radius': 6, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+  return { version: 8, sources: src, layers, terrain: { source: 'dem', exaggeration: V3D.exag } };
+}
+async function open3D() {
+  if (V3D.busy || V3D.ml) return;
+  if (!hasWebGL()) return toast('Su navegador o equipo no tiene WebGL activo: la vista 3D no está disponible. El relieve 2D sí funciona.', 'warn', 7000);
+  V3D.busy = true; showLoading('Cargando vista 3D (MapLibre)…');
+  try { await Promise.all([loadLib(ML_JS, 'maplibregl'), loadCss(ML_CSS)]); }
+  catch (e) { hideLoading(); V3D.busy = false; return toast('No se pudo cargar la librería 3D (MapLibre) desde el CDN: ' + esc(e.message) + '.', 'error', 7000); }
+  hideLoading();
+  const el = V3D.el = document.createElement('div'); el.id = 'v3d';
+  el.innerHTML = `<div id="v3dMap"></div><div class="v3dbar mapbox"><b>Vista 3D</b>
+    <label title="Exageración vertical del relieve">Exageración <input type="range" id="v3dEx" min="1" max="4" step="0.25" value="${V3D.exag}"><span id="v3dExV">${fmt(V3D.exag, 2)}×</span></label>
+    <label>Base <select id="v3dBase"><option value="sat" ${V3D.base === 'sat' ? 'selected' : ''}>Esri Imágenes</option><option value="topo" ${V3D.base === 'topo' ? 'selected' : ''}>Esri Topográfico</option></select></label>
+    <label><input type="checkbox" id="v3dHs" ${V3D.hs ? 'checked' : ''}> Sombreado</label>
+    <button class="btn" id="v3dTop" title="Vista cenital">Planta</button><button class="btn" id="v3dTilt" title="Inclinar 60°">Inclinar</button>
+    <button class="btn green" id="v3dClose">Volver al mapa 2D ✕</button>
+    <div class="small muted" id="v3dNote">Arrastre con botón derecho (o Ctrl + arrastre) para girar e inclinar. Relieve SRTM ~30 m (superficie).</div></div>`;
+  map.getContainer().parentElement.appendChild(el); v3dPlace();
+  const D = v3dData(), c = map.getCenter();
+  try {
+    V3D.ml = new maplibregl.Map({ container: 'v3dMap', style: v3dStyle(D), center: [c.lng, c.lat], zoom: Math.max(0, map.getZoom() - 1), pitch: 60, bearing: 0, maxPitch: 80, maxZoom: 19, attributionControl: { compact: true } });
+  } catch (e) { close3D(); V3D.busy = false; return toast('No se pudo iniciar la vista 3D: ' + esc(e.message), 'error', 7000); }
+  V3D.busy = false;
+  const ml = V3D.ml;
+  ml.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+  ml.on('error', ev => { const m = ev && ev.error && ev.error.message || ''; if (/terrarium|elevation|dem/i.test(m) || (ev.sourceId === 'dem' || ev.sourceId === 'demhs')) { const n = el.querySelector('#v3dNote'); if (n) n.textContent = 'No se pudo descargar parte del relieve (servicio AWS). La vista puede verse plana.'; } });
+  ml.on('click', 'ind', ev => { const f = ev.features && ev.features[0]; if (f) new maplibregl.Popup({ closeButton: true }).setLngLat(ev.lngLat).setText(f.properties.n).addTo(ml); });
+  ml.on('click', ev => {
+    if (ml.queryRenderedFeatures(ev.point, { layers: ['ind'] }).length) return;
+    const h = ml.queryTerrainElevation ? ml.queryTerrainElevation(ev.lngLat) : null, ex = ml.getTerrain() ? ml.getTerrain().exaggeration || 1 : 1;
+    const pr = ml.queryRenderedFeatures(ev.point, { layers: ['pred-f'] }), i = pr.length ? pr[0].properties.i : null;
+    const txt = (i != null && S.feats[i] ? labelOf(i) + ' · ' + fmtHa(S.area[i]) + '\n' : '') + 'Altitud ' + (h == null ? 'sin dato' : '≈ ' + fmt(h / ex, 0) + ' m s.n.m.') + ' (SRTM ~30 m)';
+    new maplibregl.Popup().setLngLat(ev.lngLat).setText(txt).addTo(ml);
+  });
+  el.querySelector('#v3dEx').oninput = ev => { V3D.exag = +ev.target.value; el.querySelector('#v3dExV').textContent = fmt(V3D.exag, 2) + '×'; ml.setTerrain({ source: 'dem', exaggeration: V3D.exag }); store.set('v3d_exag', V3D.exag); };
+  el.querySelector('#v3dHs').onchange = ev => { V3D.hs = ev.target.checked; ml.setLayoutProperty('hs', 'visibility', V3D.hs ? 'visible' : 'none'); store.set('v3d_hs', V3D.hs); };
+  el.querySelector('#v3dBase').onchange = ev => { V3D.base = ev.target.value; store.set('v3d_base', V3D.base); const cc = ml.getCenter(), z = ml.getZoom(), p = ml.getPitch(), b = ml.getBearing(); ml.setStyle(v3dStyle(v3dData())); ml.jumpTo({ center: cc, zoom: z, pitch: p, bearing: b }); };
+  el.querySelector('#v3dTop').onclick = () => ml.easeTo({ pitch: 0, bearing: 0 });
+  el.querySelector('#v3dTilt').onclick = () => ml.easeTo({ pitch: 60 });
+  el.querySelector('#v3dClose').onclick = close3D;
+  if (!D.pred.features.length && !D.imgs.length) toast('Vista 3D: no hay predios cargados ni imágenes visibles; se muestra solo el terreno con la imagen Esri.', 'info', 5000);
+}
+function close3D() {
+  if (V3D.ml) { try { const c = V3D.ml.getCenter(); map.setView([c.lat, c.lng], Math.round(V3D.ml.getZoom() + 1)); } catch (e) { } try { V3D.ml.remove(); } catch (e) { } }
+  V3D.ml = null; if (V3D.el) V3D.el.remove(); V3D.el = null;
+}
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && V3D.ml && !$('#modalBox').classList.contains('wide')) close3D(); });
+
 /* ---------- 17. Ayuda y tutorial del módulo de imágenes (v4.7) ---------- */
 const HELP_IDX = {
   NDVI: { n: 'NDVI · Índice de vegetación de diferencia normalizada', f: 'NDVI = (NIR − Rojo) / (NIR + Rojo)', b: 'Sentinel-2: B8 (NIR) y B4 (Rojo), 10 m · Landsat 8/9: B5 y B4, 30 m', r: '−1 a 1. Agua &lt; 0 · suelo desnudo o urbano 0,1–0,2 · pradera o cultivo 0,3–0,6 · bosque o plantación adulta 0,6–0,9',
@@ -5227,10 +5503,18 @@ const HELP = {
     <li><b>PNG o JPG con archivo de mundo</b> (.pgw, .jgw, .wld): selecciónelos juntos y elija el CRS.</li><li><b>CRS si el archivo no lo declara</b>: WGS84, Web Mercator, UTM 18S/19S, SIRGAS-Chile, SIRGAS 2000 y PSAD56.</li>
     <li><b>URL</b>: COG en internet (https, con CORS), teselas XYZ/WMTS con {z}/{x}/{y}, o WMS (indique el nombre de la capa).</li></ul>
     <p class="tip">Para convertir un GeoTIFF en COG con pirámides: <code>gdal_translate entrada.tif salida.tif -of COG</code>.</p>`],
-  lic: ['Licencias', `<ul><li>Sentinel-1 y Sentinel-2: datos abiertos de Copernicus (uso libre citando la fuente).</li><li>Landsat: dominio público (USGS/NASA).</li><li>Maxar Open Data: CC BY-NC 4.0.</li><li>Esri World Imagery: solo visualización, no se descarga.</li></ul>
+  dtm: ['10. Relieve (DTM) y Vista 3D', `<p>El control <b>Relieve (DTM)</b> está en la esquina superior derecha del mapa, bajo Industria Forestal. Se activa o desactiva con su casilla, igual que esa capa, y el estado se recuerda.</p>
+    <ul><li><b>Sombreado</b>: simula el relieve iluminado desde el noroeste (azimut 315°, altura 45°). Útil para ver quebradas, lomajes y caminos de cresta.</li>
+    <li><b>Altitud (colores)</b>: verde en zonas bajas, amarillo y café en altura, blanco sobre 3.300 m.</li>
+    <li><b>Pendiente (clases)</b>: 0–5°, 5–15°, 15–30°, 30–45° y más de 45°. Sirve para planificar faenas: sobre ~30° (≈58 %) suele requerirse cosecha con torre o cable en vez de skidder. Es fiable desde zoom 12; a escala lejana los píxeles son grandes y la pendiente se subestima.</li>
+    <li><b>Sombreado + altitud</b>: combina ambos.</li><li><b>Opacidad</b>: ajusta la transparencia para ver la imagen debajo.</li></ul>
+    <p><b>Altitud de un punto</b>: con la herramienta Identificar, el popup muestra la altitud interpolada. Con la capa activa, el panel de coordenadas (abajo a la izquierda) también muestra la altitud bajo el cursor.</p>
+    <p><b>Vista 3D</b>: abre el terreno en 3D (MapLibre GL, se descarga solo al usarla) con la imagen Esri, los predios cargados (seleccionados en naranjo), las plantas visibles, el AOI, los dibujos y la imagen satelital o mosaico en pantalla. Gire e incline con botón derecho o Ctrl + arrastre; ajuste la exageración vertical (1× a 4×). Clic en el terreno muestra la altitud y el predio. «Volver al mapa 2D» o Esc regresa al mismo lugar. Requiere WebGL.</p>
+    <p class="tip"><b>Importante</b>: la fuente (Terrain Tiles de AWS, en Chile basada en SRTM de ~30 m) es un <b>modelo de superficie (DSM)</b>, no un DTM de suelo desnudo: sobre plantaciones mide la copa de los árboles, con errores de varios metros. Sirve para relieve general y pendientes, no para volumen ni altura de árboles. Para precisión, cargue un DTM LiDAR propio en «Mis mosaicos» (GeoTIFF de una banda).</p>`],
+  lic: ['Licencias', `<ul><li>Sentinel-1 y Sentinel-2: datos abiertos de Copernicus (uso libre citando la fuente).</li><li>Landsat: dominio público (USGS/NASA).</li><li>Maxar Open Data: CC BY-NC 4.0.</li><li>Esri World Imagery: solo visualización, no se descarga.</li><li>Relieve: Terrain Tiles (AWS Open Data; SRTM de NASA/USGS y otras fuentes de dominio público). MapLibre GL: licencia BSD.</li></ul>
     <p>Todas las categorías (IBI, estrés, clasificación, cosecha, radar) son <b>estimaciones heurísticas</b> con umbrales fijos, sin calibración de terreno.</p>`],
 };
-const HELP_ORDER = ['aoi', 'search', 'viz', 'idx', 'analysis', 'change', 'downloads', 's1', 'maxar', 'otras', 'mosaicos', 'lic'];
+const HELP_ORDER = ['aoi', 'search', 'viz', 'idx', 'analysis', 'change', 'downloads', 's1', 'maxar', 'otras', 'mosaicos', 'dtm', 'lic'];
 function helpSection(k) {
   if (k === 'idx') return `<h3 id="help-idx">Índices espectrales: qué son, cómo se calculan y cuándo usarlos</h3><p>Todos se calculan píxel a píxel con <b>reflectancia de superficie</b> (0 a 1). NIR = infrarrojo cercano, SWIR = infrarrojo de onda corta.</p>
     <div class="hidxnav">${Object.keys(HELP_IDX).map(x => `<a href="#" data-hjump="hi-${x}">${x}</a>`).join('')}</div>${Object.keys(HELP_IDX).map(x => `<div id="hi-${x}">${idxHelpHtml(x)}</div>`).join('')}
@@ -5242,7 +5526,7 @@ function openHelp(k) {
   const all = k === 'all';
   const body = all ? `<div class="hidxnav">${HELP_ORDER.map(x => `<a href="#" data-hjump="help-${x}">${x === 'idx' ? 'Índices' : HELP[x][0].replace(/^\d+\.\s*/, '')}</a>`).join('')}</div>` + HELP_ORDER.map(helpSection).join('<hr>')
     : helpSection(k) + (k === 'viz' || k === 'analysis' || k === 'change' ? '<hr>' + helpSection('idx') : '');
-  $('#modalBox').innerHTML = `<div class="helpbox"><div class="helphead"><b>Ayuda · Imágenes satelitales</b><span><button class="btn" data-hall>Tutorial completo</button><button class="btn" data-hclose>Cerrar ✕</button></span></div><div class="helpbody">${body}</div></div>`;
+  $('#modalBox').innerHTML = `<div class="helpbox"><div class="helphead"><b>Ayuda · ${k === 'dtm' ? 'Relieve (DTM) y Vista 3D' : 'Imágenes satelitales'}</b><span><button class="btn" data-hall>Tutorial completo</button><button class="btn" data-hclose>Cerrar ✕</button></span></div><div class="helpbody">${body}</div></div>`;
   $('#modalBox').classList.add('wide'); $('#modal').style.display = 'flex';
   const box = $('#modalBox .helpbody'); box.scrollTop = 0;
   $('#modalBox').onclick = ev => {
@@ -5266,7 +5550,7 @@ function closeHelp() { $('#modal').style.display = 'none'; $('#modalBox').classL
 
 
 // Gancho solo para pruebas automatizadas (se activa abriendo la página con #test); no expone datos del usuario
-if (location.hash === '#test') window.GISB_TEST = { map, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
+if (location.hash === '#test') window.GISB_TEST = { map, DTM, dtmElev, dtmTile, V3D, open3D, close3D, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
 
 }
 </script>
