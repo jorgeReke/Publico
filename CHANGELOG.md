@@ -2,6 +2,24 @@
 
 Prop. Jorge Requena R.
 
+## v4.4.1 — 2026-12-12 · Revisión exhaustiva y correcciones
+
+Revisión completa de la v4.4: se accionaron todos los controles de la interfaz (86 sin datos, 93 con datos de ejemplo y 101 con una escena satelital cargada) sin errores de JavaScript, y se probó el módulo satelital con **escenas Sentinel-2 reales** leídas desde el bucket público `sentinel-cogs` (AWS), además de los catálogos simulados, la búsqueda por voz y texto, Identificar, Dibujo y Limpiar búsqueda.
+
+### Corregido
+- **Reflectancia de Sentinel-2 en Earth Search**: los COG de `sentinel-2-l2a` ya vienen armonizados, pero sus metadatos declaran un desplazamiento de −0,1; aplicarlo dejaba el rojo en valores negativos y el NDVI sobre 1 (mediana 1,22 en una escena real). Ahora se detecta con los propios datos y se corrige: en la escena de prueba (Biobío, 18-12-2024) la mediana de NDVI quedó en 0,61, rojo 0,065 y NIR 0,26.
+- **AOI más grande que una escena**: el límite subió a 1.000.000 km², con aviso cuando el AOI supera una escena y una pista si la búsqueda no encuentra escenas que lo cubran.
+- **AOI desactualizada**: al buscar se vuelve a calcular si cambió el polígono dibujado o la selección de predios (la opción «vista del mapa» se mantiene hasta pulsar Definir AOI, para no perderla al desplazar el mapa).
+- **Comparación al cambiar el AOI**: se reinician swipe, split y escena activa para no mezclar escenas de áreas distintas.
+- **Intérprete de búsqueda**: ya no toma palabras del tema como lugar («ríos y cuerpos de agua», «plantaciones de eucalipto en Yumbel», «red vial de Los Ángeles»); reconoce nombres propios con mayúscula («San Pedro de la Paz», «Santa Juana») y «uso de suelo» ya no agrega el tema Suelos.
+
+### Mejorado
+- Las 6 bandas y la máscara se leen **en paralelo**: ver una escena real pasó de 6,3 s a 2,3 s. El mensaje de carga muestra el % y la banda leída.
+
+### Verificado con datos reales (Sentinel-2, tesela 18HYD, 4 fechas)
+- 84 lecturas a S3, 0 fallidas; cobertura 94 % vegetal; cambio 2023→2024 en 1,9 s; 67 áreas cosechadas estimadas (331 ha) que siguen rodales cortados visibles en la imagen; serie temporal de 4 fechas en 2,3 s.
+- Fórmulas de los 7 índices comparadas con Python: 1.400 comparaciones, error máximo 0.
+
 ## v4.4 — 2026-12-12 · Imágenes satelitales y análisis de biomasa
 
 ### Agregado

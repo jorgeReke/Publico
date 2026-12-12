@@ -3,8 +3,12 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.4  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.4.1  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
+------------------------------------------------------------------------------------------
+  VERSIÓN 4.4.1 (revisión exhaustiva): corrige reflectancia de Sentinel-2 en Earth Search
+  (COG ya armonizados), lectura de bandas en paralelo, AOI grandes, AOI que se redefine sola,
+  reinicio de comparación al cambiar AOI e intérprete de búsqueda (nombres de lugar).
 ------------------------------------------------------------------------------------------
   NOVEDADES DE LA VERSIÓN 4.4 — IMÁGENES SATELITALES Y BIOMASA (pestaña «Imágenes satelitales»)
      · Área de interés (AOI): vista del mapa, polígono dibujado o predios seleccionados, con
@@ -103,7 +107,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v4.4</title>
+<title>GIS Gestión BIOMASA v4.4.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -453,7 +457,7 @@ body.split #map2{display:block}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.4">v4.4</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.4.1">v4.4.1</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -2647,7 +2651,7 @@ const THEMES = [
   { k: 'humedales', n: 'Humedales', re: /humedal/, q: 'humedales', osm: ['nwr["natural"="wetland"]'], cat: 'Medio ambiente' },
   { k: 'industria', n: 'Industria forestal y biomasa', re: /industri|biomasa|aserrader|astill|celulos|pulpa|termoel[eé]ctric/, q: 'industria forestal biomasa', osm: ['nwr["craft"="sawmill"]', 'nwr["industrial"="sawmill"]', 'nwr["power"="plant"]["plant:source"="biomass"]'], cat: 'Industria', local: 'infor' },
   { k: 'cuencas', n: 'Cuencas hidrográficas', re: /cuenca/, q: 'cuencas hidrográficas', osm: [], cat: 'Hidrografía' },
-  { k: 'hidro', n: 'Ríos y cuerpos de agua', re: /\br[ií]os?\b(?! claro)|hidrogr|esteros?|lagos?\b|red h[ií]drica/, q: 'red hidrográfica ríos', osm: ['way["waterway"="river"]'], ne: 'ne_10m_rivers_lake_centerlines', cat: 'Hidrografía' },
+  { k: 'hidro', n: 'Ríos y cuerpos de agua', re: /\br[ií]os?\b(?! claro)|hidrogr|esteros?|lagos?\b|red h[ií]drica|cuerpos? de agua/, q: 'red hidrográfica ríos', osm: ['way["waterway"="river"]'], ne: 'ne_10m_rivers_lake_centerlines', cat: 'Hidrografía' },
   { k: 'catastro', n: 'Catastro de vegetación (CONAF)', re: /catastro/, q: 'catastro vegetacional', osm: [], cat: 'Forestal' },
   { k: 'incendios', n: 'Incendios forestales', re: /incendi|cicatri|quemad/, q: 'incendios forestales', osm: [], cat: 'Riesgo' },
   { k: 'protegidas', n: 'Áreas protegidas (SNASPE)', re: /protegid|snaspe|parques? nacional|reservas? nacional/, q: 'áreas protegidas SNASPE', osm: ['nwr["boundary"="protected_area"]'], cat: 'Medio ambiente' },
@@ -2666,7 +2670,7 @@ const FORMATS = [
   { n: 'GeoJSON', re: /geo ?json/, agol: 'GeoJson' }, { n: 'GPKG', re: /geopackage|gpkg|geo package/, agol: 'GeoPackage' },
   { n: 'WMS', re: /\bwms\b/, agol: 'WMS' }, { n: 'WFS', re: /\bwfs\b/, agol: 'WFS' }, { n: 'CSV', re: /\bcsv\b/, agol: 'CSV' },
 ];
-const STOP = new Set('buscar busca busque buscame mostrar muestra muestrame ver necesito quiero dame encontrar encuentra informacion cartografica cartografia capas capa mapa mapas datos de del la las el los en para por con formato region provincia comuna y o un una sobre archivo archivos me sector localidad zona area geografica geograficos geografico disponibles disponible a al todos todas que limite limites cobertura coberturas prediales predial areas año ano años'.split(' '));
+const STOP = new Set('buscar busca busque buscame mostrar muestra muestrame ver necesito quiero dame encontrar encuentra informacion cartografica cartografia capas capa mapa mapas datos de del la las el los en para por con formato region provincia comuna y o un una sobre archivo archivos me sector localidad zona area geografica geograficos geografico disponibles disponible a al todos todas que limite limites cobertura coberturas prediales predial areas año ano años red cuerpo cuerpos agua aguas eucalipto eucaliptus eucaliptos pino pinos radiata globulus nitens especie especies'.split(' '));
 const normQ = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ\s'-]/g, ' ');
 
 /** Interpreta una consulta en lenguaje natural (sin servicios externos) */
@@ -2675,6 +2679,7 @@ function interpret(text) {
   const I = { raw, themes: [], region: null, place: null, placeKind: null, org: null, format: null, ambiguous: false };
   for (const t of THEMES) if (t.re.test(low) || t.re.test(nq)) I.themes.push(t);
   if (I.themes.some(t => t.k === 'catastro') && I.themes.length > 1) I.themes = I.themes.filter(t => t.k !== 'catastro' || /catastro (de )?(vegetac|recursos)|catastros? conaf/.test(nq));
+  if (I.themes.some(t => t.k === 'uso') && !/\bsuelos?\b/.test(nq.replace(/uso (de|del) suelo/g, ' ')) && !/erosi|capacidad de uso|agrol/.test(nq)) I.themes = I.themes.filter(t => t.k !== 'suelos');
   I.region = REGIONS.find(r => r.re.test(low) || r.re.test(nq)) || null;
   I.org = ORGS.find(o => o.re.test(nq)) || null;
   I.format = FORMATS.find(f => f.re.test(nq)) || null;
@@ -2682,6 +2687,18 @@ function interpret(text) {
   const m = nq.match(/\b(comuna|provincia|localidad|ciudad|sector) de(?:l)? ([a-zñ' -]{3,40}?)(?=$| en | con | formato| region| y )/);
   if (m) { I.place = m[2].split(/\s+/).filter(w => !STOP.has(w) && !(I.format && I.format.re.test(w))).join(' ').trim() || null; I.placeKind = m[1]; }
   else {
+    // Nombre propio con mayúsculas tras «en/de/del» (ej. «en Yumbel», «de Los Ángeles»)
+    const capRe = /(?:^|\s)(?:en|de|del)\s+((?:(?:Los|Las|La|El)\s+)?[A-ZÁÉÍÓÚÑ][a-zA-ZáéíóúñÁÉÍÓÚÑü'-]+(?:\s+(?:(?:de|del)\s+)?(?:(?:la|las|los|el)\s+)?[A-ZÁÉÍÓÚÑ][a-zA-ZáéíóúñÁÉÍÓÚÑü'-]+)*)/g;
+    let cm, capPlace = null;
+    while ((cm = capRe.exec(raw))) {
+      const cn = normQ(cm[1]).trim(), cl = cm[1].toLowerCase();
+      if (REGIONS.some(r => r.re.test(cn) || r.re.test(cl)) || ORGS.some(o => o.re.test(cn)) || FORMATS.some(f => f.re.test(cn)) || THEMES.some(t => t.re.test(cn) || t.re.test(cl))) continue;
+      if (cn.split(/\s+/).every(w => STOP.has(w))) continue;
+      capPlace = cn; break;
+    }
+    if (capPlace) { I.place = capPlace; I.placeKind = 'lugar'; }
+  }
+  if (!m && !I.place) {
     // Resto de palabras que no son tema, región, formato ni organismo → posible lugar (ej. «Río Claro»)
     // Se borran palabras completas: si una expresión calza dentro de una palabra, se elimina la palabra entera
     let rest = ' ' + nq + ' ';
@@ -2689,7 +2706,8 @@ function interpret(text) {
     for (const t of THEMES) wipe(t.re);
     for (const r of [I.region, I.org, I.format]) if (r) wipe(r.re);
     wipe(/forestal(es)?|bosques?|vegetac|informaci|cartogr|\d+/);
-    const words = rest.split(/\s+/).filter(w => w && !STOP.has(w) && w.length > 1);
+    const toks = rest.split(/\s+/).filter(Boolean), ART = new Set(['la', 'las', 'los', 'el']);
+    const words = toks.filter((w, k) => (ART.has(w) && toks[k + 1] && !STOP.has(toks[k + 1]) && toks[k + 1].length > 1) || (!STOP.has(w) && w.length > 1));
     if (words.length && words.length <= 4) { I.place = words.join(' '); I.placeKind = 'lugar'; }
   }
   const y = nq.match(/\b(19[5-9]\d|20[0-4]\d)\b/); I.year = y ? +y[1] : null;
@@ -3496,11 +3514,11 @@ function setAOI(a) {
   if (!validPolyGeom(a.geom)) throw new Error('La geometría del AOI no es válida.');
   const f = turf.feature(a.geom), area = turf.area(f);
   if (!(area >= 1000)) throw new Error('El AOI es demasiado pequeño (menos de 0,1 ha).');
-  if (area > 5e10) throw new Error('El AOI es demasiado grande (más de 50.000 km²). Acerque el mapa o use un polígono.');
+  if (area > 1e12) throw new Error('El AOI es demasiado grande (más de 1.000.000 km²). Acerque el mapa o use un polígono.');
   let per = 0; for (const r of ringsOf(a.geom)) per += turf.length(turf.lineString(r)) * 1000;
   const bbox = turf.bbox(f);
   SAT.aoi = { ...a, id: ++SAT.aoiSeq, area, per, bbox };
-  SAT.grids.clear(); SAT.sceneCache.clear(); clearSatOutputs();
+  SAT.grids.clear(); SAT.sceneCache.clear(); SAT.active = null; clearSatOutputs();
   SAT.aoiLyr.clearLayers();
   L.geoJSON(f, { style: { color: '#00e5ff', weight: 2.5, dashArray: '7 5', fill: false }, interactive: false }).addTo(SAT.aoiLyr);
   renderAoiInfo();
@@ -3513,13 +3531,15 @@ function renderAoiInfo() {
     <b>Superficie</b><span>${fmtHa(A.area / 10000)}</span>
     <b>Perímetro</b><span>${fmtDist(A.per)}</span>
     <b>Bounding box</b><span>O ${fmt(A.bbox[0], 5)} · S ${fmt(A.bbox[1], 5)} · E ${fmt(A.bbox[2], 5)} · N ${fmt(A.bbox[3], 5)}</span>
-    <b>CRS</b><span>AOI en WGS84 (EPSG:4326). Análisis en Web Mercator (EPSG:3857), grilla ${fmt(g.W, 0)} × ${fmt(g.H, 0)} px de ${fmt(g.res, 1)} m. Las escenas se leen en su UTM nativa.</span></div>`;
+    <b>CRS</b><span>AOI en WGS84 (EPSG:4326). Análisis en Web Mercator (EPSG:3857), grilla ${fmt(g.W, 0)} × ${fmt(g.H, 0)} px de ${fmt(g.res, 1)} m. Las escenas se leen en su UTM nativa.</span></div>
+    ${A.area > 1e10 ? `<div class="heur">AOI grande (${fmt(A.area / 1e6, 0)} km²): una escena Sentinel-2 cubre ~12.000 km², así que pocas escenas cubrirán la cobertura mínima pedida, y el análisis usará píxeles de ${fmt(g.res, 0)} m. Para más detalle acerque el mapa o use un polígono.</div>` : ''}`;
 }
 function clearSatOutputs() {
   removeSatOverlays(); SAT.stats = SAT.change = SAT.harvest = null; SAT.harvLyr.clearLayers();
   ['#aStats', '#aIBI', '#aStress', '#aCover', '#aChangeOut', '#aHarvOut', '#aHistNote', '#vLegend'].forEach(id => { $(id).innerHTML = ''; });
   $('#aStats').innerHTML = '<span class="muted">Visualice una escena y presione «Calcular estadísticas».</span>';
   $('#aHistBox').style.display = 'none';
+  $('#cMode').value = 'off'; setSwipeUI(false); setSplit(false);
 }
 
 /* ---------- 3. Grilla común de análisis (Web Mercator, alineada al AOI) ---------- */
@@ -3655,7 +3675,10 @@ function setSatSrc(name, st, txt) { SAT.src[name] = { st, txt }; $('#sStatus').i
 
 async function satSearch(opts = {}) {
   let P; try { P = satParams(); } catch (e) { return toast(esc(e.message), 'warn'); }
-  if (!SAT.aoi || opts.newAoi) { try { setAOI(aoiFromChoice()); } catch (e) { return toast(esc(e.message), 'warn'); } }
+  // AOI: se redefine sola si cambió el polígono o la selección (la vista del mapa solo con «Definir AOI», para no perderla al desplazarse)
+  try { const viewSrc = $('input[name=aoiSrc]:checked').value === 'view' && SAT.aoi && /^Vista/.test(SAT.aoi.src);
+    if (!SAT.aoi || opts.newAoi || (!viewSrc && (() => { const a = aoiFromChoice(); return JSON.stringify(a.geom) !== JSON.stringify(SAT.aoi.geom); })())) setAOI(aoiFromChoice()); }
+  catch (e) { if (!SAT.aoi || opts.newAoi) return toast(esc(e.message), 'warn'); }
   const run = ++SAT.run; SAT.src = {}; SAT.items = []; $('#sRes').innerHTML = ''; $('#sResHead').textContent = 'Buscando…'; SAT.fpLyr.clearLayers();
   const cols = P.sat === 'all' ? ['s2', 'ls'] : [P.sat];
   const bbox = SAT.aoi.bbox.map(v => +v.toFixed(5));
@@ -3696,7 +3719,7 @@ async function satSearch(opts = {}) {
 /* ---------- 5. Tarjetas de resultados ---------- */
 function renderSatResults(dropped = 0) {
   const its = SAT.items;
-  $('#sResHead').innerHTML = its.length ? `<b>${fmt(its.length, 0)} escenas</b>${dropped > 0 ? ` · ${fmt(dropped, 0)} descartadas por cobertura del AOI, resolución o nubes` : ''}` : 'Sin escenas para los filtros indicados. Pruebe ampliar fechas, nubes o bajar la cobertura mínima.';
+  $('#sResHead').innerHTML = its.length ? `<b>${fmt(its.length, 0)} escenas</b>${dropped > 0 ? ` · ${fmt(dropped, 0)} descartadas por cobertura del AOI, resolución o nubes` : ''}` : 'Sin escenas para los filtros indicados. Pruebe ampliar fechas, nubes o bajar la cobertura mínima' + (SAT.aoi && SAT.aoi.area > 1e10 ? ' (el AOI es más grande que una escena: acerque el mapa o baje la cobertura mínima).' : '.');
   $('#sRes').innerHTML = its.map((it, k) => {
     const th = it.thumb ? `<img class="th" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Miniatura" src="${esc(it.thumb)}" data-thumb>` : `<div class="th ph">${it.demo ? 'EJEMPLO' : 'Sin miniatura'}</div>`;
     return `<article class="scard${it.demo ? ' demo' : ''}${SAT.active && SAT.active.item === it ? ' act' : ''}" data-k="${k}">${th}<div>
@@ -3765,23 +3788,33 @@ async function readScene(it, g, signal, onStep) {
     const cw = (bb[2] - bb[0]) / nw, ch = (bb[3] - bb[1]) / nh;
     const P = g.W * g.H, idx = new Int32Array(P).fill(-1);
     for (let p = 0; p < P; p++) { if (!g.inside[p]) continue; const c = Math.floor((N.nx[p] - bb[0]) / cw), rr = Math.floor((bb[3] - N.ny[p]) / ch); if (c >= 0 && c < nw && rr >= 0 && rr < nh) idx[p] = rr * nw + c; }
-    const keys = [...BANDS, ...(it.assets.mask ? ['mask'] : [])], b = {}, nat = {};
-    let step = 0;
-    for (const k of keys) {
-      const a = it.assets[k]; onStep && onStep(step++ / keys.length, BAND_NAMES[k]);
-      const url = await pcSign(it, a.href);
-      let ras;
+    const keys = [...BANDS, ...(it.assets.mask ? ['mask'] : [])], b = {}, nat = {}, raw = {};
+    // Las 7 bandas se leen en paralelo (cada una son varias peticiones HTTP por rango)
+    let done = 0;
+    await Promise.all(keys.map(async k => {
+      const a = it.assets[k], url = await pcSign(it, a.href);
       try {
         const tiff = await GT.fromUrl(url, { allowFullFile: false });
-        ras = await tiff.readRasters({ bbox: bb, width: nw, height: nh, interleave: false, fillValue: 0, resampleMethod: 'nearest', signal });
+        raw[k] = (await tiff.readRasters({ bbox: bb, width: nw, height: nh, interleave: false, fillValue: 0, resampleMethod: 'nearest', signal }))[0];
       } catch (e) {
         if (signal && signal.aborted) throw new Error('lectura cancelada o tiempo agotado');
         throw new Error(`no se pudo leer la banda ${BAND_NAMES[k]} (${/fetch|network|CORS/i.test(e.message) ? 'sin conexión o bloqueado (CORS)' : esc(e.message).slice(0, 80)})`);
       }
-      const src = ras[0], out = new Float32Array(P).fill(NaN);
+      onStep && onStep(++done / keys.length, BAND_NAMES[k]);
+    }));
+    // Control del desfase de Sentinel-2 (línea base ≥ 04.00): el catálogo puede declarar offset −0,1 aunque los
+    // archivos ya vengan armonizados (sin el +1000). Con el +1000 presente casi ningún valor válido del azul es < 1000.
+    let offFix = 0;
+    if (it.isS2 && Math.abs(it.assets.blue.offset + 0.1) < 1e-9) {
+      let n = 0, lo = 0; const bl = raw.blue;
+      for (let p = 0; p < P; p += 7) { if (idx[p] < 0) continue; const v = bl[idx[p]]; if (v > 0) { n++; if (v < 1000) lo++; } }
+      if (n > 50 && lo / n > 0.5) { offFix = 0.1; it.harmonized = true; }
+    }
+    for (const k of keys) {
+      const a = it.assets[k], src = raw[k], out = new Float32Array(P).fill(NaN);
       if (k === 'mask') { for (let p = 0; p < P; p++) if (idx[p] >= 0) out[p] = src[idx[p]]; b.mask = out; continue; }
-      const natv = new Float32Array(nw * nh);
-      for (let q = 0; q < natv.length; q++) { const v = src[q]; natv[q] = v === 0 ? NaN : v * a.scale + a.offset; }
+      const natv = new Float32Array(nw * nh), off = a.offset + offFix;
+      for (let q = 0; q < natv.length; q++) { const v = src[q]; natv[q] = v === 0 ? NaN : v * a.scale + off; }
       for (let p = 0; p < P; p++) if (idx[p] >= 0) out[p] = natv[idx[p]];
       b[k] = out; nat[k] = natv;
     }
@@ -3965,7 +3998,7 @@ function sceneTitle(sc) { return (sc.item.demo ? '[EJEMPLO] ' : '') + sc.item.sa
 async function loadSceneUI(it, g = gridFor(GRID_MAXPX)) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), COG_TIMEOUT);
   showLoading('Leyendo escena ' + (it.demo ? 'de EJEMPLO' : it.sat + ' ' + fmtDate(it.date)) + '…', 0.02);
-  try { return await readScene(it, g, ctl.signal, (f, band) => showLoading(`Leyendo banda ${band}…`, 0.05 + f * 0.9)); }
+  try { return await readScene(it, g, ctl.signal, (f, band) => showLoading(`Leyendo bandas (${Math.round(f * 100)} %): ${band} lista…`, 0.05 + f * 0.9)); }
   finally { clearTimeout(t); hideLoading(); }
 }
 async function viewScene(it, mode) {
@@ -4304,7 +4337,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v4.4. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v4.4.1. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4326,7 +4359,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v4.4', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v4.4.1', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -4434,7 +4467,7 @@ async function satFromText(raw, fromVoice) {
   refreshAoiDrawList();
 })();
 // Gancho solo para pruebas automatizadas (se activa abriendo la página con #test); no expone datos del usuario
-if (location.hash === '#test') window.GISB_TEST = { map, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
+if (location.hash === '#test') window.GISB_TEST = { map, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
 
 }
 </script>
