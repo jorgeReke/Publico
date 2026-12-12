@@ -8,4 +8,4 @@ Respaldo de versiones publicadas. Cada archivo es un HTML único que se abre en 
 | v4_2.html | v4.2 (identificar y dibujo) | 2026-12-11 | https://jorgereke.github.io/Publico/versiones/v4_2.html |
 
 La versión vigente está siempre en `index.html` (https://jorgereke.github.io/Publico/).
-También existen etiquetas git `v4.2` y `v4.3` que apuntan al commit de cada versión.
+Además, la rama `respaldo-v4.3` conserva el repositorio completo tal como estaba en la v4.3.
