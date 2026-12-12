@@ -3,9 +3,11 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 5.00  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 5.01  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 5.01: escenas desplegadas a resolución nativa por teselas (10 m / 30 m) con botón on/off, descarga del mosaico
+  recortado al AOI a resolución nativa (RGB, bandas, índices) e índices de cada escena en Comparar con descarga individual.
   VERSIÓN 5.00: capa Relieve (DTM) activable como Industria Forestal (sombreado, altitud, pendiente, opacidad),
   altitud del punto en Identificar y en el panel de coordenadas, y Vista 3D del terreno con MapLibre GL (carga diferida).
   VERSIÓN 4.7: botón «Ayuda» en cada sección de Imágenes satelitales y tutorial completo del módulo,
@@ -129,7 +131,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v5.00</title>
+<title>GIS Gestión BIOMASA v5.01</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -467,6 +469,7 @@ body.split #map2{display:block}
 .indctl select{width:100%;height:30px;border:1px solid var(--line);border-radius:5px;margin:6px 0 4px;background:var(--card)}
 .indctl .src{font-size:11px;color:var(--muted);margin-top:4px}
 .indctl .btn{height:28px;font-size:12px;width:100%;margin-top:4px}
+.cmpdl{display:grid;gap:6px;margin-top:6px}.cmpdl>div{border:1px solid var(--line);border-radius:6px;padding:6px}.cmpdl .srow{margin-top:4px}.cmpdl .btn{height:26px;font-size:11.5px}
 .dtmctl{margin-top:6px!important}
 .dtmctl input[type=range]{height:18px;accent-color:var(--forest)}
 .dtmctl .lg{display:flex;align-items:center;gap:6px;font-size:11.5px;padding:1px 0}
@@ -506,7 +509,7 @@ body.split #map2{display:block}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 5.00">v5.00</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 5.01">v5.01</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -837,6 +840,8 @@ body.split #map2{display:block}
           <label>Transparencia <span id="vOpV">0 %</span><input type="range" id="vOp" min="0" max="95" step="5" value="0"></label>
           <label><span><input type="checkbox" id="vMask" checked> Enmascarar nubes (SCL/QA)</span><span><input type="checkbox" id="vShow" checked> Mostrar en el mapa</span></label>
         </div>
+        <div class="srow" style="margin-top:6px"><button class="btn warn" id="vToggle" type="button" title="Muestra u oculta la escena en el mapa (on/off)">👁 Dejar de ver la escena</button>
+          <label class="small" title="Lee las bandas directamente del satélite por teselas: 10 m reales (Sentinel-2) o 30 m (Landsat) en cualquier zoom"><input type="checkbox" id="vNative" checked> Desplegar a resolución nativa</label></div>
         <div class="srow" style="margin-top:6px"><button class="btn" id="vFull" title="Lee el color verdadero (TCI) de Sentinel-2 directo del COG, a 10 m reales en cualquier zoom">Color verdadero a resolución completa</button><button class="btn warn" id="vFullOff">Quitar</button></div>
         <div id="vFullInfo" class="small muted"></div>
         <div id="vLegend"></div>
@@ -850,6 +855,10 @@ body.split #map2{display:block}
         <div class="srow" style="margin-top:6px"><button class="btn green" id="cDelta" title="Calcula el índice elegido en «Antes» y «Después» y despliega la diferencia (después − antes) en el mapa">Generar capa Δ</button>
           <button class="btn" id="cDeltaTif" title="Capa Δ en GeoTIFF Float32 (valores reales, EPSG:3857)">Descargar Δ GeoTIFF</button><button class="btn" id="cDeltaPng" title="Capa Δ coloreada en PNG con archivo de mundo">Descargar Δ PNG + PGW</button></div>
         <div id="cDeltaInfo" class="small"></div>
+        <h3 style="margin-top:10px">Índices de cada escena (Antes y Después)</h3>
+        <div class="srow"><label class="small">Índice para ver y descargar <select class="i" id="cIdx2"><option>NDVI</option><option>EVI</option><option>GCI</option><option>MSAVI</option><option>NDMI</option><option>SAVI</option><option>NBR</option><option value="IBI">IBI</option></select></label>
+          <button class="btn green" id="cIdxRun" type="button" title="Calcula los 7 índices e IBI por separado en «Antes» y en «Después»">Analizar índices de ambas escenas</button></div>
+        <div id="cIdxOut" class="small"></div>
       </div>
 
       <h2>4. Análisis de biomasa</h2>
@@ -3857,6 +3866,7 @@ function renderSatResults(dropped = 0) {
       <div class="acts"><button class="btn green" data-sv="${k}">Ver</button><button class="btn" data-sf="${k}">Huella</button><button class="btn" data-sd="${k}">Descargar</button><button class="btn" data-sm="${k}">Metadatos</button></div>
       ${it.readable || it.demo ? '' : '<div class="small" style="grid-column:1/-1;color:var(--danger)">Bandas no legibles desde el navegador (enlace s3 o de acceso restringido); use Planetary Computer.</div>'}</article>`;
   }).join('');
+  setTimeout(syncViewBtns, 0);
   $$('#sRes img[data-thumb]').forEach(img => { img.onerror = () => { const d = document.createElement('div'); d.className = 'th ph'; d.textContent = 'Sin miniatura'; img.replaceWith(d); }; });
 }
 function fillSceneSelects() {
@@ -3935,6 +3945,7 @@ async function readScene(it, g, signal, onStep) {
       let n = 0, lo = 0; const bl = raw.blue;
       for (let p = 0; p < P; p += 7) { if (idx[p] < 0) continue; const v = bl[idx[p]]; if (v > 0) { n++; if (v < 1000) lo++; } }
       if (n > 50 && lo / n > 0.5) { offFix = 0.1; it.harmonized = true; }
+      if (n > 50) it.harmChecked = true;
     }
     for (const k of keys) {
       const a = it.assets[k], src = raw[k], out = new Float32Array(P).fill(NaN);
@@ -4117,8 +4128,10 @@ function setLegend(mode, title) {
 const satOpacity = () => 1 - (+$('#vOp').value) / 100;
 function mkOverlay(cv, g) { return L.imageOverlay(cv.toDataURL('image/png'), g.bounds, { pane: 'satPane', opacity: satOpacity(), interactive: false, className: 'satimg' }); }
 function removeSatOverlays() {
-  ['ov', 'ovA', 'ovB', 'hiOv'].forEach(k => { if (SAT[k]) { map.removeLayer(SAT[k]); SAT[k] = null; } });
+  ['ov', 'ovA', 'ovB', 'hiOv', 'nat', 'natA', 'natB'].forEach(k => { if (SAT[k]) { map.removeLayer(SAT[k]); SAT[k] = null; } });
   if (SAT.ov2 && SAT.map2) { SAT.map2.removeLayer(SAT.ov2); SAT.ov2 = null; }
+  if (SAT.natB2) { if (SAT.map2) SAT.map2.removeLayer(SAT.natB2); SAT.natB2 = null; }
+  if (map.getPane('satPaneB')) map.getPane('satPaneB').style.clipPath = '';
   satLeg.getContainer().style.display = 'none';
 }
 function sceneTitle(sc) { return (sc.item.demo ? '[EJEMPLO] ' : '') + sc.item.sat + ' · ' + fmtDate(sc.item.date); }
@@ -4143,7 +4156,7 @@ async function viewScene(it, mode) {
 async function sceneFromSel(sel) { const k = $(sel).value; if (k === '') return null; const it = SAT.items[+k]; return it ? loadSceneUI(it) : null; }
 /** Redibuja según modo, escena activa y comparador */
 async function redrawSat() {
-  removeSatOverlays(); setSwipeUI(false); setSplit(false);
+  removeSatOverlays(); setSwipeUI(false); setSplit(false); syncViewBtns();
   if (!$('#vShow').checked) return;
   const mode = $('#vMode').value, cmp = $('#cMode').value;
   try {
@@ -4159,13 +4172,23 @@ async function redrawSat() {
       if (!A || !B) { toast('Elija las escenas «Antes» y «Después» para comparar.', 'warn'); $('#cMode').value = 'off'; return redrawSat(); }
       const cvA = renderMode(A, mode), cvB = renderMode(B, mode);
       SAT.lastCanvas = { cv: cvB, g: B.g, name: mode + '_despues' };
-      if (cmp === 'swipe') { SAT.ovA = mkOverlay(cvA, A.g).addTo(map); SAT.ovB = mkOverlay(cvB, B.g).addTo(map); setSwipeUI(true, sceneTitle(A), sceneTitle(B)); }
-      else { SAT.ovA = mkOverlay(cvA, A.g).addTo(map); setSplit(true, cvB, B.g, sceneTitle(A), sceneTitle(B)); }
-      setLegend(mode, MODE_NAMES[mode] || mode); return;
+      const nat = canNative(A.item, mode) && canNative(B.item, mode);
+      if (cmp === 'swipe') {
+        if (nat) { SAT.natA = natLayer(A.item, mode).addTo(map); SAT.natB = natLayer(B.item, mode, 'satPaneB').addTo(map); }
+        else { SAT.ovA = mkOverlay(cvA, A.g).addTo(map); SAT.ovB = mkOverlay(cvB, B.g).addTo(map); }
+        setSwipeUI(true, sceneTitle(A), sceneTitle(B));
+      } else {
+        if (nat) SAT.natA = natLayer(A.item, mode).addTo(map); else SAT.ovA = mkOverlay(cvA, A.g).addTo(map);
+        setSplit(true, cvB, B.g, sceneTitle(A), sceneTitle(B));
+        if (nat) { SAT.map2.removeLayer(SAT.ov2); SAT.ov2 = null; SAT.natB2 = natLayer(B.item, mode).addTo(SAT.map2); }
+      }
+      setLegend(mode, (MODE_NAMES[mode] || mode) + (nat ? ' · resolución nativa' : '')); return;
     }
     const sc = SAT.active; if (!sc) return;
     const cv = renderMode(sc, mode); SAT.lastCanvas = { cv, g: sc.g, name: mode + '_' + isoDay(sc.item.date) };
-    SAT.ov = mkOverlay(cv, sc.g).addTo(map); setLegend(mode, (MODE_NAMES[mode] || mode) + ' · ' + sceneTitle(sc));
+    const nat = canNative(sc.item, mode);
+    if (nat) SAT.nat = natLayer(sc.item, mode).addTo(map); else SAT.ov = mkOverlay(cv, sc.g).addTo(map);
+    setLegend(mode, (MODE_NAMES[mode] || mode) + ' · ' + sceneTitle(sc) + (nat ? ` · ${sc.item.res} m nativos` : ''));
   } catch (e) { toast('No se pudo dibujar: ' + esc(e.message), 'warn'); }
 }
 // Swipe vertical (cortina) sobre el mismo mapa
@@ -4180,10 +4203,12 @@ function setSwipeUI(on, la, lb) {
   updateSwipe();
 }
 function updateSwipe() {
-  if (!SAT.ovB || swipeBar.style.display === 'none') return;
+  if ((!SAT.ovB && !SAT.natB) || swipeBar.style.display === 'none') return;
   const W = map.getSize().x, x = Math.max(0, Math.min(W, SAT.swipeX)); swipeBar.style.left = x + 'px';
+  if (SAT.natB) { const lx = map.containerPointToLayerPoint([x, 0]).x; map.getPane('satPaneB').style.clipPath = `polygon(${lx}px -1000000px, 1000000px -1000000px, 1000000px 1000000px, ${lx}px 1000000px)`; }
   // Etiquetas junto a la cortina (a cada lado), para que no queden bajo los paneles del mapa
   swL.style.left = 'auto'; swL.style.right = (W - x + 10) + 'px'; swR.style.left = (x + 10) + 'px'; swR.style.right = 'auto'; swL.style.top = swR.style.top = '50%'; swL.style.transform = swR.style.transform = 'translateY(30px)';
+  if (!SAT.ovB) { swL.style.left = 'auto'; swL.style.right = (W - x + 10) + 'px'; swR.style.left = (x + 10) + 'px'; swR.style.right = 'auto'; swL.style.top = swR.style.top = '50%'; swL.style.transform = swR.style.transform = 'translateY(30px)'; return; }
   const img = SAT.ovB.getElement(); if (!img) return;
   const nw = map.latLngToContainerPoint(SAT.ovB.getBounds().getNorthWest()), se = map.latLngToContainerPoint(SAT.ovB.getBounds().getSouthEast());
   const cut = Math.max(0, Math.min(se.x - nw.x, x - nw.x));
@@ -4440,27 +4465,28 @@ function demoSeries(n) {
 /* ---------- 14. Descargas ---------- */
 /** Escritor GeoTIFF mínimo: Float32, varias bandas intercaladas, una tira, georreferencia por GeoKeys (EPSG) */
 function writeGeoTIFF(bands, w, h, geo) {
-  const spp = bands.length, dataBytes = w * h * spp * 4, tags = [];
+  const spp = bands.length, typ = geo.type || 'f32', bpsz = typ === 'u8' ? 1 : typ === 'u16' ? 2 : 4, dataBytes = w * h * spp * bpsz, tags = [];
   const T = (tag, type, vals) => tags.push({ tag, type, vals: Array.isArray(vals) ? vals : [vals] });
   const isGeo = geo.epsg === 4326;
-  const desc = `<GDALMetadata>${(geo.names || []).map((n, k) => `<Item name="DESCRIPTION" sample="${k}" role="description">${String(n).normalize('NFD').replace(/µ/g, 'u').replace(/[^\x20-\x7e]/g, '').replace(/[<>&"]/g, '')}</Item>`).join('')}</GDALMetadata>`;
-  T(256, 4, w); T(257, 4, h); T(258, 3, new Array(spp).fill(32)); T(259, 3, 1); T(262, 3, 1); T(273, 4, 0); T(277, 3, spp); T(278, 4, h); T(279, 4, dataBytes); T(284, 3, 1);
+  const asc = x => String(x).normalize('NFD').replace(/µ/g, 'u').replace(/[^\x20-\x7e]/g, '').replace(/[<>&"]/g, '');
+  const desc = `<GDALMetadata>${(geo.names || []).map((n, k) => `<Item name="DESCRIPTION" sample="${k}" role="description">${asc(n)}</Item>`).join('')}${(geo.scales || []).map((v, k) => v == null ? '' : `<Item name="SCALE" sample="${k}" role="scale">${v}</Item><Item name="OFFSET" sample="${k}" role="offset">${(geo.offsets || [])[k] || 0}</Item>`).join('')}${geo.meta ? Object.entries(geo.meta).map(([a, b]) => `<Item name="${asc(a)}">${asc(b)}</Item>`).join('') : ''}</GDALMetadata>`;
+  T(256, 4, w); T(257, 4, h); T(258, 3, new Array(spp).fill(bpsz * 8)); T(259, 3, 1); T(262, 3, geo.rgb && spp === 3 ? 2 : 1); T(273, 4, 0); T(277, 3, spp); T(278, 4, h); T(279, 4, dataBytes); T(284, 3, 1);
   if (spp > 1) T(338, 3, new Array(spp - 1).fill(0));
-  T(339, 3, new Array(spp).fill(3));
+  T(339, 3, new Array(spp).fill(typ === 'f32' ? 3 : 1));
   T(33550, 12, [geo.px, geo.py, 0]); T(33922, 12, [0, 0, 0, geo.x0, geo.y0, 0]);
   T(34735, 3, [1, 1, 0, 3, 1024, 0, 1, isGeo ? 2 : 1, 1025, 0, 1, 1, isGeo ? 2048 : 3072, 0, 1, geo.epsg]);
-  T(42112, 2, desc); T(42113, 2, 'nan');
+  T(42112, 2, desc); T(42113, 2, typ === 'f32' ? 'nan' : String(geo.nodata ?? 0));
   const size = { 2: 1, 3: 2, 4: 4, 12: 8 }, cnt = t => t.type === 2 ? t.vals[0].length + 1 : t.vals.length;
   const ifdSize = 2 + tags.length * 12 + 4; let extra = 0;
   tags.forEach(t => { const b = cnt(t) * size[t.type]; if (b > 4) { t.off = 8 + ifdSize + extra; extra += b + (b % 2); } });
-  const dataOff = 8 + ifdSize + extra, buf = new ArrayBuffer(dataOff + dataBytes), dv = new DataView(buf);
+  const dataOff = Math.ceil((8 + ifdSize + extra) / 4) * 4, buf = new ArrayBuffer(dataOff + dataBytes), dv = new DataView(buf);
   tags.find(t => t.tag === 273).vals = [dataOff];
   dv.setUint16(0, 0x4949); dv.setUint16(2, 42, true); dv.setUint32(4, 8, true); dv.setUint16(8, tags.length, true);
   const put = (o, t) => { if (t.type === 2) { const s = t.vals[0]; for (let q = 0; q < s.length; q++) dv.setUint8(o + q, s.charCodeAt(q) & 0x7f); dv.setUint8(o + s.length, 0); return; } t.vals.forEach((v, q) => { if (t.type === 3) dv.setUint16(o + q * 2, v, true); else if (t.type === 4) dv.setUint32(o + q * 4, v, true); else dv.setFloat64(o + q * 8, v, true); }); };
   tags.forEach((t, k) => { const o = 10 + k * 12; dv.setUint16(o, t.tag, true); dv.setUint16(o + 2, t.type, true); dv.setUint32(o + 4, cnt(t), true); if (t.off != null) { dv.setUint32(o + 8, t.off, true); put(t.off, t); } else put(o + 8, t); });
   dv.setUint32(10 + tags.length * 12, 0, true);
-  const f32 = new Float32Array(buf, dataOff, w * h * spp);
-  for (let p = 0, o = 0; p < w * h; p++) for (let b = 0; b < spp; b++) f32[o++] = bands[b][p];
+  const out = new (typ === 'u8' ? Uint8Array : typ === 'u16' ? Uint16Array : Float32Array)(buf, dataOff, w * h * spp);
+  for (let p = 0, o = 0; p < w * h; p++) for (let b = 0; b < spp; b++) out[o++] = bands[b][p];
   return buf;
 }
 /** Recorte AOI: bandas de reflectancia + índice del modo actual. En la grilla nativa (UTM) si existe; si no, en Web Mercator */
@@ -4491,7 +4517,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v5.00. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v5.01. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4513,7 +4539,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v5.00', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v5.01', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -4526,6 +4552,11 @@ function openDownloads(it) {
   $('#modalBox').innerHTML = `<h3>Descargar escena</h3>${it.demo ? '<span class="demoTag">EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO</span><p class="small">Esta escena es de ejemplo: no hay archivos originales para descargar. Sí puede exportar el recorte, la imagen y los resultados calculados.</p>' : ''}
     <p class="small"><b>${esc(it.sat)} · ${fmtDate(it.date)}</b></p>
     ${it.demo ? '' : `<p class="small"><b>Escena original COG y bandas individuales</b> (archivos completos del satélite):</p><ul class="small" id="dlLinks" style="max-height:30vh;overflow:auto">${links || '<li>Sin enlaces https disponibles</li>'}</ul>${pcNote}`}
+    ${it.demo || !it.readable ? '' : (() => { const e3 = natEstimate(it, 3, 1), e7 = natEstimate(it, 7, 2), e1 = natEstimate(it, 1, 4), big = e3.px > NAT_MAXPX;
+      return `<p class="small"><b>Mosaico a resolución nativa (${it.res} m), recortado al AOI</b> · ~${fmt(e3.px / 1e6, 1)} millones de píxeles por banda${big ? ' · <span style="color:var(--danger)">AOI demasiado grande para el navegador: achíquelo</span>' : ''}</p>
+      <div class="btns"><button class="btn green" data-x="nrgb" title="RGB 8 bits, se abre como foto en QGIS/ArcGIS">Color verdadero RGB (~${fmt(e3.mb, 0)} MB)</button><button class="btn" data-x="nbands" title="Azul, Verde, Rojo, NIR, SWIR1, SWIR2 y máscara SCL/QA; valores originales de 16 bits">6 bandas + máscara (~${fmt(e7.mb, 0)} MB)</button>
+      <label class="small">Índice <select class="i" id="dlIdx">${[...INDICES, 'IBI'].map(n => `<option>${n}</option>`).join('')}</select></label><button class="btn" data-x="nidx" title="Float32">Índice (~${fmt(e1.mb, 0)} MB)</button><button class="btn" data-x="nall" title="7 índices + IBI, Float32">Todos los índices (~${fmt(e1.mb * 8, 0)} MB)</button></div>`; })()}
+    <p class="small"><b>Desde la grilla de análisis</b> (escena visualizada):</p>
     <div class="btns"><button class="btn" data-x="meta">Metadatos JSON</button><button class="btn" data-x="tif">Recorte AOI GeoTIFF</button><button class="btn" data-x="png">PNG + PGW</button><button class="btn" data-x="csv">CSV</button><button class="btn" data-x="json">JSON</button></div>
     <p class="small muted">El recorte, el PNG y los resultados usan la escena visualizada. Si no es esta, se cargará primero.</p>
     <div class="btns" style="justify-content:flex-end"><button class="btn green" data-x="close">Cerrar</button></div>`;
@@ -4538,6 +4569,10 @@ function openDownloads(it) {
     if (x === 'meta') return downloadMetaJSON(it);
     if (x === 'csv') return statsCSV();
     if (x === 'json') return resultsJSON();
+    if (x === 'nrgb') return dlNativeRGB(it);
+    if (x === 'nbands') return dlNativeBands(it);
+    if (x === 'nidx') return dlNativeIdx(it, [$('#dlIdx').value]);
+    if (x === 'nall') return dlNativeIdx(it, [...INDICES, 'IBI']);
     if (!SAT.active || SAT.active.item !== it) { $('#modal').style.display = 'none'; const sc = await viewScene(it); if (!sc) return; }
     if (x === 'tif') exportGeoTIFF(); else if (x === 'png') exportPNG();
   };
@@ -5124,7 +5159,7 @@ async function mosFromUrl() {
   $('#sClearRes').onclick = () => { SAT.run++; SAT.items = []; SAT.src = {}; SAT.active = null; $('#sRes').innerHTML = ''; $('#sResHead').innerHTML = ''; $('#sInterp').innerHTML = ''; $('#sStatus').innerHTML = ''; SAT.fpLyr.clearLayers(); clearSatOutputs(); fillSceneSelects(); };
   $('#sRes').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const k = +(b.dataset.sv ?? b.dataset.sf ?? b.dataset.sd ?? b.dataset.sm); const it = SAT.items[k]; if (!it) return;
-    if (b.dataset.sv != null) viewScene(it); else if (b.dataset.sf != null) showFootprint(it); else if (b.dataset.sd != null) openDownloads(it); else showMeta(it);
+    if (b.dataset.sv != null) { if ($('#vShow').checked && SAT.active && SAT.active.item === it) { $('#vShow').checked = false; redrawSat(); } else { $('#vShow').checked = true; viewScene(it); } } else if (b.dataset.sf != null) showFootprint(it); else if (b.dataset.sd != null) openDownloads(it); else showMeta(it);
   };
   $('#vScene').onchange = () => { const it = SAT.items[+$('#vScene').value]; if (it) viewScene(it); };
   $('#vMode').onchange = () => {
@@ -5132,9 +5167,12 @@ async function mosFromUrl() {
     if (m === 'DELTA' && $('#cMode').value !== 'off') $('#cMode').value = 'off';   // la capa Δ ya combina las dos fechas: se muestra sola
     if (m === 'DELTA' || SAT.active || $('#cMode').value !== 'off') redrawSat();
   };
-  $('#vOp').oninput = () => { $('#vOpV').textContent = $('#vOp').value + ' %'; const o = satOpacity(); ['ov', 'ovA', 'ovB'].forEach(k => SAT[k] && SAT[k].setOpacity(o)); if (SAT.ov2) SAT.ov2.setOpacity(o); };
+  $('#vOp').oninput = () => { $('#vOpV').textContent = $('#vOp').value + ' %'; const o = satOpacity(); ['ov', 'ovA', 'ovB', 'nat', 'natA', 'natB'].forEach(k => SAT[k] && SAT[k].setOpacity(o)); if (SAT.ov2) SAT.ov2.setOpacity(o); if (SAT.natB2) SAT.natB2.setOpacity(o); };
   $('#vMask').onchange = () => { redrawSat(); if (SAT.stats) runStats(); };
   $('#vShow').onchange = redrawSat;
+  $('#vToggle').onclick = () => { $('#vShow').checked = !$('#vShow').checked; if ($('#vShow').checked && !SAT.active && $('#cMode').value === 'off' && $('#vMode').value !== 'DELTA') { const it = SAT.items[+$('#vScene').value]; if (it) return viewScene(it); } redrawSat(); };
+  $('#vNative').checked = store.get('v_native', true); $('#vNative').onchange = () => { store.set('v_native', $('#vNative').checked); redrawSat(); };
+  $('#cIdxRun').onclick = cmpIdxRun;
   // Comparador: siempre redibuja (también al desactivarlo, para quitar la cortina o el segundo mapa).
   // Si la vista está en «Cambio Δ», vuelve al último modo de una sola escena, porque el comparador muestra dos escenas.
   $('#cMode').onchange = () => {
@@ -5155,6 +5193,262 @@ async function mosFromUrl() {
   $$('.tabs button').find(b => b.dataset.tab === 'sat').addEventListener('click', refreshAoiDrawList);
   refreshAoiDrawList();
 })();
+/* ---------- 16b. Escenas a resolución nativa: despliegue por teselas, descarga del mosaico e índices por escena (v5.01) ---------- */
+map.createPane('satPaneB'); map.getPane('satPaneB').style.zIndex = 351; map.getPane('satPaneB').style.pointerEvents = 'none';
+const NAT_MAXPX = 25e6;   // máximo de píxeles por banda en una descarga nativa (~50 × 50 km a 10 m)
+const NAT_MODES = new Set(['tc', 'fc', ...INDICES, 'IBI', 'STRESS', 'CLS']);
+const MODE_BANDS = { tc: ['red', 'green', 'blue'], fc: ['nir', 'red', 'green'], NDVI: ['red', 'nir'], SAVI: ['red', 'nir'], MSAVI: ['red', 'nir'], EVI: ['blue', 'red', 'nir'], GCI: ['green', 'nir'], NDMI: ['nir', 'swir16'], NBR: ['nir', 'swir22'], CLS: ['green', 'red', 'nir'] };
+const modeBands = m => [...new Set([...(MODE_BANDS[m] || ['blue', 'green', 'red', 'nir', 'swir16']), 'red', 'nir'])];   // rojo y NIR siempre: definen los píxeles válidos
+const natOn = () => !$('#vNative') || $('#vNative').checked;
+const _bandTiff = new Map();
+/** Abre (y guarda) el GeoTIFF remoto de una banda de la escena */
+async function bandTiff(it, k) {
+  const key = it.prov + '|' + it.id + '|' + k;
+  if (_bandTiff.has(key)) return _bandTiff.get(key);
+  const p = (async () => { const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF'); return GT.fromUrl(await pcSign(it, it.assets[k].href), { allowFullFile: false }); })();
+  _bandTiff.set(key, p); p.catch(() => _bandTiff.delete(key));
+  while (_bandTiff.size > 48) _bandTiff.delete(_bandTiff.keys().next().value);
+  return p;
+}
+/** Desfase de reflectancia de la banda, con la corrección de armonización de Sentinel-2 ya detectada */
+const bandOff = (it, k) => it.assets[k].offset + (it.harmonized ? 0.1 : 0);
+/** Detecta en datos crudos del azul si Sentinel-2 ya viene armonizado (sin el +1000) aunque el catálogo declare offset −0,1 */
+function checkHarm(it, blue) {
+  if (it.harmChecked || !it.isS2 || !it.assets.blue || Math.abs(it.assets.blue.offset + 0.1) > 1e-9 || !blue) return;
+  let n = 0, lo = 0; for (let q = 0; q < blue.length; q += 3) { const v = blue[q]; if (v > 0) { n++; if (v < 1000) lo++; } }
+  if (n > 50) { it.harmChecked = true; if (lo / n > 0.5) it.harmonized = true; }
+}
+/** Capa de teselas que lee las bandas de la escena a resolución nativa y las pinta con el mismo modo que la grilla */
+const SceneLayer = L.GridLayer.extend({
+  options: { pane: 'satPane', maxZoom: 22, tileSize: 256, updateWhenIdle: true, keepBuffer: 1, className: 'satnat' },
+  initialize(opt) {
+    L.GridLayer.prototype.initialize.call(this, opt);
+    const it = opt.it; this._crs = epsgDef(it.epsg); this._fwd = proj4('EPSG:4326', this._crs).forward;
+    const b = opt.clip && SAT.aoi ? SAT.aoi.bbox : it.bbox; this.options.bounds = L.latLngBounds([b[1], b[0]], [b[3], b[2]]);
+  },
+  createTile(c, done) {
+    const tile = document.createElement('canvas'); tile.width = tile.height = 256;
+    this._draw(tile, c).then(() => done(null, tile), err => { this.fire('tileerr', { err }); done(null, tile); });
+    return tile;
+  },
+  async _draw(tile, coords) {
+    const it = this.options.it, mode = this.options.mode, sz = 256, N = 16, z = coords.z, crsMap = this._map.options.crs;
+    const px0 = coords.x * sz, py0 = coords.y * sz;
+    const gx = new Float64Array((N + 1) * (N + 1)), gy = new Float64Array((N + 1) * (N + 1));
+    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const ll = crsMap.pointToLatLng(L.point(px0 + i * sz / N, py0 + j * sz / N), z), c = this._fwd([ll.lng, ll.lat]), q = j * (N + 1) + i;
+      gx[q] = c[0]; gy[q] = c[1]; if (c[0] < mnx) mnx = c[0]; if (c[0] > mxx) mxx = c[0]; if (c[1] < mny) mny = c[1]; if (c[1] > mxy) mxy = c[1];
+    }
+    const keys = [...modeBands(mode)]; if (maskOn() && it.assets.mask) keys.push('mask');
+    if (it.isS2 && !it.harmChecked && !keys.includes('blue')) keys.push('blue');
+    const tiffs = await Promise.all(keys.map(k => bandTiff(it, k)));
+    if (!this._bb) { const im = await tiffs[0].getImage(); this._bb = im.getBoundingBox(); }
+    const bb = this._bb, cx0 = Math.max(mnx, bb[0]), cx1 = Math.min(mxx, bb[2]), cy0 = Math.max(mny, bb[1]), cy1 = Math.min(mxy, bb[3]);
+    if (!(cx1 > cx0 && cy1 > cy0)) return;
+    const w = Math.max(1, Math.min(1024, Math.round(sz * (cx1 - cx0) / (mxx - mnx)) + 2)), h = Math.max(1, Math.min(1024, Math.round(sz * (cy1 - cy0) / (mxy - mny)) + 2));
+    const raw = await Promise.all(tiffs.map(t => t.readRasters({ bbox: [cx0, cy0, cx1, cy1], width: w, height: h, interleave: false, fillValue: 0, resampleMethod: 'nearest' }).then(r => r[0])));
+    const R = {}; keys.forEach((k, q) => { R[k] = raw[q]; });
+    checkHarm(it, R.blue);
+    const P = sz * sz, b = {}, inside = new Uint8Array(P), cloud = new Uint8Array(P), sx = w / (cx1 - cx0), sy = h / (cy1 - cy0), cell = sz / N;
+    for (const k of BANDS) b[k] = new Float32Array(P).fill(NaN);
+    const sc0 = {}; for (const k of keys) if (k !== 'mask') sc0[k] = [it.assets[k].scale, bandOff(it, k)];
+    for (let y = 0; y < sz; y++) {
+      const fj = y / cell, j0 = Math.min(N - 1, Math.floor(fj)), ty = fj - j0;
+      for (let x = 0; x < sz; x++) {
+        const fi = x / cell, i0 = Math.min(N - 1, Math.floor(fi)), tx = fi - i0, q = j0 * (N + 1) + i0;
+        const nx = (gx[q] * (1 - tx) + gx[q + 1] * tx) * (1 - ty) + (gx[q + N + 1] * (1 - tx) + gx[q + N + 2] * tx) * ty;
+        const ny = (gy[q] * (1 - tx) + gy[q + 1] * tx) * (1 - ty) + (gy[q + N + 1] * (1 - tx) + gy[q + N + 2] * tx) * ty;
+        const c = Math.floor((nx - cx0) * sx), rr = Math.floor((cy1 - ny) * sy);
+        if (c < 0 || c >= w || rr < 0 || rr >= h) continue;
+        const p = rr * w + c, o = y * sz + x;
+        for (const k in sc0) { const v = R[k][p]; if (v !== 0) b[k][o] = v * sc0[k][0] + sc0[k][1]; }
+        if (R.mask) { const m = R.mask[p]; cloud[o] = it.isS2 ? (SCL_BAD.has(m) ? 1 : 0) : ((m & 0b11111) ? 1 : 0); }
+        inside[o] = 1;
+      }
+    }
+    const cv = renderMode({ item: it, g: { W: sz, H: sz, inside }, b, cloud, idx: {} }, mode);
+    const ctx = tile.getContext('2d'); ctx.drawImage(cv, 0, 0);
+    if (this.options.clip && SAT.aoi) {   // recorte exacto al polígono del AOI
+      ctx.globalCompositeOperation = 'destination-in'; ctx.beginPath();
+      for (const ring of ringsOf(SAT.aoi.geom)) ring.forEach((c, k) => { const pt = crsMap.latLngToPoint(L.latLng(c[1], c[0]), z); const X = pt.x - px0, Y = pt.y - py0; if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
+      ctx.fillStyle = '#000'; ctx.fill('evenodd'); ctx.globalCompositeOperation = 'source-over';
+    }
+  },
+});
+function natLayer(it, mode, pane = 'satPane') {
+  const l = new SceneLayer({ it, mode, pane, clip: true, opacity: satOpacity() });
+  l.on('tileerr', ev => { if (!l._warned) { l._warned = true; toast('Parte de la imagen nativa no se pudo leer (' + esc(/fetch|network|CORS/i.test(ev.err && ev.err.message || '') ? 'sin conexión o bloqueado (CORS)' : String(ev.err && ev.err.message || ev.err).slice(0, 80)) + ').', 'warn', 7000); } });
+  return l;
+}
+const canNative = (it, mode) => natOn() && it && !it.demo && it.readable && it.epsg && NAT_MODES.has(mode);
+/** Actualiza el botón on/off de la escena y el de su tarjeta */
+function syncViewBtns() {
+  const on = $('#vShow').checked, act = SAT.active && SAT.active.item;
+  const t = $('#vToggle'); if (t) { t.textContent = on ? '👁 Dejar de ver la escena' : '👁 Ver la escena'; t.classList.toggle('warn', on); t.classList.toggle('green', !on); }
+  $$('#sRes [data-sv]').forEach(b => { const it = SAT.items[+b.dataset.sv], vis = on && act === it; b.textContent = vis ? 'Dejar de ver' : 'Ver'; b.classList.toggle('warn', vis); b.classList.toggle('green', !vis); });
+}
+
+/* ---- Lectura nativa del AOI completo (para descargas) ---- */
+/** Rasteriza el AOI (regla par-impar) sobre una grilla nativa; devuelve 1 = dentro */
+function maskNative(rings, x0, y1, res, W, H) {
+  const m = new Uint8Array(W * H), xs = [];
+  for (let j = 0; j < H; j++) {
+    const y = y1 - (j + 0.5) * res; xs.length = 0;
+    for (const r of rings) for (let q = 0; q < r.length - 1; q++) { const [ax, ay] = r[q], [bx, by] = r[q + 1]; if ((ay > y) !== (by > y)) xs.push(ax + (y - ay) / (by - ay) * (bx - ax)); }
+    xs.sort((a, b) => a - b);
+    for (let q = 0; q + 1 < xs.length; q += 2) { const i0 = Math.max(0, Math.ceil((xs[q] - x0) / res - 0.5)), i1 = Math.min(W - 1, Math.floor((xs[q + 1] - x0) / res - 0.5)); for (let i = i0; i <= i1; i++) m[j * W + i] = 1; }
+  }
+  return m;
+}
+/** Grilla nativa del AOI para la escena: CRS de la escena, píxel de la resolución pedida y alineado al origen del archivo */
+async function natGrid(it, res, refKey = 'red') {
+  if (!SAT.aoi) throw new Error('defina primero el área de interés');
+  if (!it.readable || !it.epsg) throw new Error('las bandas de esta escena no se pueden leer desde el navegador');
+  const crs = epsgDef(it.epsg), fwd = proj4('EPSG:4326', crs).forward;
+  const rings = ringsOf(SAT.aoi.geom).map(r => r.map(c => fwd(c)));
+  let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+  for (const r of rings) for (const [x, y] of r) { if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; }
+  const im = await (await bandTiff(it, refKey)).getImage(), o = im.getOrigin(), bb = im.getBoundingBox();
+  const x0 = Math.max(bb[0], o[0] + Math.floor((mnx - o[0]) / res) * res), y1 = Math.min(bb[3], o[1] - Math.floor((o[1] - mxy) / res) * res);
+  const x1 = Math.min(bb[2], o[0] + Math.ceil((mxx - o[0]) / res) * res), y0 = Math.max(bb[1], o[1] - Math.ceil((o[1] - mny) / res) * res);
+  const W = Math.round((x1 - x0) / res), H = Math.round((y1 - y0) / res);
+  if (!(W > 0 && H > 0)) throw new Error('la escena no cubre el AOI');
+  return { crs, epsg: it.epsg, x0, y1, x1, y0, res, W, H, rings };
+}
+const natEstimate = (it, nb, bytes) => { const res = it.res, px = SAT.aoi ? SAT.aoi.area / (res * res) * 1.25 : 0; return { px, mb: px * nb * bytes / 1048576 }; };
+/** Lee bandas completas del AOI a la grilla nativa (las de 20 m se remuestrean al vecino más cercano a 10 m) */
+async function natRead(it, G, keys, label) {
+  if (G.W * G.H > NAT_MAXPX) throw new Error(`el AOI requiere ${fmt(G.W * G.H / 1e6, 1)} millones de píxeles por banda a ${G.res} m; el navegador admite hasta ${fmt(NAT_MAXPX / 1e6, 0)} millones. Use un AOI más chico (por ejemplo un predio) o descargue la escena original completa con los enlaces de arriba`);
+  const out = {}; let done = 0;
+  await Promise.all(keys.map(async k => {
+    const t = await bandTiff(it, k);
+    out[k] = (await t.readRasters({ bbox: [G.x0, G.y0, G.x1, G.y1], width: G.W, height: G.H, interleave: false, fillValue: 0, resampleMethod: 'nearest' }))[0];
+    showLoading(`${label}: ${++done} de ${keys.length} bandas leídas (${fmt(G.W, 0)} × ${fmt(G.H, 0)} px a ${G.res} m)…`, 0.1 + 0.8 * done / keys.length);
+  }));
+  G.inside = maskNative(G.rings, G.x0, G.y1, G.res, G.W, G.H);
+  return out;
+}
+const natName = (it, what) => `${it.isS2 ? 'S2' : 'LS'}_${isoDay(it.date)}_${what}_${it.res}m`.replace(/[^\w.-]+/g, '_');
+const natErr = e => toast('No se pudo generar la descarga: ' + esc(/fetch|network|CORS/i.test(e.message) ? 'sin conexión o bloqueado (CORS)' : e.message) + '.', 'warn', 12000);
+/** Mosaico color verdadero RGB 8 bits a resolución nativa (TCI de Sentinel-2; en Landsat se arma desde las bandas) */
+async function dlNativeRGB(it) {
+  try {
+    const tci = it.isS2 && it.assets.visual && it.assets.visual.href;
+    showLoading('Preparando mosaico color verdadero…', 0.05);
+    const G = await natGrid(it, it.res, tci ? 'visual' : 'red');
+    let r, g, b;
+    if (tci) {
+      if (G.W * G.H > NAT_MAXPX) await natRead(it, G, [], '');
+      const t = await bandTiff(it, 'visual'); showLoading(`Leyendo color verdadero (${fmt(G.W, 0)} × ${fmt(G.H, 0)} px a ${G.res} m)…`, 0.3);
+      [r, g, b] = await t.readRasters({ bbox: [G.x0, G.y0, G.x1, G.y1], width: G.W, height: G.H, samples: [0, 1, 2], interleave: false, fillValue: 0, resampleMethod: 'nearest' });
+      G.inside = maskNative(G.rings, G.x0, G.y1, G.res, G.W, G.H);
+    } else {
+      const R = await natRead(it, G, ['red', 'green', 'blue'], 'Color verdadero'); checkHarm(it, R.blue);
+      const cv = (k, v) => v === 0 ? 0 : Math.max(1, st8(v * it.assets[k].scale + bandOff(it, k), 0.25));
+      r = Uint8Array.from(R.red, v => cv('red', v)); g = Uint8Array.from(R.green, v => cv('green', v)); b = Uint8Array.from(R.blue, v => cv('blue', v));
+    }
+    for (let p = 0; p < G.inside.length; p++) if (!G.inside[p]) r[p] = g[p] = b[p] = 0;
+    showLoading('Escribiendo GeoTIFF…', 0.95);
+    const buf = writeGeoTIFF([r, g, b], G.W, G.H, { epsg: G.epsg, x0: G.x0, y0: G.y1, px: G.res, py: G.res, names: ['Rojo', 'Verde', 'Azul'], type: 'u8', rgb: true, nodata: 0, meta: { FUENTE: it.id, FECHA: isoDay(it.date) } });
+    downloadBlob(natName(it, 'color_verdadero') + '.tif', new Blob([buf], { type: 'image/tiff' }));
+    toast(`Mosaico color verdadero descargado: ${fmt(G.W, 0)} × ${fmt(G.H, 0)} px a ${G.res} m, EPSG:${G.epsg}, recortado al AOI.`, 'ok', 8000);
+  } catch (e) { natErr(e); } finally { hideLoading(); }
+}
+/** 6 bandas de reflectancia + máscara de nubes, valores originales de 16 bits (con escala y desfase en los metadatos) */
+async function dlNativeBands(it) {
+  try {
+    showLoading('Preparando bandas…', 0.05);
+    const G = await natGrid(it, it.res), keys = [...BANDS, ...(it.assets.mask ? ['mask'] : [])];
+    const R = await natRead(it, G, keys, 'Bandas espectrales'); checkHarm(it, R.blue);
+    const bands = keys.map(k => { const a = R[k]; for (let p = 0; p < a.length; p++) if (!G.inside[p]) a[p] = 0; return a; });
+    showLoading('Escribiendo GeoTIFF…', 0.95);
+    const buf = writeGeoTIFF(bands, G.W, G.H, { epsg: G.epsg, x0: G.x0, y0: G.y1, px: G.res, py: G.res, type: 'u16', nodata: 0,
+      names: keys.map(k => k === 'mask' ? (it.isS2 ? 'SCL clasificacion de escena' : 'QA_PIXEL') : BAND_NAMES[k]),
+      scales: keys.map(k => k === 'mask' ? null : it.assets[k].scale), offsets: keys.map(k => k === 'mask' ? 0 : +bandOff(it, k).toFixed(4)), meta: { FUENTE: it.id, FECHA: isoDay(it.date), REFLECTANCIA: 'valor x escala + desfase' } });
+    downloadBlob(natName(it, 'bandas') + '.tif', new Blob([buf], { type: 'image/tiff' }));
+    toast(`Bandas descargadas: ${keys.length} bandas de 16 bits, ${fmt(G.W, 0)} × ${fmt(G.H, 0)} px a ${G.res} m (EPSG:${G.epsg}). Reflectancia = valor × ${String(it.assets.red.scale).replace('.', ',')} ${bandOff(it, 'red') < 0 ? '−' : '+'} ${fmt(Math.abs(bandOff(it, 'red')), 2)}.`, 'ok', 9000);
+  } catch (e) { natErr(e); } finally { hideLoading(); }
+}
+/** Índices espectrales a resolución nativa (Float32). names: lista de índices (incluye IBI) */
+async function natIndices(it, names, label) {
+  const G = await natGrid(it, it.res), keys = [...BANDS, ...(maskOn() && it.assets.mask ? ['mask'] : [])];
+  const R = await natRead(it, G, keys, label); checkHarm(it, R.blue);
+  const P = G.W * G.H, sc = BANDS.map(k => [it.assets[k].scale, bandOff(it, k)]), outs = names.map(() => new Float32Array(P).fill(NaN));
+  const fns = names.map(n => n === 'IBI' ? null : IDX_FN[n]), v = new Array(6);
+  showLoading(`${label}: calculando ${names.join(', ')}…`, 0.92);
+  for (let p = 0; p < P; p++) {
+    if (!G.inside[p]) continue;
+    if (R.mask) { const m = R.mask[p]; if (it.isS2 ? SCL_BAD.has(m) : (m & 0b11111)) continue; }
+    let ok = true; for (let q = 0; q < 6; q++) { const x = R[BANDS[q]][p]; if (x === 0) { ok = false; break; } v[q] = x * sc[q][0] + sc[q][1]; }
+    if (!ok) continue;
+    for (let q = 0; q < names.length; q++) {
+      let x; if (fns[q]) x = fns[q](v[0], v[1], v[2], v[3], v[4], v[5]);
+      else x = ibiOf(IDX_FN.EVI(v[0], v[1], v[2], v[3]), IDX_FN.NDVI(v[0], v[1], v[2], v[3]), IDX_FN.GCI(v[0], v[1], v[2], v[3]), IDX_FN.NDMI(v[0], v[1], v[2], v[3], v[4]));
+      outs[q][p] = isFinite(x) ? x : NaN;
+    }
+  }
+  return { G, outs };
+}
+async function dlNativeIdx(it, names, tag) {
+  try {
+    showLoading('Preparando índices…', 0.05);
+    const { G, outs } = await natIndices(it, names, 'Índices ' + (tag || ''));
+    showLoading('Escribiendo GeoTIFF…', 0.97);
+    const buf = writeGeoTIFF(outs, G.W, G.H, { epsg: G.epsg, x0: G.x0, y0: G.y1, px: G.res, py: G.res, names, meta: { FUENTE: it.id, FECHA: isoDay(it.date), MASCARA_NUBES: maskOn() ? 'si' : 'no' } });
+    downloadBlob(natName(it, (tag ? tag + '_' : '') + (names.length === 1 ? names[0] : 'indices')) + '.tif', new Blob([buf], { type: 'image/tiff' }));
+    toast(`${names.length === 1 ? 'Índice ' + names[0] : names.length + ' índices'} descargado${names.length === 1 ? '' : 's'}${tag ? ' (' + esc(tag) + ')' : ''}: Float32, ${fmt(G.W, 0)} × ${fmt(G.H, 0)} px a ${G.res} m, EPSG:${G.epsg}.`, 'ok', 8000);
+  } catch (e) { natErr(e); } finally { hideLoading(); }
+}
+/** PNG coloreado + archivo de mundo de un modo, sobre la grilla de análisis de una escena */
+async function pngOf(sc, mode, name) {
+  const cv = renderMode(sc, mode), g = sc.g;
+  const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
+  const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
+  const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v5.01.\r\n`);
+  downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
+}
+
+/* ---- Comparar: índices de cada escena (Antes y Después) ---- */
+const CMP = { A: null, B: null, st: null };
+async function cmpIdxRun() {
+  if (!SAT.aoi) return toast('Defina primero el área de interés.', 'warn');
+  if ($('#cA').value === '' || $('#cB').value === '') return toast('Elija las escenas «Antes» y «Después».', 'warn');
+  let A, B; try { A = await sceneFromSel('#cA'); B = await sceneFromSel('#cB'); } catch (e) { return toast('No se pudo leer una de las escenas: ' + esc(e.message), 'warn', 9000); }
+  if (!A || !B) return;
+  CMP.A = A; CMP.B = B; const names = [...INDICES, 'IBI'];
+  CMP.st = names.map(n => ({ n, a: statsOf(indexArr(A, n), A.g), b: statsOf(indexArr(B, n), B.g) }));
+  const f3 = x => x == null || !isFinite(x) ? '–' : fmt(x, 3), dm = r => r.a.n && r.b.n ? r.b.mean - r.a.mean : NaN;
+  const vA = validMask(A), vB = validMask(B); let nA = 0, nB = 0; for (let p = 0; p < vA.length; p++) { nA += vA[p]; } for (let p = 0; p < vB.length; p++) nB += vB[p];
+  $('#cIdxOut').innerHTML = `<div class="small"><b>Antes</b>: ${esc(sceneTitle(A))} · ${fmt(nA / Math.max(1, A.g.nIn) * 100, 0)} % del AOI con dato · <b>Después</b>: ${esc(sceneTitle(B))} · ${fmt(nB / Math.max(1, B.g.nIn) * 100, 0)} %</div>
+    <div style="overflow-x:auto"><table class="stbl"><thead><tr><th>Índice</th><th>Antes media</th><th>Antes mediana</th><th>Antes p10–p90</th><th>Después media</th><th>Después mediana</th><th>Después p10–p90</th><th>Δ media</th></tr></thead><tbody>
+    ${CMP.st.map(r => `<tr><td><b>${r.n}</b></td><td>${f3(r.a.mean)}</td><td>${f3(r.a.median)}</td><td>${f3(r.a.p10)} – ${f3(r.a.p90)}</td><td>${f3(r.b.mean)}</td><td>${f3(r.b.median)}</td><td>${f3(r.b.p10)} – ${f3(r.b.p90)}</td><td style="color:${dm(r) < 0 ? 'var(--danger)' : 'inherit'}">${isFinite(dm(r)) ? (dm(r) > 0 ? '+' : '') + fmt(dm(r), 3) : '–'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="small muted">Estadísticas sobre la grilla de análisis (${fmt(A.g.res, 0)} m)${maskOn() ? ', sin nubes ni sombras' : ''}. Las descargas GeoTIFF son a resolución nativa (${A.item.res} m). IBI es heurístico.</div>
+    <div class="cmpdl"><div><b>Antes</b> · ${esc(sceneTitle(A))}<div class="srow"><button class="btn" data-cv="A">Ver índice</button><button class="btn" data-ct="A" title="Índice elegido, GeoTIFF Float32 a resolución nativa">⬇ GeoTIFF</button><button class="btn" data-call="A" title="Los 7 índices + IBI en un GeoTIFF multibanda, resolución nativa">⬇ Todos los índices</button><button class="btn" data-cp="A" title="Índice elegido coloreado, PNG + PGW">⬇ PNG</button></div></div>
+    <div><b>Después</b> · ${esc(sceneTitle(B))}<div class="srow"><button class="btn" data-cv="B">Ver índice</button><button class="btn" data-ct="B">⬇ GeoTIFF</button><button class="btn" data-call="B">⬇ Todos los índices</button><button class="btn" data-cp="B">⬇ PNG</button></div></div>
+    <button class="btn" data-ccsv>⬇ Tabla CSV</button></div>`;
+  toast('Índices calculados para «Antes» y «Después».', 'ok');
+}
+function cmpCSV() {
+  if (!CMP.st) return;
+  const h = ['indice', 'antes_media', 'antes_mediana', 'antes_p10', 'antes_p90', 'antes_min', 'antes_max', 'despues_media', 'despues_mediana', 'despues_p10', 'despues_p90', 'despues_min', 'despues_max', 'delta_media'];
+  const n = x => x == null || !isFinite(x) ? '' : x.toFixed(4);
+  const rows = CMP.st.map(r => [r.n, n(r.a.mean), n(r.a.median), n(r.a.p10), n(r.a.p90), n(r.a.min), n(r.a.max), n(r.b.mean), n(r.b.median), n(r.b.p10), n(r.b.p90), n(r.b.min), n(r.b.max), r.a.n && r.b.n ? n(r.b.mean - r.a.mean) : ''].join(';'));
+  downloadText(`indices_antes_${isoDay(CMP.A.item.date)}_despues_${isoDay(CMP.B.item.date)}.csv`, '﻿' + h.join(';') + '\r\n' + rows.join('\r\n') + '\r\n', 'text/csv');
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('#cIdxOut [data-cv],#cIdxOut [data-ct],#cIdxOut [data-call],#cIdxOut [data-cp],#cIdxOut [data-ccsv]'); if (!b) return;
+  if (b.dataset.ccsv != null) return cmpCSV();
+  const w = b.dataset.cv || b.dataset.ct || b.dataset.call || b.dataset.cp, sc = CMP[w]; if (!sc) return;
+  const idx = $('#cIdx2').value, tag = w === 'A' ? 'antes' : 'despues';
+  if (b.dataset.cv) { if ($('#cMode').value !== 'off') $('#cMode').value = 'off'; $('#vShow').checked = true; const k = SAT.items.indexOf(sc.item); if (k >= 0) $('#vScene').value = k; await viewScene(sc.item, idx); return; }
+  if (sc.item.demo) { if (b.dataset.cp) return pngOf(sc, idx, `${idx}_${tag}_${isoDay(sc.item.date)}`); return toast('Las escenas de EJEMPLO no tienen archivo original: solo puede descargar el PNG.', 'warn'); }
+  if (b.dataset.ct) return dlNativeIdx(sc.item, [idx], tag);
+  if (b.dataset.call) return dlNativeIdx(sc.item, [...INDICES, 'IBI'], tag);
+  if (b.dataset.cp) return pngOf(sc, idx, `${idx}_${tag}_${isoDay(sc.item.date)}`);
+});
+
 /* ---------- 18. Relieve (DTM) activable y Vista 3D (v5.00) ---------- */
 // Fuente: Terrain Tiles en AWS (Open Data, CORS abierto). En Chile proviene de SRTM ~30 m, que es un modelo de SUPERFICIE:
 // sobre bosques mide la copa de los árboles, no el suelo. Se informa así en la leyenda y en la ayuda.
@@ -5463,7 +5757,10 @@ const HELP = {
     <tr><th>Índices</th><td>NDVI, EVI, GCI, MSAVI, NDMI, SAVI y NBR (ver «Índices» abajo).</td></tr><tr><th>Clasificación temática</th><td>Agua (NDWI &gt; 0,05 y NDVI &lt; 0,2), suelo desnudo (NDVI &lt; 0,2), vegetación escasa (0,2–0,4), moderada (0,4–0,6) y densa (≥ 0,6). Heurística.</td></tr>
     <tr><th>Indicador de biomasa</th><td>IBI en 5 categorías (ver índices).</td></tr><tr><th>Estrés hídrico</th><td>Solo vegetación (NDVI ≥ 0,3): NDMI ≥ 0,2 sin estrés, 0,1–0,2 leve, 0–0,1 moderado, &lt; 0 severo; sube un nivel si EVI &lt; 0,2. Heurística.</td></tr>
     <tr><th>Cambio Δ</th><td>Diferencia del índice elegido: después − antes.</td></tr></table>
-    <p><b>Color verdadero a resolución completa</b> lee la imagen TCI de Sentinel-2 directamente a 10 m, por teselas, en cualquier zoom.</p>
+    <p><b>Desplegar a resolución nativa</b> (activo por defecto): la escena se dibuja leyendo las bandas del satélite por teselas, a 10 m reales en Sentinel-2 o 30 m en Landsat, en cualquier zoom y recortada al AOI. Vale para color verdadero, falso color, todos los índices, IBI, estrés y clasificación, y también para el comparador (swipe y split). Al acercar más allá de esa resolución se ven los píxeles: no existe más detalle en la imagen. Las estadísticas siguen calculándose en la grilla de análisis.</p>
+    <p><b>👁 Dejar de ver / Ver la escena</b> (y el botón de cada tarjeta) prende y apaga la imagen en el mapa sin perder la escena ni los cálculos.</p>
+    <p><b>Color verdadero a resolución completa</b> lee la imagen TCI de Sentinel-2 directamente a 10 m, por teselas, en cualquier zoom, sin recortar al AOI.</p>
+    <p><b>Índices de cada escena (Antes y Después)</b>: «Analizar índices de ambas escenas» calcula por separado los 7 índices e IBI de cada escena (media, mediana, p10–p90) y la Δ media. Para cada escena puede ver el índice elegido en el mapa y descargarlo en GeoTIFF a resolución nativa, descargar todos los índices en un GeoTIFF multibanda o el PNG coloreado, y bajar la tabla en CSV.</p>
     <h4>Comparar antes / después</h4><ul><li>Elija «Antes» y «Después». <b>Swipe</b>: cortina que se arrastra con el mouse. <b>Split</b>: dos mapas sincronizados.</li>
     <li><b>Generar capa Δ</b>: calcula después − antes del índice elegido, la despliega con su resumen (media, % y hectáreas de pérdida y ganancia) y permite <b>descargarla</b> en GeoTIFF (valores reales) o PNG + PGW.</li>
     <li>Rojo = pérdida, verde = ganancia. Umbral de pérdida/ganancia ±0,1 (±1 en GCI).</li></ul>
@@ -5480,7 +5777,7 @@ const HELP = {
   downloads: ['5. Descargas', `<ul><li><b>Recorte AOI GeoTIFF</b>: las 6 bandas de reflectancia más el índice del modo actual, Float32, en la proyección UTM original de la escena.</li>
     <li><b>PNG + PGW</b>: la imagen tal como se ve, con archivo de mundo y proyección (Web Mercator), para abrir en QGIS o ArcGIS.</li>
     <li><b>Estadísticas CSV</b> (separador «;» y coma decimal) y <b>Resultados JSON</b> con todo lo calculado.</li>
-    <li>En cada tarjeta, <b>Descargar</b> da los enlaces a los archivos originales del catálogo.</li></ul>
+    <li>En cada tarjeta, <b>Descargar</b> da los enlaces a los archivos originales del catálogo y el <b>mosaico a resolución nativa recortado al AOI</b> (en la proyección UTM de la escena): <b>color verdadero RGB</b> de 8 bits (se abre como foto), <b>6 bandas + máscara</b> con los valores originales de 16 bits (la escala y el desfase para pasar a reflectancia van en los metadatos y QGIS los aplica), un <b>índice</b> o <b>todos los índices</b> en Float32. Fuera del AOI queda sin dato. Límite del navegador: ~25 millones de píxeles por banda (unas 250.000 ha a 10 m); para áreas mayores use los archivos originales.</li></ul>
     <p class="tip">El mapa base Esri es solo de visualización: no se incluye en ninguna descarga.</p>`],
   s1: ['6. Radar Sentinel-1', `<p>Sentinel-1 es un radar (banda C) que emite su propia señal: <b>ve a través de nubes y lluvia, y de noche</b>. Se usa la colección corregida por terreno (RTC) de Planetary Computer, a 10 m.</p>
     <table class="stbl"><tr><th>VV (dB)</th><td>Señal emitida y recibida en vertical. Alta en zonas urbanas y laderas orientadas al satélite, muy baja en agua (−20 dB o menos).</td></tr>
@@ -5550,7 +5847,7 @@ function closeHelp() { $('#modal').style.display = 'none'; $('#modalBox').classL
 
 
 // Gancho solo para pruebas automatizadas (se activa abriendo la página con #test); no expone datos del usuario
-if (location.hash === '#test') window.GISB_TEST = { map, DTM, dtmElev, dtmTile, V3D, open3D, close3D, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
+if (location.hash === '#test') window.GISB_TEST = { map, natGrid, maskNative, CMP, SceneLayer, DTM, dtmElev, dtmTile, V3D, open3D, close3D, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
 
 }
 </script>

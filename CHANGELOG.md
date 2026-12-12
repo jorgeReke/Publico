@@ -2,6 +2,20 @@
 
 Prop. Jorge Requena R.
 
+## v5.01 — 2026-12-12 · Escenas a resolución nativa, descarga del mosaico e índices por escena
+
+### Agregado
+- **Desplegar a resolución nativa** (activo por defecto): la escena se dibuja leyendo las bandas del satélite por teselas, a 10 m reales (Sentinel-2) o 30 m (Landsat) en cualquier zoom, recortada al polígono del AOI. Funciona en color verdadero, falso color, los 7 índices, IBI, estrés y clasificación, y también en el comparador swipe y split.
+- Botón **👁 Dejar de ver / Ver la escena** (on/off) en Visualización, y el botón de cada tarjeta alterna entre «Ver» y «Dejar de ver».
+- **Mosaico a resolución nativa** en «Descargar» de cada escena, recortado al AOI y en la proyección UTM de la escena: color verdadero RGB 8 bits, 6 bandas + máscara SCL/QA (16 bits originales, con escala y desfase en los metadatos), un índice o todos los índices (Float32). Muestra el tamaño estimado antes de descargar. Límite ~25 millones de píxeles por banda.
+- En Comparar, **Índices de cada escena (Antes y Después)**: los 7 índices e IBI calculados por separado (media, mediana, p10–p90 y Δ media), y para cada escena: ver el índice, descargar GeoTIFF nativo del índice, todos los índices, PNG coloreado y la tabla CSV.
+
+### Verificado
+- Con Sentinel-2 real (bucket público de AWS): 20 de 20 teselas pintadas en color verdadero, NDVI y NDMI; on/off por tarjeta y por botón; swipe y split nativos.
+- La banda roja descargada es idéntica píxel a píxel al COG original leído con GDAL; el NDVI descargado coincide con el calculado en Python (diferencia máxima 3·10⁻⁸).
+- Regresión: 14 pruebas automáticas sin errores JS.
+- v5.00 respaldada en `versiones/v5_00.html` y rama `respaldo-v5.00`.
+
 ## v5.00 — 2026-12-12 · Relieve (DTM) y Vista 3D
 
 ### Agregado
