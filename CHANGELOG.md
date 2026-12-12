@@ -2,6 +2,22 @@
 
 Prop. Jorge Requena R.
 
+## v4.6 — 2026-12-12 · Otros sensores gratuitos y mosaicos propios
+
+### Agregado (pestaña Imágenes satelitales)
+- **6. Radar Sentinel-1** (Microsoft Planetary Computer, colección `sentinel-1-rtc`, 10 m): ve a través de nubes y lluvia. Búsqueda por AOI, fechas y órbita; modos VV (dB), VH (dB), compuesto VV·VH·VV/VH, índice de vegetación radar (RVI) y cambio ΔVH entre dos fechas con % y hectáreas de caída ≥ 3 dB (posible cosecha). Filtro 3×3 contra el moteado. Interpretación rotulada como heurística. En Earth Search los archivos Sentinel-1 son de pago por descarga, por eso se usa Planetary Computer.
+- **7. Maxar Open Data** (catálogo STAC público en S3, 0,3 a 0,6 m, licencia CC BY-NC 4.0): busca eventos que cubran el AOI, lista adquisiciones y muestra color verdadero o NDVI aproximado. Solo hay eventos de desastres puntuales; hoy ninguno en Chile (la herramienta lo informa y sugiere alternativas).
+- **8. Planet y otras fuentes (enlaces)**: Copernicus Browser, Google Earth y Bing Maps abren en el área actual; SPOT World Heritage (1986-2015) y Pléiades (ESA, por proyecto).
+- **9. Mis mosaicos**: botón **Subir mosaico** para GeoTIFF/COG locales (cualquier tamaño, se leen sin subirlos a ningún servidor), PNG/JPG con archivo de mundo (.pgw/.jgw/.wld, con reproyección), y fuentes por URL: COG remoto, teselas XYZ/WMTS y WMS. CRS: WGS84, Web Mercator, UTM 18S/19S en WGS84, SIRGAS-Chile, SIRGAS 2000 y PSAD56. Transparencia, zoom y quitar por mosaico.
+- **Resolución completa**: los mosaicos (Maxar, COG locales o remotos y el nuevo botón «Color verdadero a resolución completa» de Sentinel-2) se leen por teselas del mapa en su resolución nativa, usando las pirámides del COG al alejar. El mapa permite zoom hasta 22 (el mapa base Esri se amplía desde su nivel 19).
+
+### Verificado
+- Maxar real (incendio de Los Ángeles, WorldView-3, 0,36 m): se distinguen casas quemadas a zoom 19; 123 lecturas a S3 sin fallas.
+- Sentinel-2 real: color verdadero TCI a 10 m por teselas; análisis de biomasa sin cambios (NDVI mediana 0,61, 67 áreas cosechadas).
+- Subida local: GeoTIFF RGB en SIRGAS-Chile con pirámides, NDVI float en EPSG:4326, GeoTIFF sin CRS, PNG + PGW en UTM 18S; COG remoto de 10.980 × 10.980 px.
+- Sentinel-1 con datos simulados (Planetary Computer no es accesible desde el entorno de prueba): medianas y área de cambio coinciden con lo esperado.
+- Prueba de todos los controles: 101 / 108 / 116 accionados sin errores.
+
 ## v4.5 — 2026-12-12 · Acceso a imágenes Planet
 
 ### Agregado

@@ -3,8 +3,15 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.5  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.6  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
+------------------------------------------------------------------------------------------
+  VERSIÓN 4.6: otros sensores gratuitos en la pestaña Imágenes satelitales:
+     · Radar Sentinel-1 RTC (Planetary Computer): VV, VH, compuesto, RVI y cambio ΔVH.
+     · Maxar Open Data (catálogo STAC público en S3): eventos que cubren el AOI, color y NDVI aprox.
+     · Enlaces en el área actual: Copernicus Browser, Google Earth, Bing, SPOT World Heritage, Pléiades.
+     · Mosaicos a resolución completa (lectura por teselas) y «Mis mosaicos»: GeoTIFF/COG local o URL,
+       PNG/JPG con archivo de mundo, XYZ/WMTS y WMS. Mapa base hasta zoom 22.
 ------------------------------------------------------------------------------------------
   VERSIÓN 4.5: sección «Imágenes Planet (enlaces)» en la pestaña Imágenes satelitales:
   abre Planet Explorer, Insights y Mosaicos; copia el centro y descarga el AOI en GeoJSON.
@@ -111,7 +118,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v4.5</title>
+<title>GIS Gestión BIOMASA v4.6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -405,6 +412,8 @@ body.dark header,body.dark #modeBar{background:#0d1a12;color:#f3efe3}body.dark .
 .scard{background:var(--card);border:1px solid var(--line);border-left:4px solid #2b6cb0;border-radius:8px;padding:8px;margin:7px 0;display:grid;grid-template-columns:84px 1fr;gap:8px}
 .scard.demo{border-left-color:#c2185b;background-image:repeating-linear-gradient(135deg,transparent 0 12px,rgba(194,24,91,.05) 12px 24px)}
 .scard.act{outline:2px solid var(--leaf)}
+.s1list{max-height:260px;overflow:auto}.s1row{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-left:4px solid #7b3fa0;border-radius:6px;padding:4px 6px;margin:4px 0;background:var(--card);font-size:12.5px}.s1row .grow{flex:1;min-width:0}.s1row .btn{height:26px;padding:0 8px}.s1row.act{outline:2px solid var(--leaf)}
+.mxev{border:1px solid var(--line);border-left:4px solid #d4a017;border-radius:6px;padding:6px;margin:5px 0;background:var(--card);font-size:12.5px}
 .scard .th{width:84px;height:84px;border-radius:5px;background:var(--sand);object-fit:cover;display:block}
 .scard .th.ph{display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--muted);text-align:center;padding:4px}
 .scard h4{margin:0 0 3px;font-size:13px;line-height:1.2}
@@ -462,7 +471,7 @@ body.split #map2{display:block}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.5">v4.5</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.6">v4.6</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -793,6 +802,8 @@ body.split #map2{display:block}
           <label>Transparencia <span id="vOpV">0 %</span><input type="range" id="vOp" min="0" max="95" step="5" value="0"></label>
           <label><span><input type="checkbox" id="vMask" checked> Enmascarar nubes (SCL/QA)</span><span><input type="checkbox" id="vShow" checked> Mostrar en el mapa</span></label>
         </div>
+        <div class="srow" style="margin-top:6px"><button class="btn" id="vFull" title="Lee el color verdadero (TCI) de Sentinel-2 directo del COG, a 10 m reales en cualquier zoom">Color verdadero a resolución completa</button><button class="btn warn" id="vFullOff">Quitar</button></div>
+        <div id="vFullInfo" class="small muted"></div>
         <div id="vLegend"></div>
         <h3 style="margin-top:8px">Comparar antes / después</h3>
         <div class="sgrid">
@@ -830,19 +841,68 @@ body.split #map2{display:block}
         <div class="srow" style="margin-top:6px"><button class="btn" id="xTif">Recorte AOI GeoTIFF</button><button class="btn" id="xPng">PNG + PGW</button><button class="btn" id="xCsv">Estadísticas CSV</button><button class="btn" id="xJson">Resultados JSON</button></div>
       </div>
 
-      <h2>6. Imágenes Planet (enlaces)</h2>
-      <div class="sbox" id="plBox">
-        <p class="small" style="margin:0 0 6px">Planet (PlanetScope 3 m, SkySat, mosaicos mensuales) requiere <b>su propia cuenta</b> en Planet. Este tablero no se conecta a Planet ni guarda claves: abre sus sitios y le entrega el área para buscar allí.</p>
+      <h2>6. Radar Sentinel-1 (atraviesa nubes)</h2>
+      <div class="sbox" id="s1Box">
+        <p class="small" style="margin:0 0 6px">Radar de apertura sintética (banda C, 10 m) de Copernicus: ve el terreno con nubes, lluvia y de noche. Se lee desde <b>Microsoft Planetary Computer</b> (colección <i>sentinel-1-rtc</i>, corregida por terreno). Usa el AOI y las fechas y cobertura mínima de las secciones 1 y 2.</p>
         <div class="srow">
-          <a class="btn green" href="https://www.planet.com/explorer/" target="_blank" rel="noopener noreferrer">Abrir Planet Explorer</a>
-          <a class="btn" href="https://insights.planet.com/" target="_blank" rel="noopener noreferrer">Planet Insights Platform</a>
+          <label>Órbita <select class="i" id="s1Orb"><option value="all">Todas</option><option value="ascending">Ascendente</option><option value="descending">Descendente</option></select></label>
+          <button class="btn green" id="s1Search">Buscar escenas radar</button><button class="btn warn" id="s1Clear">Quitar radar</button>
+        </div>
+        <div id="s1Status" class="srcst"></div>
+        <div id="s1Res" class="s1list"></div>
+        <div class="sgrid" style="margin-top:6px">
+          <label>Escena<select class="i" id="s1A"></select></label>
+          <label>Anterior (para cambio)<select class="i" id="s1B"></select></label>
+          <label>Modo<select class="i" id="s1Mode"><option value="vv">VV (dB)</option><option value="vh">VH (dB)</option><option value="rgb">Compuesto VV · VH · VV/VH</option><option value="rvi">Índice de vegetación radar (RVI)</option><option value="dvh">Cambio ΔVH (escena − anterior)</option></select></label>
+          <label>Transparencia <span id="s1OpV">0 %</span><input type="range" id="s1Op" min="0" max="95" step="5" value="0"></label>
+        </div>
+        <div class="srow" style="margin-top:6px"><button class="btn green" id="s1View">Ver en el mapa</button></div>
+        <div id="s1Leg"></div>
+        <div id="s1Out" class="small"></div>
+      </div>
+
+      <h2>7. Maxar Open Data (alta resolución, desastres)</h2>
+      <div class="sbox" id="mxBox">
+        <p class="small" style="margin:0 0 6px">Imágenes WorldView / GeoEye de 0,3 a 0,6 m que Maxar publica gratis (licencia CC BY-NC 4.0, uso no comercial) <b>solo para desastres puntuales</b> (incendios, terremotos, inundaciones). Se buscan eventos que cubran el AOI.</p>
+        <div class="srow"><button class="btn green" id="mxSearch">Buscar eventos en el AOI</button><button class="btn warn" id="mxClear">Quitar Maxar</button></div>
+        <div id="mxStatus" class="srcst"></div>
+        <div id="mxRes"></div>
+        <div id="mxOut" class="small"></div>
+      </div>
+
+      <h2>8. Planet y otras fuentes (enlaces)</h2>
+      <div class="sbox" id="plBox">
+        <p class="small" style="margin:0 0 6px">Estas fuentes no permiten leer sus imágenes desde una página web, o exigen cuenta. Los enlaces abren cada sitio en el área del AOI (o de la vista del mapa).</p>
+        <div class="srow">
+          <a class="btn green" href="https://www.planet.com/explorer/" target="_blank" rel="noopener noreferrer" title="PlanetScope 3 m, SkySat 0,5 m y mosaicos mensuales; requiere cuenta Planet">Planet Explorer</a>
+          <a class="btn" href="https://insights.planet.com/" target="_blank" rel="noopener noreferrer">Planet Insights</a>
           <a class="btn" href="https://www.planet.com/basemaps/" target="_blank" rel="noopener noreferrer">Mosaicos Planet</a>
         </div>
         <div class="srow" style="margin-top:6px">
-          <button class="btn" id="plCoords" title="Copia el centro del AOI (o de la vista) como «latitud, longitud» para pegarlo en el buscador de Planet Explorer">Copiar coordenadas</button>
-          <button class="btn" id="plGeo" title="Descarga el AOI como GeoJSON para cargarlo en Planet Explorer (arrastrar el archivo al mapa)">Descargar AOI (GeoJSON)</button>
+          <a class="btn" data-ext="copernicus" href="https://browser.dataspace.copernicus.eu/" target="_blank" rel="noopener noreferrer" title="Sentinel-1, -2, -3 y -5P con cuenta gratuita de Copernicus">Copernicus Browser</a>
+          <a class="btn" data-ext="gearth" href="https://earth.google.com/web/" target="_blank" rel="noopener noreferrer" title="Imágenes históricas de alta resolución (solo visualización)">Google Earth</a>
+          <a class="btn" data-ext="bing" href="https://www.bing.com/maps" target="_blank" rel="noopener noreferrer" title="Mosaico aéreo de alta resolución (solo visualización)">Bing Maps aéreo</a>
+        </div>
+        <div class="srow" style="margin-top:6px">
+          <a class="btn" href="https://regards.cnes.fr/html/swh/Home-swh3.html" target="_blank" rel="noopener noreferrer" title="Archivo histórico SPOT 1 a 5 (1986-2015), gratuito con registro en CNES">SPOT World Heritage (1986-2015)</a>
+          <a class="btn" href="https://earth.esa.int/eogateway/missions/pleiades" target="_blank" rel="noopener noreferrer" title="Pléiades 0,5 m: acceso por proyecto aprobado (ESA Third Party Missions)">Pléiades (ESA, por proyecto)</a>
+        </div>
+        <div class="srow" style="margin-top:6px">
+          <button class="btn" id="plCoords" title="Copia el centro del AOI (o de la vista) como «latitud, longitud» para pegarlo en el buscador de Planet Explorer u otro sitio">Copiar coordenadas</button>
+          <button class="btn" id="plGeo" title="Descarga el AOI como GeoJSON para cargarlo en Planet Explorer o Copernicus Browser">Descargar AOI (GeoJSON)</button>
         </div>
         <div id="plInfo" class="small muted">Use el AOI de la sección 1; si no hay AOI se usa la vista actual del mapa.</div>
+      </div>
+
+      <h2>9. Mis mosaicos (archivo local o URL)</h2>
+      <div class="sbox" id="mosBox">
+        <p class="small" style="margin:0 0 6px">Cargue mosaicos descargados o propios (dron, vuelos, Sentinel/Landsat descargados): se leen <b>a resolución completa</b> por teselas al hacer zoom, sin subirlos a ningún servidor.</p>
+        <div class="srow"><label class="btn green" style="cursor:pointer">📂 Subir mosaico<input type="file" id="mosFile" multiple accept=".tif,.tiff,.png,.jpg,.jpeg,.pgw,.pngw,.jgw,.jpgw,.wld,.tfw" hidden></label>
+          <label>CRS si el archivo no lo declara<select class="i" id="mosCrs"></select></label></div>
+        <div class="small muted" style="margin:4px 0">GeoTIFF o COG (cualquier tamaño; con pirámides es más fluido), o PNG/JPG junto con su archivo de mundo (.pgw, .jgw, .wld).</div>
+        <div class="srow"><input class="i" id="mosUrl" placeholder="URL https de un COG, teselas XYZ/WMTS ({z}/{x}/{y}) o WMS" style="flex:1;min-width:200px"></div>
+        <div class="srow" style="margin-top:4px"><input class="i" id="mosWmsLayer" placeholder="Capa WMS (solo WMS)" style="width:150px"><label class="small">Zoom nativo XYZ <input class="i" type="number" id="mosMaxZ" min="1" max="22" value="19" style="width:56px"></label><button class="btn" id="mosAddUrl">Agregar URL</button></div>
+        <div id="mosList" style="margin-top:6px"><span class="small muted">Sin mosaicos cargados.</span></div>
       </div>
 
       <h2>Licencias y otros proveedores</h2>
@@ -850,7 +910,7 @@ body.split #map2{display:block}
       <div class="provs small">Proveedores externos (solo enlaces):
         <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener noreferrer">Copernicus Data Space</a>
         <a href="https://www.sentinel-hub.com/" target="_blank" rel="noopener noreferrer">Sentinel Hub</a>
-        <a href="https://www.planet.com/" target="_blank" rel="noopener noreferrer">Planet</a> (ver sección 6)
+        <a href="https://www.planet.com/" target="_blank" rel="noopener noreferrer">Planet</a> (ver sección 8)
         <a href="https://earthexplorer.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS EarthExplorer</a></div>
       <p class="small muted">Las categorías del indicador integrado, del estrés hídrico, de la clasificación y las áreas cosechadas son <b>estimaciones heurísticas</b> con umbrales fijos, sin calibración de terreno. Úselas como apoyo, no como medición oficial.</p>
     </section>
@@ -1365,9 +1425,10 @@ async function checkKinksAsync(id) {
 /* =====================================================================================
    6. MAPA: mapas base, capa de predios (canvas), estilos, hover, popup, leyenda, coordenadas
    ===================================================================================== */
-const map = L.map('map', { zoomControl: true, boxZoom: false }).setView([-37.3, -72.5], 8);
+const map = L.map('map', { zoomControl: true, boxZoom: false, maxZoom: 22 }).setView([-37.3, -72.5], 8);
 const canvasR = L.canvas({ padding: 0.5, tolerance: 4 });
-const esri = (svc, attr, o = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: o.max || 19, attribution: attr, ...o });
+// maxNativeZoom: último nivel con teselas propias; de ahí hasta 22 se amplía la tesela (permite ver mosaicos de 0,3 m a resolución completa)
+const esri = (svc, attr, o = {}) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 22, maxNativeZoom: o.max || 19, attribution: attr, ...o });
 const ATT_IMG = 'Imágenes © Esri, Maxar, Earthstar Geographics';
 const basemaps = {
   sat: esri('World_Imagery', ATT_IMG),
@@ -3491,6 +3552,10 @@ function epsgDef(code) {
   const c = +String(code ?? '').replace(/^EPSG:/i, '');
   if (c === 4326) return 'EPSG:4326';
   if (c === 3857) return 'EPSG:3857';
+  const EX = { 4674: '+proj=longlat +ellps=GRS80 +no_defs', 5360: '+proj=longlat +ellps=GRS80 +no_defs', 31978: '+proj=utm +zone=18 +south +ellps=GRS80 +units=m +no_defs', 31979: '+proj=utm +zone=19 +south +ellps=GRS80 +units=m +no_defs',
+    5362: '+proj=utm +zone=18 +south +ellps=GRS80 +units=m +no_defs', 5361: '+proj=utm +zone=19 +south +ellps=GRS80 +units=m +no_defs',
+    24878: '+proj=utm +zone=18 +south +ellps=intl +towgs84=-288,175,-376,0,0,0,0 +units=m +no_defs', 24879: '+proj=utm +zone=19 +south +ellps=intl +towgs84=-288,175,-376,0,0,0,0 +units=m +no_defs' };
+  if (EX[c]) { const nm = 'EPSG:' + c; if (!proj4.defs(nm)) proj4.defs(nm, EX[c]); return nm; }
   const m = String(c).match(/^32([67])(\d\d)$/);
   if (!m || +m[2] < 1 || +m[2] > 60) throw new Error('CRS no soportado o no válido: ' + esc(String(code)));
   const name = 'EPSG:' + c;
@@ -3560,6 +3625,7 @@ function clearSatOutputs() {
   $('#aStats').innerHTML = '<span class="muted">Visualice una escena y presione «Calcular estadísticas».</span>';
   $('#aHistBox').style.display = 'none';
   $('#cMode').value = 'off'; setSwipeUI(false); setSplit(false);
+  s1Clear(false); S1.cache.clear(); mxRemove(); $('#mxOut').innerHTML = '';
 }
 
 /* ---------- 3. Grilla común de análisis (Web Mercator, alineada al AOI) ---------- */
@@ -3568,7 +3634,7 @@ const mercX = lon => lon * D2R * RM, mercY = lat => RM * Math.log(Math.tan(Math.
 const invMercY = y => (2 * Math.atan(Math.exp(y / RM)) - Math.PI / 2) / D2R;
 /** Grilla con lon/lat de cada columna/fila, máscara del AOI (relleno por barrido) y área de píxel por fila */
 function gridFor(maxPx, baseRes = 10) {
-  const A = SAT.aoi, key = A.id + '|' + maxPx;
+  const A = SAT.aoi, key = A.id + '|' + maxPx + (baseRes !== 10 ? '|' + baseRes : '');
   if (SAT.grids.has(key)) return SAT.grids.get(key);
   const [w, s, e, n] = A.bbox, x0 = mercX(w), x1 = mercX(e), y0 = mercY(s), y1 = mercY(n);
   const k = Math.cos((s + n) / 2 * D2R), gw = (x1 - x0) * k, gh = (y1 - y0) * k;
@@ -4091,7 +4157,7 @@ function setSplit(on, cvB, g, la, lb) {
   const was = document.body.classList.contains('split');
   document.body.classList.toggle('split', !!on);
   if (on && !SAT.map2) {
-    SAT.map2 = L.map('map2', { zoomControl: false, attributionControl: true, boxZoom: false });
+    SAT.map2 = L.map('map2', { zoomControl: false, attributionControl: true, boxZoom: false, maxZoom: 22 });
     SAT.map2.createPane('satPane').style.zIndex = 350;
     SAT.map2.on('move', () => { if (syncing) return; syncing = true; map.setView(SAT.map2.getCenter(), SAT.map2.getZoom(), { animate: false }); syncing = false; });
     map.on('move', () => { if (syncing || !SAT.map2 || !document.body.classList.contains('split')) return; syncing = true; SAT.map2.setView(map.getCenter(), map.getZoom(), { animate: false }); syncing = false; });
@@ -4357,7 +4423,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v4.5. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v4.6. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4379,7 +4445,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v4.5', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v4.6', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -4453,6 +4519,466 @@ async function satFromText(raw, fromVoice) {
   if (items && items.length && P.mode) { const best = items.filter(it => it.demo || it.readable).sort((a, b) => (a.cloud ?? 99) - (b.cloud ?? 99))[0]; if (best) viewScene(best, P.mode); }
 }
 
+/* ---------- 15b. Radar Sentinel-1 RTC y Maxar Open Data (v4.6) ---------- */
+/** Lee un COG en su UTM y lo remuestrea (vecino más cercano) a la grilla g. Devuelve un arreglo por muestra o null si no se superpone */
+async function cogToGrid(url, crs, g, res, signal, samples = [0]) {
+  const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF');
+  const N = gridNative(g, crs); if (!isFinite(N.bbox[0])) throw new Error('el AOI no tiene píxeles');
+  const r = Math.max(g.res, res), bb = [N.bbox[0] - r, N.bbox[1] - r, N.bbox[2] + r, N.bbox[3] + r];
+  const tiff = await GT.fromUrl(url, { allowFullFile: false });
+  const img = await tiff.getImage(), ib = img.getBoundingBox();
+  if (bb[2] <= ib[0] || bb[0] >= ib[2] || bb[3] <= ib[1] || bb[1] >= ib[3]) return null;
+  let nw = Math.max(1, Math.round((bb[2] - bb[0]) / r)), nh = Math.max(1, Math.round((bb[3] - bb[1]) / r));
+  const f = Math.sqrt(nw * nh / 1.5e6); if (f > 1) { nw = Math.round(nw / f); nh = Math.round(nh / f); }
+  const cw = (bb[2] - bb[0]) / nw, ch = (bb[3] - bb[1]) / nh, P = g.W * g.H;
+  const ras = await tiff.readRasters({ bbox: bb, width: nw, height: nh, samples, interleave: false, fillValue: 0, resampleMethod: 'nearest', signal });
+  const out = samples.map(() => new Float32Array(P).fill(NaN));
+  out.photo = (img.fileDirectory || {}).PhotometricInterpretation;   // 6 = YCbCr (JPEG): se convierte a RGB fuera
+  for (let p = 0; p < P; p++) {
+    if (!g.inside[p]) continue;
+    const c = Math.floor((N.nx[p] - bb[0]) / cw), rr = Math.floor((bb[3] - N.ny[p]) / ch);
+    if (c < 0 || c >= nw || rr < 0 || rr >= nh) continue;
+    const q = rr * nw + c; for (let s = 0; s < samples.length; s++) out[s][p] = ras[s][q];
+  }
+  return out;
+}
+/** Filtro de media 3×3 (reduce el moteado o «speckle» del radar), ignorando píxeles sin dato */
+function boxMean(a, g) {
+  const o = new Float32Array(a.length).fill(NaN), W = g.W, H = g.H;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const p = j * W + i; if (!isFinite(a[p])) continue;
+    let s = 0, n = 0;
+    for (let dj = -1; dj <= 1; dj++) { const jj = j + dj; if (jj < 0 || jj >= H) continue; for (let di = -1; di <= 1; di++) { const ii = i + di; if (ii < 0 || ii >= W) continue; const v = a[jj * W + ii]; if (isFinite(v)) { s += v; n++; } } }
+    o[p] = s / n;
+  }
+  return o;
+}
+const S1 = { items: [], run: 0, ov: null, cache: new Map(), sc: null, prev: null };
+const dB = v => 10 * Math.log10(v);
+function s1Norm(f) {
+  try {
+    if (!f || f.type !== 'Feature' || typeof f.id !== 'string' || !f.id || f.id.length > 200 || !validPolyGeom(f.geometry)) return null;
+    const p = f.properties || {}, A = f.assets || {}, date = p.datetime || p.start_datetime;
+    if (!date || isNaN(new Date(date))) return null;
+    const assets = {};
+    for (const k of ['vv', 'vh']) { const a = A[k]; const h = a && typeof a.href === 'string' ? satUrl(a.href) : null; if (h) assets[k] = { href: h }; }
+    const epsg = p['proj:epsg'] || (String(p['proj:code'] || '').match(/EPSG:(\d+)/) || [])[1] || (A.vv || A.vh || {})['proj:epsg'];
+    const orb = String(p['sat:orbit_state'] || '').toLowerCase();
+    const it = {
+      id: f.id, prov: 'pc', collection: 'sentinel-1-rtc', date, geometry: f.geometry, raw: f,
+      bbox: Array.isArray(f.bbox) ? f.bbox.slice(0, 4).map(Number) : turf.bbox(f.geometry),
+      sat: cleanTxt(p.platform || 'Sentinel-1').replace(/^sentinel-1/i, 'Sentinel-1').slice(0, 30),
+      orbit: orb === 'ascending' ? 'ascendente' : orb === 'descending' ? 'descendente' : '–', relOrbit: isFinite(p['sat:relative_orbit']) ? +p['sat:relative_orbit'] : null,
+      pols: (Array.isArray(p['sar:polarizations']) ? p['sar:polarizations'] : []).map(x => cleanTxt(x).slice(0, 4)).join('+'),
+      epsg: epsg ? +epsg : null, assets,
+    };
+    it.cov = coverageOf(it); it.readable = !!(assets.vv && assets.vh);
+    return it;
+  } catch (e) { return null; }
+}
+function s1Status(st, txt) { $('#s1Status').innerHTML = `<span class="${st}">Planetary Computer · Sentinel-1 RTC${txt ? ': ' + esc(txt) : ''}</span>`; }
+async function s1Search() {
+  let P; try { P = satParams(); } catch (e) { return toast(esc(e.message), 'warn'); }
+  if (!SAT.aoi) { try { setAOI(aoiFromChoice()); } catch (e) { return toast(esc(e.message), 'warn'); } }
+  const run = ++S1.run; S1.items = []; $('#s1Res').innerHTML = ''; s1Status('run', 'buscando…');
+  const body = { collections: ['sentinel-1-rtc'], bbox: SAT.aoi.bbox.map(v => +v.toFixed(5)), datetime: `${P.from}T00:00:00Z/${P.to}T23:59:59Z`, limit: 100, sortby: [{ field: 'properties.datetime', direction: 'desc' }] };
+  const orb = $('#s1Orb').value; if (orb === 'ascending' || orb === 'descending') body.query = { 'sat:orbit_state': { eq: orb } };
+  try {
+    const j = await stacSearch(STAC.pc.url, body); if (run !== S1.run) return;
+    let its = j.features.map(s1Norm).filter(Boolean); const n0 = its.length;
+    its = its.filter(it => it.cov == null || it.cov >= P.cov);
+    S1.items = its.slice(0, P.max);
+    s1Status('ok', `${fmt(S1.items.length, 0)} escenas${n0 > its.length ? ` (${fmt(n0 - its.length, 0)} descartadas por cobertura del AOI)` : ''}${j.cached ? ' (caché)' : ''}`);
+  } catch (e) {
+    if (run !== S1.run) return;
+    s1Status('err', e.message + '. Sentinel-1 solo se puede leer desde el navegador en Planetary Computer (en Earth Search los archivos son de pago por descarga). Alternativa: Copernicus Browser (sección 8).');
+  }
+  s1Render();
+  return S1.items;
+}
+function s1Render() {
+  const its = S1.items;
+  $('#s1Res').innerHTML = its.map((it, k) => `<div class="s1row${S1.sc && S1.sc.item === it ? ' act' : ''}" data-k="${k}"><div class="grow"><b>${esc(it.sat)} · ${fmtDate(it.date)}</b><br><span class="muted">Órbita ${esc(it.orbit)}${it.relOrbit != null ? ' ' + it.relOrbit : ''} · ${esc(it.pols || '–')} · AOI ${it.cov == null ? '–' : fmt(it.cov * 100, 0) + ' %'}</span></div>
+    <button class="btn green" data-s1v="${k}">Ver</button><button class="btn" data-s1f="${k}">Huella</button></div>`).join('') || (S1.run && !$('#s1Status .err') ? '<div class="small muted">Sin escenas radar para esas fechas y cobertura.</div>' : '');
+  const opts = its.map((it, k) => `<option value="${k}">${esc(it.sat)} · ${fmtDate(it.date)} · ${esc(it.orbit)}</option>`).join('');
+  const a = $('#s1A').value, b = $('#s1B').value;
+  $('#s1A').innerHTML = opts || '<option value="">—</option>'; $('#s1B').innerHTML = '<option value="">—</option>' + opts;
+  if (a !== '' && its[+a]) $('#s1A').value = a;
+  if (b !== '' && its[+b]) $('#s1B').value = b; else if (its.length > 1) { const k0 = +($('#s1A').value || 0), o = its[k0] && its.findIndex((x, k) => k > k0 && x.orbit === its[k0].orbit && x.relOrbit === its[k0].relOrbit); $('#s1B').value = o > 0 ? o : Math.min(its.length - 1, k0 + 1); }
+}
+async function s1Read(it, g) {
+  const key = it.id + '|' + g.key;
+  if (S1.cache.has(key)) return S1.cache.get(key);
+  if (!it.readable) throw new Error('la escena no trae las bandas VV y VH en https');
+  if (!it.epsg) throw new Error('la escena no declara su sistema de coordenadas');
+  const crs = epsgDef(it.epsg), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), COG_TIMEOUT);
+  showLoading(`Leyendo radar ${it.sat} ${fmtDate(it.date)}…`, 0.05);
+  try {
+    let done = 0;
+    const [vv, vh] = await Promise.all(['vv', 'vh'].map(async k => {
+      try {
+        const url = await pcSign(it, it.assets[k].href), a = await cogToGrid(url, crs, g, 10, ctl.signal);
+        showLoading(`Leyendo radar (${Math.round(++done * 50)} %): ${k.toUpperCase()} lista…`, 0.05 + done * 0.45);
+        if (!a) throw new Error('la escena no cubre el AOI');
+        const x = a[0]; for (let p = 0; p < x.length; p++) if (!(x[p] > 0) || x[p] > 1e4) x[p] = NaN;   // sin dato: ≤ 0, −32768 o fuera de rango
+        return boxMean(x, g);
+      } catch (e) {
+        if (ctl.signal.aborted) throw new Error('lectura cancelada o tiempo agotado');
+        throw new Error(`no se pudo leer la banda ${k.toUpperCase()} (${/fetch|network|CORS/i.test(e.message) ? 'sin conexión o bloqueado (CORS)' : esc(e.message).slice(0, 90)})`);
+      }
+    }));
+    const sc = { item: it, g, vv, vh };
+    S1.cache.set(key, sc); while (S1.cache.size > 4) S1.cache.delete(S1.cache.keys().next().value);
+    return sc;
+  } finally { clearTimeout(t); hideLoading(); }
+}
+const S1_LEG = {
+  vv: ['VV (dB): retrodispersión copolarizada; alta en zonas urbanas y relieve, baja en agua.', -25, 0, 'gray'],
+  vh: ['VH (dB): polarización cruzada; aumenta con el volumen de vegetación (copas, biomasa).', -30, -8, 'gray'],
+  rvi: ['RVI = 4·VH / (VV + VH): 0 suelo desnudo o agua, cerca de 1 vegetación densa.', 0, 1, 'veg'],
+  dvh: ['ΔVH = VH escena − VH anterior (dB). Caídas fuertes pueden indicar cosecha o pérdida de cobertura.', -6, 6, 'div'],
+};
+function s1Legend(mode) {
+  if (mode === 'rgb') return '<div class="small">Rojo = VV (−20 a 0 dB) · Verde = VH (−28 a −8 dB) · Azul = VV/VH (0 a 15 dB). Vegetación en verde, suelo desnudo y urbano en magenta o rosado, agua oscura.</div>';
+  const L0 = S1_LEG[mode], bg = L0[3] === 'gray' ? 'linear-gradient(90deg,#000,#fff)' : rampCss(L0[3]);
+  return `<div class="small">${esc(L0[0])}</div><div class="ramp" style="background:${bg}"></div><div class="rlab"><span>${fmt(L0[1], 0)}</span><span>${fmt((L0[1] + L0[2]) / 2, 1)}</span><span>${fmt(L0[2], 0)}</span></div>`;
+}
+function s1Paint(sc, mode, prev) {
+  const g = sc.g, vv = sc.vv, vh = sc.vh, gr = (x, lo, hi) => { const k = Math.round(clamp01((x - lo) / (hi - lo)) * 255); return [k, k, k]; };
+  const lut = (x, lo, hi, L0) => { const k = Math.round(clamp01((x - lo) / (hi - lo)) * 255) * 3; return [L0[k], L0[k + 1], L0[k + 2]]; };
+  if (mode === 'vv') return paintGrid(g, p => isFinite(vv[p]) ? gr(dB(vv[p]), -25, 0) : null);
+  if (mode === 'vh') return paintGrid(g, p => isFinite(vh[p]) ? gr(dB(vh[p]), -30, -8) : null);
+  if (mode === 'rgb') return paintGrid(g, p => isFinite(vv[p]) && isFinite(vh[p]) ? [Math.round(clamp01((dB(vv[p]) + 20) / 20) * 255), Math.round(clamp01((dB(vh[p]) + 28) / 20) * 255), Math.round(clamp01(dB(vv[p] / vh[p]) / 15) * 255)] : null);
+  if (mode === 'rvi') return paintGrid(g, p => isFinite(vv[p]) && isFinite(vh[p]) ? lut(4 * vh[p] / (vv[p] + vh[p]), 0, 1, LUTS.veg) : null);
+  if (mode === 'dvh') return paintGrid(g, p => isFinite(vh[p]) && isFinite(prev.vh[p]) ? lut(dB(vh[p]) - dB(prev.vh[p]), -6, 6, LUTS.div) : null);
+  throw new Error('modo no soportado');
+}
+function s1Remove() { if (S1.ov) { map.removeLayer(S1.ov); S1.ov = null; } }
+function s1Clear(all) {
+  s1Remove(); S1.sc = S1.prev = null; $('#s1Leg').innerHTML = ''; $('#s1Out').innerHTML = '';
+  if (all) { S1.items = []; S1.cache.clear(); $('#s1Res').innerHTML = ''; $('#s1Status').innerHTML = ''; s1Render(); }
+  $$('#s1Res .s1row').forEach(r => r.classList.remove('act'));
+}
+async function s1View(k) {
+  if (!SAT.aoi) return toast('Defina primero el área de interés.', 'warn');
+  if (k != null) $('#s1A').value = k;
+  const it = S1.items[+$('#s1A').value]; if (!it) return toast('Busque escenas radar y elija una.', 'warn');
+  const mode = $('#s1Mode').value, g = gridFor(GRID_MAXPX);
+  let sc, prev = null;
+  try {
+    sc = await s1Read(it, g);
+    if (mode === 'dvh') {
+      const ib = S1.items[+$('#s1B').value];
+      if (!ib || ib === it) return toast('Elija una escena «Anterior» distinta para calcular el cambio.', 'warn');
+      prev = await s1Read(ib, g);
+    }
+  } catch (e) { return toast('No se pudo leer la escena radar: ' + esc(e.message), 'warn', 10000); }
+  S1.sc = sc; S1.prev = prev;
+  s1Remove();
+  const cv = s1Paint(sc, mode, prev);
+  S1.ov = L.imageOverlay(cv.toDataURL('image/png'), g.bounds, { pane: 'satPane', opacity: 1 - (+$('#s1Op').value) / 100, interactive: false, className: 'satimg' }).addTo(map);
+  $('#s1Leg').innerHTML = s1Legend(mode);
+  // Estadísticas
+  let n = 0, sv = [], sh = [], sr = [], dl = 0, dg = 0, nd = 0, ha = 0;
+  for (let p = 0; p < g.W * g.H; p++) {
+    if (!g.inside[p] || !isFinite(sc.vv[p]) || !isFinite(sc.vh[p])) continue;
+    n++; if (p % 3 === 0) { sv.push(dB(sc.vv[p])); sh.push(dB(sc.vh[p])); sr.push(4 * sc.vh[p] / (sc.vv[p] + sc.vh[p])); }
+    if (prev && isFinite(prev.vh[p])) { const d = dB(sc.vh[p]) - dB(prev.vh[p]); nd++; const a = g.pxArea[Math.floor(p / g.W)]; if (d <= -3) { dl++; ha += a; } else if (d >= 3) dg++; }
+  }
+  const med = a => { if (!a.length) return NaN; a.sort((x, y) => x - y); return a[a.length >> 1]; };
+  let h = `<b>${esc(it.sat)} · ${fmtDate(it.date)}</b> · órbita ${esc(it.orbit)} · píxeles con dato ${fmt(n / Math.max(1, g.nIn) * 100, 0)} % del AOI (grilla de ${fmt(g.res, 1)} m, filtro 3×3)<br>Mediana VV ${fmt(med(sv), 1)} dB · VH ${fmt(med(sh), 1)} dB · RVI ${fmt(med(sr), 2)}`;
+  if (prev) h += `<br>Cambio respecto de ${fmtDate(prev.item.date)}: <b>${fmt(dl / Math.max(1, nd) * 100, 1)} %</b> del área con ΔVH ≤ −3 dB (${fmtHa(ha / 1e4)}), ${fmt(dg / Math.max(1, nd) * 100, 1)} % con ΔVH ≥ +3 dB.${prev.item.orbit !== it.orbit || prev.item.relOrbit !== it.relOrbit ? '<div class="heur">Las dos escenas tienen distinta órbita: compare escenas de la misma órbita relativa para evitar diferencias por geometría de observación.</div>' : ''}`;
+  h += '<div class="heur">Interpretación heurística: el radar responde a estructura y humedad; la lluvia o el viento cambian los valores. Confirme con imágenes ópticas.</div>';
+  $('#s1Out').innerHTML = h;
+  $$('#s1Res .s1row').forEach(r => r.classList.toggle('act', S1.items[+r.dataset.k] === it));
+  toast(`Radar visualizado: ${esc(it.sat)} · ${fmtDate(it.date)}.`, 'ok');
+}
+
+/* Maxar Open Data: catálogo STAC estático y público en S3 (CORS abierto) */
+const MAXAR = 'https://maxar-opendata.s3.amazonaws.com/events/';
+const MX = { run: 0, ov: null, events: [] };
+const mxSafe = h => typeof h === 'string' && /^(\.\.?\/)?[\w./-]+\.json$/.test(h) && !/\/\.\.\/\.\.|^\/|\/\//.test(h.replace(/^\.\.?\//, ''));
+const mxJoin = (base, h) => { const u = new URL(h, base); if (!u.href.startsWith(MAXAR)) throw new Error('enlace fuera del catálogo'); return u.href; };
+async function mxPool(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) { const k = i++; await fn(list[k], k); } })); }
+const bbHit = (a, b) => a && b && a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+async function mxEvents() {
+  const c = store.get('mx_events', null);
+  if (c && Date.now() - c.t < 3 * 86400e3 && Array.isArray(c.d)) return { d: c.d, cached: true };
+  const cat = await fetchJSON(MAXAR + 'catalog.json', 15000);
+  const kids = (cat.links || []).filter(l => l && l.rel === 'child' && mxSafe(l.href)).slice(0, 400);
+  const out = [];
+  await mxPool(kids, 8, async l => {
+    try {
+      const url = mxJoin(MAXAR + 'catalog.json', l.href), j = await fetchJSON(url, 15000);
+      const bb = ((j.extent || {}).spatial || {}).bbox || [], tt = (((j.extent || {}).temporal || {}).interval || [[]])[0] || [];
+      const b0 = Array.isArray(bb[0]) ? bb[0].slice(0, 4).map(Number) : null; if (!b0 || !b0.every(isFinite)) return;
+      out.push({ url, id: cleanTxt(j.id || '').slice(0, 120), title: cleanTxt(j.title || j.id || '').slice(0, 160), bbox: b0, t0: tt[0] || null, t1: tt[1] || null });
+    } catch (e) { }
+  });
+  if (!out.length) throw new Error('el catálogo no respondió');
+  out.sort((a, b) => String(b.t0).localeCompare(String(a.t0)));
+  store.set('mx_events', { t: Date.now(), d: out });
+  return { d: out, cached: false };
+}
+async function mxSearch() {
+  if (!SAT.aoi) { try { setAOI(aoiFromChoice()); } catch (e) { return toast(esc(e.message), 'warn'); } }
+  const run = ++MX.run; $('#mxRes').innerHTML = ''; $('#mxOut').innerHTML = '';
+  $('#mxStatus').innerHTML = '<span class="run">Maxar Open Data: leyendo catálogo…</span>';
+  let ev; try { ev = await mxEvents(); } catch (e) { if (run === MX.run) $('#mxStatus').innerHTML = `<span class="err">Maxar Open Data: ${esc(e.message)}</span>`; return; }
+  if (run !== MX.run) return;
+  const A = SAT.aoi.bbox, hits = ev.d.filter(e => bbHit(e.bbox, A));
+  MX.events = hits;
+  $('#mxStatus').innerHTML = `<span class="ok">Maxar Open Data: ${fmt(ev.d.length, 0)} eventos en el catálogo · ${fmt(hits.length, 0)} ${hits.length === 1 ? 'cubre' : 'cubren'} el AOI${ev.cached ? ' (caché)' : ''}</span>`;
+  if (!hits.length) {
+    const near = ev.d.map(e => ({ e, d: Math.hypot((e.bbox[0] + e.bbox[2] - A[0] - A[2]) / 2, (e.bbox[1] + e.bbox[3] - A[1] - A[3]) / 2) })).sort((a, b) => a.d - b.d)[0];
+    $('#mxRes').innerHTML = `<div class="small">Ningún evento de Maxar Open Data cubre esta área: el programa solo publica imágenes de desastres puntuales.${near ? ` El evento más cercano es «${esc(near.e.title)}».` : ''} Para alta resolución aquí use los enlaces de la sección 8.</div>`;
+    return;
+  }
+  $('#mxRes').innerHTML = hits.map((e, k) => `<div class="mxev"><b>${esc(e.title)}</b><br><span class="muted">${fmtDate(e.t0)} a ${fmtDate(e.t1)}</span>
+    <div class="srow" style="margin-top:4px"><button class="btn green" data-mxe="${k}">Ver adquisiciones</button><a class="btn" href="https://radiantearth.github.io/stac-browser/#/external/${esc(e.url.replace(/^https:\/\//, ''))}" target="_blank" rel="noopener noreferrer">Abrir catálogo</a></div><div data-mxa="${k}"></div></div>`).join('');
+}
+async function mxAcqs(k) {
+  const e = MX.events[k], box = $(`#mxRes [data-mxa="${k}"]`); if (!e || !box) return;
+  box.innerHTML = '<span class="small muted">Buscando adquisiciones en el AOI…</span>';
+  try {
+    const j = await fetchJSON(e.url, 15000), kids = (j.links || []).filter(l => l && l.rel === 'child' && mxSafe(l.href)).slice(0, 300);
+    const acq = [];
+    await mxPool(kids, 8, async l => {
+      try {
+        const url = mxJoin(e.url, l.href), c = await fetchJSON(url, 15000), bbs = ((c.extent || {}).spatial || {}).bbox || [];
+        if (!bbHit((bbs[0] || []).map(Number), SAT.aoi.bbox)) return;
+        const items = (c.links || []).filter(x => x && x.rel === 'item' && mxSafe(x.href)).map((x, q) => ({ url: mxJoin(url, x.href), bbox: Array.isArray(bbs[q + 1]) ? bbs[q + 1].map(Number) : null }))
+          .filter(x => !x.bbox || bbHit(x.bbox, SAT.aoi.bbox));
+        if (items.length) acq.push({ id: cleanTxt(c.id).slice(0, 40), date: (((c.extent || {}).temporal || {}).interval || [[]])[0][0], items });
+      } catch (er) { }
+    });
+    acq.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    e.acq = acq;
+    box.innerHTML = acq.length ? acq.map((a, q) => `<div class="srow" style="margin-top:4px"><span class="grow small">${fmtDate(a.date)} · ${esc(a.id)} · ${a.items.length} tesela(s)</span><button class="btn" data-mxv="${k}:${q}:visual">Ver color</button><button class="btn" data-mxv="${k}:${q}:ndvi" title="NDVI aproximado desde la banda multiespectral (valores sin calibrar)">NDVI aprox.</button></div>`).join('') : '<span class="small">Ninguna adquisición de este evento cubre el AOI.</span>';
+  } catch (er) { box.innerHTML = `<span class="small" style="color:var(--danger)">No se pudo leer el evento: ${esc(er.message)}</span>`; }
+}
+async function mxView(k, q, kind) {
+  const a = MX.events[k] && MX.events[k].acq && MX.events[k].acq[q]; if (!a) return;
+  let GT; try { GT = await loadLib(GEOTIFF_URL, 'GeoTIFF'); } catch (e) { return toast(esc(e.message), 'warn'); }
+  const srcs = []; let gsd = null, plat = '', err = '', done = 0;
+  const its = a.items.slice(0, 24);
+  showLoading(`Abriendo Maxar ${fmtDate(a.date)} (${its.length} teselas)…`, 0.05);
+  try {
+    await mxPool(its, 6, async x => {
+      try {
+        const it = await fetchJSON(x.url, 15000), pr = it.properties || {}, as = it.assets || {};
+        const asset = kind === 'ndvi' ? as.ms_analytic : as.visual; if (!asset || typeof asset.href !== 'string' || !/^(\.\/)?[\w.-]+\.tif$/.test(asset.href)) return;
+        const href = mxJoin(x.url, asset.href), tiff = await GT.fromUrl(href, { allowFullFile: false });
+        gsd = gsd || +pr.gsd || null; plat = plat || cleanTxt(pr.platform || '').slice(0, 10);
+        let samples;
+        if (kind === 'ndvi') { const nb = (await tiff.getImage()).getSamplesPerPixel(); samples = nb >= 8 ? [4, 6] : nb >= 4 ? [2, 3] : null; if (!samples) return; }
+        srcs.push(await cogSource(tiff, { epsg: pr['proj:epsg'], kind, samples, name: x.url }));
+      } catch (er) { err = er.message; }
+      showLoading(`Abriendo Maxar (${++done} de ${its.length} teselas)…`, 0.05 + done / its.length * 0.9);
+    });
+  } finally { hideLoading(); }
+  if (!srcs.length) return toast('No se pudo leer la imagen Maxar' + (err ? ': ' + esc(/fetch|network|CORS/i.test(err) ? 'sin conexión o bloqueado (CORS)' : err.slice(0, 90)) : '') + '.', 'warn', 10000);
+  mxRemove();
+  MX.ov = new CogLayer({ srcs, pane: 'satPane' }).addTo(map);
+  $('#mxOut').innerHTML = `<b>Maxar ${esc(plat)} · ${fmtDate(a.date)}</b> · ${kind === 'ndvi' ? 'NDVI aproximado (sin calibrar, escala −0,2 a 0,9)' : 'color verdadero'} · ${srcs.length} tesela(s) · resolución original ${gsd ? fmt(gsd, 2) + ' m' : '–'}. Se lee a <b>resolución completa</b>: acerque el mapa para ver el detalle (las pirámides del COG se usan al alejar).<div class="heur">Licencia CC BY-NC 4.0 (Maxar): uso no comercial, citar a Maxar.</div>`;
+  toast('Imagen Maxar visualizada a resolución completa.', 'ok');
+}
+function mxRemove() { if (MX.ov) { map.removeLayer(MX.ov); MX.ov = null; } }
+
+/* ---------- 15c. Mosaicos a resolución completa: lectura de GeoTIFF/COG por teselas del mapa ---------- */
+map.createPane('mosPane'); map.getPane('mosPane').style.zIndex = 330; map.getPane('mosPane').style.pointerEvents = 'none';
+/** Prepara una fuente GeoTIFF/COG (local o remota) para dibujarla por teselas. kind: 'auto' | 'ndvi' */
+async function cogSource(tiff, opt = {}) {
+  const img = await tiff.getImage(), fd = img.fileDirectory || {}, gk = (img.getGeoKeys ? img.getGeoKeys() : img.geoKeys) || {};
+  let code = gk.ProjectedCSTypeGeoKey || gk.GeographicTypeGeoKey;
+  if (!code || code === 32767) code = opt.crsHint;
+  if (opt.epsg) code = opt.epsg;
+  if (!code) throw new Error('el archivo no declara su sistema de coordenadas: elija el CRS en la lista');
+  const crs = epsgDef(code), bb = img.getBoundingBox(), spp = img.getSamplesPerPixel();
+  if (!bb.every(isFinite) || bb[2] <= bb[0] || bb[3] <= bb[1]) throw new Error('el archivo no está georreferenciado');
+  const bps = (fd.BitsPerSample || [8])[0], sfmt = (fd.SampleFormat || [1])[0], photo = fd.PhotometricInterpretation;
+  let nodata = img.getGDALNoData ? img.getGDALNoData() : null; if (nodata != null && !isFinite(nodata)) nodata = null;
+  const nImg = await tiff.getImageCount(), res = Math.abs(img.getResolution()[0]);
+  const extra = fd.ExtraSamples ? Array.from(fd.ExtraSamples) : [];
+  let mode = opt.kind === 'ndvi' ? 'ndvi' : spp >= 3 ? 'rgb' : 'gray', samples = mode === 'ndvi' ? opt.samples : spp >= 3 ? [0, 1, 2] : [0];
+  const alpha = mode === 'rgb' && spp === 4 && extra.length ? 3 : null; if (alpha != null) samples = [0, 1, 2, 3];
+  const S = { tiff, crs, bb, spp, photo, nodata, res, hasOv: nImg > 1, samples, alpha, mode, w: img.getWidth(), h: img.getHeight(), name: opt.name || '' };
+  const fwd = proj4('EPSG:4326', crs).forward, inv = proj4(crs, 'EPSG:4326').forward;
+  S.fwd = fwd;
+  // Límites geográficos: bordes del rectángulo nativo, muestreados
+  let w = 180, s = 90, e = -180, n = -90;
+  for (let t = 0; t <= 8; t++) for (const [x, y] of [[bb[0] + (bb[2] - bb[0]) * t / 8, bb[1]], [bb[0] + (bb[2] - bb[0]) * t / 8, bb[3]], [bb[0], bb[1] + (bb[3] - bb[1]) * t / 8], [bb[2], bb[1] + (bb[3] - bb[1]) * t / 8]]) {
+    const c = inv([x, y]); if (!isFinite(c[0]) || !isFinite(c[1])) continue; w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]);
+  }
+  if (!(e > w && n > s)) throw new Error('no se pudieron calcular los límites del archivo');
+  S.bounds = L.latLngBounds([s, w], [n, e]);
+  // Estiramiento de contraste: 8 bits sin signo → 0–255 fijo; otros tipos → percentiles 2–98 % desde una vista reducida
+  S.lo = samples.map(() => 0); S.hi = samples.map(() => 255);
+  if (mode === 'gray' || (mode === 'rgb' && !(bps === 8 && sfmt === 1))) {
+    if (!S.hasOv && S.w * S.h > 64e6) S.stretchNote = true;
+    else {
+      const ow = 256, oh = Math.max(1, Math.round(256 * S.h / S.w));
+      const r = await tiff.readRasters({ width: ow, height: oh, samples: samples.slice(0, 3), interleave: false });
+      r.forEach((a, k) => {
+        const v = []; for (let q = 0; q < a.length; q++) { const x = a[q]; if (isFinite(x) && x !== nodata && !(x === 0 && sfmt !== 3)) v.push(x); }
+        v.sort((x, y) => x - y);
+        if (v.length) { S.lo[k] = v[Math.floor(v.length * 0.02)]; S.hi[k] = v[Math.max(0, Math.floor(v.length * 0.98) - 1)]; if (S.hi[k] <= S.lo[k]) S.hi[k] = S.lo[k] + 1; }
+      });
+      if (mode === 'gray' && S.lo[0] >= -1.0001 && S.hi[0] <= 1.0001 && sfmt === 3) { S.mode = 'index'; S.lo[0] = -0.2; S.hi[0] = 0.9; }
+    }
+  }
+  return S;
+}
+/** Capa de teselas que lee la fuente en su resolución nativa (usa las pirámides del COG al alejar el mapa) */
+const CogLayer = L.GridLayer.extend({
+  options: { pane: 'mosPane', maxZoom: 22, tileSize: 256, updateWhenIdle: true, keepBuffer: 1 },
+  createTile(coords, done) {
+    const tile = document.createElement('canvas'), sz = this.getTileSize(); tile.width = sz.x; tile.height = sz.y;
+    this._draw(tile, coords).then(() => done(null, tile), err => { this.fire('tileerr', { err }); done(null, tile); });
+    return tile;
+  },
+  async _draw(tile, coords) {
+    const srcs = this.options.srcs, sz = tile.width, N = 16, crsMap = this._map.options.crs, z = coords.z;
+    const px0 = coords.x * sz, py0 = coords.y * sz, ctx = tile.getContext('2d');
+    const tb = L.latLngBounds(crsMap.pointToLatLng(L.point(px0, py0 + sz), z), crsMap.pointToLatLng(L.point(px0 + sz, py0), z));
+    let im = null;
+    for (const S of srcs) {
+      if (!S.bounds.intersects(tb)) continue;
+      // Coordenadas nativas en una malla 17×17 de la tesela (interpolación bilineal entre nodos)
+      const gx = new Float64Array((N + 1) * (N + 1)), gy = new Float64Array((N + 1) * (N + 1));
+      let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+        const ll = crsMap.pointToLatLng(L.point(px0 + i * sz / N, py0 + j * sz / N), z), c = S.fwd([ll.lng, ll.lat]), q = j * (N + 1) + i;
+        gx[q] = c[0]; gy[q] = c[1]; if (c[0] < mnx) mnx = c[0]; if (c[0] > mxx) mxx = c[0]; if (c[1] < mny) mny = c[1]; if (c[1] > mxy) mxy = c[1];
+      }
+      const cx0 = Math.max(mnx, S.bb[0]), cx1 = Math.min(mxx, S.bb[2]), cy0 = Math.max(mny, S.bb[1]), cy1 = Math.min(mxy, S.bb[3]);
+      if (!(cx1 > cx0 && cy1 > cy0)) continue;
+      // Sin pirámides y muy alejado: no se lee (sería leer el archivo completo por cada tesela)
+      if (!S.hasOv && (cx1 - cx0) / S.res * ((cy1 - cy0) / S.res) > 16e6) { this.fire('needzoom'); continue; }
+      const w = Math.max(1, Math.min(1024, Math.round(sz * (cx1 - cx0) / (mxx - mnx)) + 2)), h = Math.max(1, Math.min(1024, Math.round(sz * (cy1 - cy0) / (mxy - mny)) + 2));
+      const r = await S.tiff.readRasters({ bbox: [cx0, cy0, cx1, cy1], width: w, height: h, samples: S.samples, interleave: false, fillValue: S.nodata ?? 0, resampleMethod: 'nearest' });
+      if (!im) im = ctx.createImageData(sz, sz);
+      const d = im.data, sx = w / (cx1 - cx0), sy = h / (cy1 - cy0), cell = sz / N, lut = LUTS.veg;
+      const st = (v, k) => { const t = (v - S.lo[k]) / (S.hi[k] - S.lo[k]) * 255; return t < 0 ? 0 : t > 255 ? 255 : t; };
+      for (let y = 0; y < sz; y++) {
+        const fj = y / cell, j0 = Math.min(N - 1, Math.floor(fj)), ty = fj - j0;
+        for (let x = 0; x < sz; x++) {
+          const fi = x / cell, i0 = Math.min(N - 1, Math.floor(fi)), tx = fi - i0, q = j0 * (N + 1) + i0;
+          const nx = (gx[q] * (1 - tx) + gx[q + 1] * tx) * (1 - ty) + (gx[q + N + 1] * (1 - tx) + gx[q + N + 2] * tx) * ty;
+          const ny = (gy[q] * (1 - tx) + gy[q + 1] * tx) * (1 - ty) + (gy[q + N + 1] * (1 - tx) + gy[q + N + 2] * tx) * ty;
+          const c = Math.floor((nx - cx0) * sx), rr = Math.floor((cy1 - ny) * sy);
+          if (c < 0 || c >= w || rr < 0 || rr >= h) continue;
+          const p = rr * w + c, o = (y * sz + x) * 4, v0 = r[0][p];
+          if (!isFinite(v0) || (S.nodata != null && v0 === S.nodata)) continue;
+          if (S.mode === 'rgb') {
+            let R = v0, G = r[1][p], B = r[2][p];
+            if (R + G + B === 0 && (S.nodata == null || S.nodata === 0)) continue;
+            if (S.alpha != null && r[3][p] === 0) continue;
+            if (S.photo === 6) { const Y = R, Cb = G - 128, Cr = B - 128; R = Y + 1.402 * Cr; G = Y - 0.344136 * Cb - 0.714136 * Cr; B = Y + 1.772 * Cb; }
+            d[o] = st(R, 0); d[o + 1] = st(G, 1); d[o + 2] = st(B, 2); d[o + 3] = 255;
+          } else if (S.mode === 'ndvi') {
+            const red = v0, nir = r[1][p]; if (!(red + nir > 0)) continue;
+            const k = Math.round(clamp01(((nir - red) / (nir + red) + 0.2) / 1.1) * 255) * 3; d[o] = lut[k]; d[o + 1] = lut[k + 1]; d[o + 2] = lut[k + 2]; d[o + 3] = 255;
+          } else if (S.mode === 'index') {
+            const k = Math.round(clamp01((v0 - S.lo[0]) / (S.hi[0] - S.lo[0])) * 255) * 3; d[o] = lut[k]; d[o + 1] = lut[k + 1]; d[o + 2] = lut[k + 2]; d[o + 3] = 255;
+          } else { if (v0 === 0 && S.nodata == null && S.lo[0] > 0) continue; const g0 = st(v0, 0); d[o] = d[o + 1] = d[o + 2] = g0; d[o + 3] = 255; }
+        }
+      }
+    }
+    if (im) ctx.putImageData(im, 0, 0);
+  },
+});
+
+/* Mis mosaicos: GeoTIFF/COG local o por URL, PNG/JPG con archivo de mundo, servicios XYZ / WMTS / WMS */
+const MOS = { list: [], seq: 0 };
+function mosAdd(name, layer, info, bounds) {
+  const m = { id: ++MOS.seq, name: cleanTxt(name).slice(0, 80) || 'Mosaico', layer, info, bounds };
+  layer.addTo(map); MOS.list.push(m); mosRender();
+  if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
+  layer.on && layer.on('needzoom', () => { if (!m.warned) { m.warned = true; toast(`«${esc(m.name)}» no tiene pirámides (overviews): acerque el mapa para verlo. Para fluidez conviértalo a COG.`, 'info', 9000); } });
+  toast(`Mosaico «${esc(m.name)}» agregado.`, 'ok');
+  return m;
+}
+function mosRender() {
+  $('#mosList').innerHTML = MOS.list.map(m => `<div class="mxev" data-mos="${m.id}"><b>${esc(m.name)}</b><br><span class="muted">${esc(m.info)}</span>
+    <div class="srow" style="margin-top:4px"><label class="small">Transparencia <input type="range" min="0" max="95" step="5" value="${Math.round((1 - (m.op ?? 1)) * 100)}" data-mop="${m.id}"></label><button class="btn" data-mzoom="${m.id}">Zoom</button><button class="btn warn" data-mdel="${m.id}">✕</button></div></div>`).join('') || '<span class="small muted">Sin mosaicos cargados.</span>';
+}
+const MOS_CRS = [[32718, 'WGS84 / UTM 18S (EPSG:32718)'], [32719, 'WGS84 / UTM 19S (EPSG:32719)'], [4326, 'WGS84 geográficas (EPSG:4326)'], [3857, 'Web Mercator (EPSG:3857)'], [5362, 'SIRGAS-Chile / UTM 18S (EPSG:5362)'], [5361, 'SIRGAS-Chile / UTM 19S (EPSG:5361)'], [31978, 'SIRGAS 2000 / UTM 18S (EPSG:31978)'], [31979, 'SIRGAS 2000 / UTM 19S (EPSG:31979)'], [24878, 'PSAD56 / UTM 18S (EPSG:24878)'], [24879, 'PSAD56 / UTM 19S (EPSG:24879)']];
+async function mosFromTiff(tiff, name, extra = '') {
+  const S = await cogSource(tiff, { crsHint: +$('#mosCrs').value, name });
+  const layer = new CogLayer({ srcs: [S] });
+  const info = `${S.w.toLocaleString('es-CL')} × ${S.h.toLocaleString('es-CL')} px · ${S.spp} banda(s) · ${S.crs} · píxel ${/(4326|4674|5360)$/.test(S.crs) ? fmt(S.res, 6) + '°' : fmt(S.res, S.res < 1 ? 2 : 1) + ' m'}${S.hasOv ? ' · con pirámides' : ' · sin pirámides'}${extra}`;
+  return mosAdd(name, layer, info, S.bounds);
+}
+const WLD_EXT = /\.(pgw|pngw|jgw|jpgw|jpegw|wld|tfw|tifw)$/i;
+async function mosFromFiles(files) {
+  const all = [...files]; if (!all.length) return;
+  const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF').catch(e => { toast('No se pudo cargar el lector GeoTIFF: ' + esc(e.message), 'warn'); return null; });
+  for (const f of all) {
+    if (WLD_EXT.test(f.name) || /\.(aux\.xml|prj|ovr)$/i.test(f.name)) continue;
+    const base = f.name.replace(/\.[^.]+$/, '');
+    try {
+      if (/\.tiff?$/i.test(f.name)) {
+        if (!GT) continue;
+        showLoading(`Abriendo ${f.name}…`, 0.3);
+        try { await mosFromTiff(await GT.fromBlob(f), f.name, ` · ${fmt(f.size / 1048576, 1)} MB`); } finally { hideLoading(); }
+      } else if (/\.(png|jpe?g)$/i.test(f.name)) {
+        const wf = all.find(x => WLD_EXT.test(x.name) && x.name.replace(/\.[^.]+$/, '').toLowerCase() === base.toLowerCase());
+        if (!wf) { toast(`«${esc(f.name)}» necesita su archivo de mundo (.pgw, .jgw o .wld): selecciónelo junto con la imagen.`, 'warn', 9000); continue; }
+        const W = (await wf.text()).trim().split(/\s+/).map(Number);
+        if (W.length < 6 || !W.slice(0, 6).every(isFinite)) throw new Error('archivo de mundo no válido');
+        if (Math.abs(W[1]) > 1e-12 || Math.abs(W[2]) > 1e-12) throw new Error('imágenes rotadas no soportadas');
+        const bmp = await createImageBitmap(f); if (bmp.width * bmp.height > 64e6) throw new Error('imagen demasiado grande (máx. 64 Mpx)');
+        const crs = epsgDef(+$('#mosCrs').value), [A, , , E, C, F] = W;
+        const x0 = C - A / 2, y1 = F - E / 2, x1 = x0 + A * bmp.width, y0 = y1 + E * bmp.height;
+        const [ly, bd] = worldImageLayer(bmp, crs, [x0, Math.min(y0, y1), x1, Math.max(y0, y1)]);
+        mosAdd(f.name, ly, `${bmp.width} × ${bmp.height} px · ${crs} · píxel ${fmt(Math.abs(A), 2)} · archivo de mundo ${wf.name}`, bd);
+      } else toast(`Formato no soportado: ${esc(f.name)}. Use GeoTIFF/COG, o PNG/JPG con archivo de mundo.`, 'warn', 7000);
+    } catch (e) { toast(`No se pudo cargar «${esc(f.name)}»: ${esc(e.message)}`, 'warn', 9000); }
+  }
+}
+/** Imagen con archivo de mundo → capa. Si el CRS no es geográfico ni Web Mercator, se reproyecta a un canvas en Web Mercator */
+function worldImageLayer(bmp, crs, bb) {
+  const inv = proj4(crs, 'EPSG:4326').forward, fwd = proj4('EPSG:4326', crs).forward;
+  let w = 180, s = 90, e = -180, n = -90;
+  for (let t = 0; t <= 8; t++) for (const [x, y] of [[bb[0] + (bb[2] - bb[0]) * t / 8, bb[1]], [bb[0] + (bb[2] - bb[0]) * t / 8, bb[3]], [bb[0], bb[1] + (bb[3] - bb[1]) * t / 8], [bb[2], bb[1] + (bb[3] - bb[1]) * t / 8]]) { const c = inv([x, y]); w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }
+  const bounds = L.latLngBounds([s, w], [n, e]);
+  const cvS = document.createElement('canvas'); cvS.width = bmp.width; cvS.height = bmp.height; const cs = cvS.getContext('2d'); cs.drawImage(bmp, 0, 0);
+  if (crs === 'EPSG:3857') return [L.imageOverlay(cvS.toDataURL('image/png'), bounds, { pane: 'mosPane', interactive: false }), bounds];
+  // Reproyección por vecino más cercano a una grilla Web Mercator (máx. 4096 px de lado)
+  const mx0 = mercX(w), mx1 = mercX(e), my0 = mercY(s), my1 = mercY(n), k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height));
+  let W = Math.max(1, Math.round(bmp.width * k)), H = Math.max(1, Math.round(W * (my1 - my0) / (mx1 - mx0)));
+  if (H > 4096) { W = Math.max(1, Math.round(W * 4096 / H)); H = 4096; }
+  const src = cs.getImageData(0, 0, bmp.width, bmp.height).data, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), d = im.data, sxp = bmp.width / (bb[2] - bb[0]), syp = bmp.height / (bb[3] - bb[1]);
+  for (let j = 0; j < H; j++) { const lat = invMercY(my1 - (j + 0.5) * (my1 - my0) / H); for (let i = 0; i < W; i++) {
+    const lon = (mx0 + (i + 0.5) * (mx1 - mx0) / W) / RM / D2R, c = fwd([lon, lat]), col = Math.floor((c[0] - bb[0]) * sxp), row = Math.floor((bb[3] - c[1]) * syp);
+    if (col < 0 || col >= bmp.width || row < 0 || row >= bmp.height) continue; const a = (row * bmp.width + col) * 4, o = (j * W + i) * 4; d[o] = src[a]; d[o + 1] = src[a + 1]; d[o + 2] = src[a + 2]; d[o + 3] = src[a + 3];
+  } }
+  ctx.putImageData(im, 0, 0);
+  return [L.imageOverlay(cv.toDataURL('image/png'), bounds, { pane: 'mosPane', interactive: false }), bounds];
+}
+async function mosFromUrl() {
+  const raw = $('#mosUrl').value.trim(), url = satUrl(raw);
+  if (!url || !/^https:\/\/[^\s"'<>`]+$/.test(raw)) return toast('Ingrese una URL https válida.', 'warn');
+  const lyrName = $('#mosWmsLayer').value.trim(), nm = raw.replace(/^https:\/\//, '').slice(0, 60);
+  try {
+    if (/\{z\}|\{TileMatrix\}/i.test(raw) && /\{x\}|\{TileCol\}/i.test(raw)) {
+      const t = raw.replace(/\{TileMatrix\}/gi, '{z}').replace(/\{TileRow\}/gi, '{y}').replace(/\{TileCol\}/gi, '{x}');
+      const native = Math.max(1, Math.min(22, +$('#mosMaxZ').value || 19));
+      return mosAdd(nm, L.tileLayer(t, { pane: 'mosPane', maxZoom: 22, maxNativeZoom: native, crossOrigin: true }), `Teselas XYZ/WMTS · zoom nativo máx. ${native}`, null);
+    }
+    if (/service=wms|\/wms\b|wmsserver/i.test(url)) {
+      if (!lyrName) return toast('Indique el nombre de la capa WMS.', 'warn');
+      const base = url.split('?')[0];
+      return mosAdd(lyrName, L.tileLayer.wms(base, { layers: lyrName, format: 'image/png', transparent: true, pane: 'mosPane', maxZoom: 22 }), `WMS · ${base.slice(0, 60)}`, null);
+    }
+    const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF');
+    showLoading('Abriendo COG remoto…', 0.3);
+    try { await mosFromTiff(await GT.fromUrl(url, { allowFullFile: false }), url.split('/').pop().split('?')[0] || nm, ' · remoto'); } finally { hideLoading(); }
+  } catch (e) { toast('No se pudo agregar la fuente: ' + esc(/fetch|network|CORS/i.test(e.message) ? 'sin conexión o bloqueada (CORS)' : e.message), 'warn', 9000); }
+}
+
 /* ---------- 16. Eventos de la pestaña ---------- */
 (function initSat() {
   const today = new Date(), from = new Date(today); from.setMonth(from.getMonth() - 6);
@@ -4461,6 +4987,56 @@ async function satFromText(raw, fromVoice) {
   $('#aoiSet').onclick = () => { try { setAOI(aoiFromChoice()); toast('Área de interés definida.', 'ok'); } catch (e) { toast(esc(e.message), 'warn'); } };
   // Planet (solo enlaces): coordenadas y AOI para usar en Planet Explorer
   const plAreaSafe = () => { if (SAT.aoi) return { geom: SAT.aoi.geom, src: 'AOI' }; const b = map.getBounds(); return { geom: turf.bboxPolygon([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]).geometry, src: 'vista del mapa' }; };
+  // Mis mosaicos
+  $('#mosCrs').innerHTML = MOS_CRS.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
+  $('#mosFile').onchange = async ev => { const fs0 = ev.target.files; await mosFromFiles(fs0); ev.target.value = ''; };
+  $('#mosAddUrl').onclick = mosFromUrl;
+  $('#mosList').oninput = ev => { const r = ev.target.closest('[data-mop]'); if (!r) return; const m = MOS.list.find(x => x.id === +r.dataset.mop); if (m) { m.op = 1 - (+r.value) / 100; m.layer.setOpacity(m.op); } };
+  $('#mosList').onclick = ev => {
+    const z = ev.target.closest('[data-mzoom]'), d = ev.target.closest('[data-mdel]');
+    if (z) { const m = MOS.list.find(x => x.id === +z.dataset.mzoom); if (m && m.bounds) map.fitBounds(m.bounds, { padding: [20, 20] }); else if (m) toast('Esta fuente no informa su extensión.', 'info'); }
+    if (d) { const k = MOS.list.findIndex(x => x.id === +d.dataset.mdel); if (k >= 0) { map.removeLayer(MOS.list[k].layer); MOS.list.splice(k, 1); mosRender(); } }
+  };
+  // Color verdadero Sentinel-2 a resolución completa (TCI)
+  $('#vFull').onclick = async () => {
+    const it = SAT.items[+$('#vScene').value]; if (!it) return toast('Elija una escena en «Escena activa».', 'warn');
+    if (it.demo) return toast('Las escenas de EJEMPLO no tienen archivo original.', 'warn');
+    if (!it.assets.visual || !it.assets.visual.href) return toast('Esta escena no trae imagen color verdadero (TCI); solo Sentinel-2 la incluye.', 'warn');
+    try {
+      const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF'); showLoading('Abriendo imagen color verdadero…', 0.3);
+      let S; try { S = await cogSource(await GT.fromUrl(await pcSign(it, it.assets.visual.href), { allowFullFile: false }), { epsg: it.epsg }); } finally { hideLoading(); }
+      if (SAT.full) map.removeLayer(SAT.full);
+      SAT.full = new CogLayer({ srcs: [S], pane: 'satPane' }).addTo(map);
+      $('#vFullInfo').innerHTML = `${esc(it.sat)} · ${fmtDate(it.date)} · color verdadero (TCI) a ${fmt(S.res, 0)} m reales, leído por teselas.`;
+    } catch (e) { toast('No se pudo abrir la imagen: ' + esc(/fetch|network|CORS/i.test(e.message) ? 'sin conexión o bloqueado (CORS)' : e.message), 'warn', 9000); }
+  };
+  $('#vFullOff').onclick = () => { if (SAT.full) { map.removeLayer(SAT.full); SAT.full = null; } $('#vFullInfo').innerHTML = ''; };
+  // Radar Sentinel-1 y Maxar Open Data
+  $('#s1Search').onclick = s1Search;
+  $('#s1Clear').onclick = () => s1Clear(false);
+  $('#s1View').onclick = () => s1View();
+  $('#s1Mode').onchange = () => { if (S1.ov) s1View(); };
+  $('#s1Op').oninput = () => { $('#s1OpV').textContent = $('#s1Op').value + ' %'; if (S1.ov) S1.ov.setOpacity(1 - (+$('#s1Op').value) / 100); };
+  $('#s1Res').onclick = ev => {
+    const v = ev.target.closest('[data-s1v]'), f = ev.target.closest('[data-s1f]');
+    if (v) s1View(+v.dataset.s1v);
+    if (f) { const it = S1.items[+f.dataset.s1f]; if (it) { SAT.fpLyr.clearLayers(); const l = L.geoJSON(it.geometry, { style: { color: '#7b3fa0', weight: 2, fillOpacity: 0.05 }, interactive: false }).addTo(SAT.fpLyr); map.fitBounds(l.getBounds(), { padding: [20, 20] }); } }
+  };
+  $('#mxSearch').onclick = mxSearch;
+  $('#mxClear').onclick = () => { mxRemove(); $('#mxOut').innerHTML = ''; };
+  $('#mxRes').onclick = ev => {
+    const e = ev.target.closest('[data-mxe]'), v = ev.target.closest('[data-mxv]');
+    if (e) mxAcqs(+e.dataset.mxe);
+    if (v) { const [k, q, kind] = v.dataset.mxv.split(':'); mxView(+k, +q, kind === 'ndvi' ? 'ndvi' : 'visual'); }
+  };
+  // Enlaces externos en el área actual
+  const extCenter = () => { const a = plAreaSafe(), b = turf.bbox(turf.feature(a.geom)), c = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], span = Math.max(b[2] - b[0], b[3] - b[1], 0.005); return { lat: c[1], lon: c[0], z: Math.max(3, Math.min(17, Math.round(Math.log2(360 / span)))), m: Math.round(span * 111000 * 1.6) }; };
+  $$('#plBox a[data-ext]').forEach(a => a.addEventListener('click', () => {
+    const c = extCenter(), la = c.lat.toFixed(5), lo = c.lon.toFixed(5);
+    a.href = a.dataset.ext === 'copernicus' ? `https://browser.dataspace.copernicus.eu/?zoom=${c.z}&lat=${la}&lng=${lo}`
+      : a.dataset.ext === 'gearth' ? `https://earth.google.com/web/@${la},${lo},0a,${c.m}d,35y,0h,0t,0r`
+      : `https://www.bing.com/maps?cp=${la}~${lo}&lvl=${c.z}&style=a`;
+  }));
   $('#plCoords').onclick = async () => {
     const a = plAreaSafe(), c = turf.centroid(turf.feature(a.geom)).geometry.coordinates, txt = `${c[1].toFixed(6)}, ${c[0].toFixed(6)}`;
     let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { }

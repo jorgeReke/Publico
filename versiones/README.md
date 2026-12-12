@@ -4,6 +4,7 @@ Respaldo de versiones publicadas. Cada archivo es un HTML único que se abre en 
 
 | Archivo | Versión | Fecha | Ver en línea |
 |---|---|---|---|
+| v4_5.html | v4.5 (enlaces a Planet) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_5.html |
 | v4_4_1.html | v4.4.1 (revisión exhaustiva y correcciones) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_4_1.html |
 | v4_4.html | v4.4 (imágenes satelitales y biomasa) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v4_4.html |
 | v4_3.html | v4.3 (búsqueda de capas por voz, botón Limpiar búsqueda) | 2026-12-11 | https://jorgereke.github.io/Publico/versiones/v4_3.html |
