@@ -3,9 +3,11 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 5.03  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 5.04  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 5.04: selector «Ver en el comparador» (índices en Antes y Después), botones Activar/Desactivar comparador y barra
+  sobre el mapa con el índice y «✕ Desactivar» mientras el comparador está activo.
   VERSIÓN 5.03: corrige la búsqueda de escenas bloqueada tras fallas de teselas en Planetary Computer (tokens pedidos
   en ráfaga): un token a la vez, un solo reintento por capa y corte tras 3 fallas; no se guardan búsquedas vacías.
   VERSIÓN 5.02: «Ver» siempre despliega la escena (sale del modo Δ y del comparador); la imagen de la grilla queda visible
@@ -135,7 +137,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v5.03</title>
+<title>GIS Gestión BIOMASA v5.04</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -473,6 +475,13 @@ body.split #map2{display:block}
 .indctl select{width:100%;height:30px;border:1px solid var(--line);border-radius:5px;margin:6px 0 4px;background:var(--card)}
 .indctl .src{font-size:11px;color:var(--muted);margin-top:4px}
 .indctl .btn{height:28px;font-size:12px;width:100%;margin-top:4px}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0;margin:-1px;border:0}
+.vbox{border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:8px 0;background:rgba(127,127,127,.04)}.vbox h4{margin:0 0 4px;font-size:13px;color:var(--forest)}.vbox.act{border-color:var(--leaf);box-shadow:inset 3px 0 0 var(--leaf)}
+.btn.vm.on{background:var(--forest);color:#fff;border-color:var(--forest)}
+#cmpExit{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1060;display:none;align-items:center;gap:8px;background:var(--forest);color:#fff;padding:6px 8px 6px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:13px;white-space:nowrap}
+#cmpExit select{height:26px;border-radius:5px;border:0;font-size:12.5px;color:#1d3a29;background:#fff;max-width:190px}#cmpExit button{border:0;border-radius:14px;background:#fff;color:var(--danger);font-weight:700;height:28px;padding:0 12px;cursor:pointer}
+body.split #cmpExit{left:100%}
+@media print{#cmpExit{display:none!important}}
 .cmpdl{display:grid;gap:6px;margin-top:6px}.cmpdl>div{border:1px solid var(--line);border-radius:6px;padding:6px}.cmpdl .srow{margin-top:4px}.cmpdl .btn{height:26px;font-size:11.5px}
 .dtmctl{margin-top:6px!important}
 .dtmctl input[type=range]{height:18px;accent-color:var(--forest)}
@@ -513,7 +522,7 @@ body.split #map2{display:block}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 5.03">v5.03</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 5.04">v5.04</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -835,7 +844,7 @@ body.split #map2{display:block}
       <div class="sbox">
         <div class="sgrid">
           <label>Escena activa<select class="i" id="vScene"></select></label>
-          <label>Modo<select class="i" id="vMode">
+          <label class="sr-only">Modo<select class="i" id="vMode">
             <option value="tc">Color verdadero</option><option value="fc">Falso color infrarrojo</option>
             <option value="NDVI">NDVI</option><option value="NDMI">NDMI</option><option value="NBR">NBR</option><option value="SAVI">SAVI</option>
             <option value="EVI">EVI</option><option value="GCI">GCI</option><option value="MSAVI">MSAVI</option>
@@ -846,16 +855,29 @@ body.split #map2{display:block}
         </div>
         <div class="srow" style="margin-top:6px"><button class="btn warn" id="vToggle" type="button" title="Muestra u oculta la escena en el mapa (on/off)">👁 Dejar de ver la escena</button>
           <label class="small" title="Lee las bandas directamente del satélite por teselas: 10 m reales (Sentinel-2) o 30 m (Landsat) en cualquier zoom"><input type="checkbox" id="vNative" checked> Desplegar a resolución nativa</label></div>
-        <div class="srow" style="margin-top:6px"><button class="btn" id="vFull" title="Lee el color verdadero (TCI) de Sentinel-2 directo del COG, a 10 m reales en cualquier zoom">Color verdadero a resolución completa</button><button class="btn warn" id="vFullOff">Quitar</button></div>
-        <div id="vFullInfo" class="small muted"></div>
+        <div class="vbox" id="vBoxRgb"><h4>🖼 Mosaico RGB</h4>
+          <div class="srow"><button class="btn vm" type="button" data-vm="tc" title="Rojo · Verde · Azul, como lo ve el ojo">Color verdadero</button><button class="btn vm" type="button" data-vm="fc" title="NIR · Rojo · Verde: la vegetación vigorosa se ve roja">Falso color infrarrojo</button></div>
+          <div class="srow"><button class="btn" id="vFull" title="Lee el color verdadero (TCI) de Sentinel-2 directo del COG, a 10 m reales en cualquier zoom">Color verdadero TCI completo (sin recorte)</button><button class="btn warn" id="vFullOff">Quitar</button></div>
+          <div id="vFullInfo" class="small muted"></div>
+        </div>
+        <div class="vbox" id="vBoxVeg"><h4>🌿 Análisis vegetacionales</h4>
+          <div class="srow"><label>Índice o análisis <select class="i" id="vIdx"><option value="NDVI">NDVI · vigor</option><option value="EVI">EVI · biomasa densa</option><option value="GCI">GCI · clorofila</option><option value="MSAVI">MSAVI · plantación joven</option><option value="SAVI">SAVI · suelo expuesto</option><option value="NDMI">NDMI · humedad</option><option value="NBR">NBR · incendio y cosecha</option><option value="IBI">IBI · indicador integrado de biomasa</option><option value="STRESS">Estrés hídrico</option><option value="CLS">Clasificación temática</option></select></label>
+            <button class="btn green vm" type="button" id="vIdxGo">Ver análisis</button></div>
+          <div id="vIdxInfo" class="small muted"></div>
+          <div class="small muted">El cambio entre dos fechas (Δ) y los índices de cada escena están en «Comparar antes / después».</div>
+        </div>
         <div id="vLegend"></div>
-        <h3 style="margin-top:8px">Comparar antes / después</h3>
+      </div>
+      <div class="sbox">
+        <h3>Comparar antes / después</h3>
         <div class="sgrid">
           <label>Antes<select class="i" id="cA"></select></label>
           <label>Después<select class="i" id="cB"></select></label>
           <label>Índice para Δ<select class="i" id="cIdx"><option>NDVI</option><option>EVI</option><option>GCI</option><option>MSAVI</option><option>NDMI</option><option>SAVI</option><option>NBR</option></select></label>
           <label>Comparador<select class="i" id="cMode"><option value="off">Desactivado</option><option value="swipe">Swipe vertical (cortina)</option><option value="split">Split map (dos mapas)</option></select></label>
+          <label>Ver en el comparador (Antes y Después)<select class="i" id="cView" title="Índice o imagen que se muestra en ambas escenas del comparador"><option value="tc">Color verdadero</option><option value="fc">Falso color infrarrojo</option><option value="NDVI">NDVI</option><option value="EVI">EVI</option><option value="GCI">GCI</option><option value="MSAVI">MSAVI</option><option value="NDMI">NDMI</option><option value="SAVI">SAVI</option><option value="NBR">NBR</option><option value="IBI">Indicador integrado de biomasa (IBI)</option><option value="STRESS">Estrés hídrico</option><option value="CLS">Clasificación temática</option></select></label>
         </div>
+        <div class="srow" style="margin-top:6px"><button class="btn green" id="cOn" type="button" title="Activa el comparador (swipe) con las escenas Antes y Después">▶ Activar comparador</button><button class="btn warn" id="cOff" type="button" style="display:none" title="Apaga el comparador y vuelve a la vista normal de la escena activa">✕ Desactivar comparador</button><span id="cStat" class="small muted"></span></div>
         <div class="srow" style="margin-top:6px"><button class="btn green" id="cDelta" title="Calcula el índice elegido en «Antes» y «Después» y despliega la diferencia (después − antes) en el mapa">Generar capa Δ</button>
           <button class="btn" id="cDeltaTif" title="Capa Δ en GeoTIFF Float32 (valores reales, EPSG:3857)">Descargar Δ GeoTIFF</button><button class="btn" id="cDeltaPng" title="Capa Δ coloreada en PNG con archivo de mundo">Descargar Δ PNG + PGW</button></div>
         <div id="cDeltaInfo" class="small"></div>
@@ -4165,9 +4187,32 @@ async function viewScene(it, mode) {
   return sc;
 }
 async function sceneFromSel(sel) { const k = $(sel).value; if (k === '') return null; const it = SAT.items[+k]; return it ? loadSceneUI(it) : null; }
+/** Apaga el comparador y vuelve a la escena activa */
+function cmpOff() { $('#cMode').value = 'off'; if ($('#vMode').value === 'DELTA') $('#vMode').value = SAT.prevMode || 'tc'; redrawSat(); toast('Comparador desactivado: vista normal de la escena activa.', 'info', 3500); }
+const cmpExit = L.DomUtil.create('div', '', map.getContainer()); cmpExit.id = 'cmpExit';
+L.DomEvent.disableClickPropagation(cmpExit); L.DomEvent.disableScrollPropagation(cmpExit);
+/** Muestra u oculta los controles del comparador (botón sobre el mapa, Activar/Desactivar) según su estado */
+function syncCmpUI() {
+  const on = $('#cMode').value !== 'off', m = $('#vMode').value;
+  if ($('#cView') && m !== 'DELTA' && [...$('#cView').options].some(o => o.value === m)) $('#cView').value = m;
+  if ($('#vBoxRgb')) {
+    const rgb = m === 'tc' || m === 'fc', veg = !rgb && m !== 'DELTA';
+    $$('#vBoxRgb [data-vm]').forEach(b => b.classList.toggle('on', b.dataset.vm === m));
+    $('#vBoxRgb').classList.toggle('act', rgb); $('#vBoxVeg').classList.toggle('act', veg); $('#vIdxGo').classList.toggle('on', veg);
+    if (veg && [...$('#vIdx').options].some(o => o.value === m)) $('#vIdx').value = m;
+    const k = $('#vIdx').value, I = IDX_INFO[k];
+    $('#vIdxInfo').innerHTML = I ? esc(I.f) : k === 'STRESS' ? 'Estrés hídrico por NDMI y EVI, solo en vegetación (heurístico).' : 'Agua, suelo, vegetación escasa, moderada y densa por NDVI y NDWI (heurístico).';
+  }
+  if ($('#cOn')) { $('#cOn').style.display = on ? 'none' : ''; $('#cOff').style.display = on ? '' : 'none'; $('#cStat').textContent = on ? `Comparador activo (${$('#cMode').value === 'swipe' ? 'cortina' : 'dos mapas'}) · ${MODE_NAMES[m] || m}` : ''; }
+  if (!on) { cmpExit.style.display = 'none'; return; }
+  cmpExit.innerHTML = `<span>Comparando</span><select id="cmpExitSel" aria-label="Índice del comparador">${$('#cView').innerHTML}</select><button type="button" id="cmpExitBtn" title="Desactivar comparador">✕ Desactivar</button>`;
+  cmpExit.querySelector('#cmpExitSel').value = $('#cView').value; cmpExit.style.display = 'flex';
+  cmpExit.querySelector('#cmpExitSel').onchange = ev => { $('#cView').value = ev.target.value; $('#cView').onchange(); };
+  cmpExit.querySelector('#cmpExitBtn').onclick = cmpOff;
+}
 /** Redibuja según modo, escena activa y comparador */
 async function redrawSat() {
-  removeSatOverlays(); setSwipeUI(false); setSplit(false); syncViewBtns();
+  removeSatOverlays(); setSwipeUI(false); setSplit(false); syncViewBtns(); syncCmpUI();
   if (!$('#vShow').checked) return;
   const mode = $('#vMode').value, cmp = $('#cMode').value;
   try {
@@ -4528,7 +4573,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v5.03. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v5.04. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4550,7 +4595,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v5.03', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v5.04', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -5190,6 +5235,23 @@ async function mosFromUrl() {
     if ($('#cMode').value !== 'off' && $('#vMode').value === 'DELTA') { $('#vMode').value = SAT.prevMode || 'tc'; toast(`Comparador activo: se muestran «Antes» y «Después» en ${esc(MODE_NAMES[$('#vMode').value] || $('#vMode').value)}. La capa Δ se ve con «Generar capa Δ».`, 'info', 6000); }
     redrawSat();
   };
+  // Recuadros Mosaico RGB y Análisis vegetacionales (v5.04): fijan el «Modo» y redibujan
+  const setVMode = m => {
+    $('#vMode').value = m; $('#vMode').onchange();
+    if (!SAT.active && $('#cMode').value === 'off') { const it = SAT.items[+$('#vScene').value]; if (it) viewScene(it, m); else toast('Busque escenas y pulse «Ver» en una de ellas.', 'info'); }
+    syncCmpUI();
+  };
+  $$('#vBoxRgb [data-vm]').forEach(b => { b.onclick = () => setVMode(b.dataset.vm); });
+  $('#vIdxGo').onclick = () => setVMode($('#vIdx').value);
+  $('#vIdx').onchange = () => { if (NAT_MODES.has($('#vMode').value) && !['tc', 'fc'].includes($('#vMode').value)) setVMode($('#vIdx').value); else syncCmpUI(); };
+  // Índice del comparador (v5.04): el mismo modo para Antes y Después, sincronizado con «Modo» de Visualización
+  $('#cView').onchange = () => { $('#vMode').value = $('#cView').value; SAT.prevMode = $('#cView').value; const ce = $('#cmpExitSel'); if (ce) ce.value = $('#cView').value; redrawSat(); };
+  $('#cOn').onclick = () => {
+    if ($('#cA').value === '' || $('#cB').value === '') return toast('Elija primero las escenas «Antes» y «Después».', 'warn');
+    if ($('#cA').value === $('#cB').value) return toast('«Antes» y «Después» deben ser escenas distintas.', 'warn');
+    $('#cMode').value = 'swipe'; $('#cMode').onchange();
+  };
+  $('#cOff').onclick = cmpOff;
   $('#cA').onchange = $('#cB').onchange = () => { if ($('#cMode').value !== 'off' || $('#vMode').value === 'DELTA') redrawSat(); };
   $('#cIdx').onchange = () => { if ($('#vMode').value === 'DELTA' || ($('#cA').value !== '' && $('#cB').value !== '' && SAT.delta)) generateDelta(); };
   $('#cDelta').onclick = generateDelta;
@@ -5438,7 +5500,7 @@ async function pngOf(sc, mode, name) {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v5.03.\r\n`);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v5.04.\r\n`);
   downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
 }
 
@@ -5784,12 +5846,14 @@ const HELP = {
     <li><b>Dictar</b>: por ejemplo «imágenes Sentinel de los últimos 3 meses con menos de 20 % de nubes».</li></ul>
     <p>Cada tarjeta muestra fecha, satélite, nubes, resolución, CRS, cobertura del AOI y tamaño. <b>Ver</b> la despliega, <b>Huella</b> muestra su contorno, <b>Descargar</b> da los enlaces a los archivos originales y <b>Metadatos</b> la ficha completa.</p>
     <p class="tip">Si los catálogos no responden se muestran escenas marcadas «EJEMPLO»: no son datos reales.</p>`],
-  viz: ['3. Visualización y comparación', `<p><b>Escena activa</b> y <b>Modo</b> eligen qué se dibuja. La máscara de nubes quita nubes, sombras y cirros (clasificación SCL de Sentinel-2 o QA_PIXEL de Landsat).</p>
+  viz: ['3. Visualización y comparación', `<p>La sección tiene dos recuadros: <b>🖼 Mosaico RGB</b> (color verdadero, falso color infrarrojo y la imagen TCI completa) y <b>🌿 Análisis vegetacionales</b> (elija el índice o análisis y pulse «Ver análisis»). El recuadro activo queda marcado en verde.</p>
+    <p><b>Escena activa</b> y el modo elegido en esos recuadros definen qué se dibuja. La máscara de nubes quita nubes, sombras y cirros (clasificación SCL de Sentinel-2 o QA_PIXEL de Landsat).</p>
     <table class="stbl"><tr><th>Color verdadero</th><td>Rojo, verde y azul: como se ve a simple vista.</td></tr><tr><th>Falso color infrarrojo</th><td>NIR, rojo y verde: la vegetación vigorosa se ve roja; cortas y suelo en tonos verdes o cafés.</td></tr>
     <tr><th>Índices</th><td>NDVI, EVI, GCI, MSAVI, NDMI, SAVI y NBR (ver «Índices» abajo).</td></tr><tr><th>Clasificación temática</th><td>Agua (NDWI &gt; 0,05 y NDVI &lt; 0,2), suelo desnudo (NDVI &lt; 0,2), vegetación escasa (0,2–0,4), moderada (0,4–0,6) y densa (≥ 0,6). Heurística.</td></tr>
     <tr><th>Indicador de biomasa</th><td>IBI en 5 categorías (ver índices).</td></tr><tr><th>Estrés hídrico</th><td>Solo vegetación (NDVI ≥ 0,3): NDMI ≥ 0,2 sin estrés, 0,1–0,2 leve, 0–0,1 moderado, &lt; 0 severo; sube un nivel si EVI &lt; 0,2. Heurística.</td></tr>
     <tr><th>Cambio Δ</th><td>Diferencia del índice elegido: después − antes.</td></tr></table>
     <p><b>Desplegar a resolución nativa</b> (activo por defecto): la escena se dibuja leyendo las bandas del satélite por teselas, a 10 m reales en Sentinel-2 o 30 m en Landsat, en cualquier zoom y recortada al AOI. Vale para color verdadero, falso color, todos los índices, IBI, estrés y clasificación, y también para el comparador (swipe y split). Al acercar más allá de esa resolución se ven los píxeles: no existe más detalle en la imagen. Las estadísticas siguen calculándose en la grilla de análisis.</p>
+    <p><b>Comparador con índices</b>: en «Ver en el comparador» elija qué se muestra en Antes y Después (color verdadero, falso color, NDVI, EVI, GCI, MSAVI, NDMI, SAVI, NBR, IBI, estrés o clasificación); también se cambia desde la barra verde sobre el mapa. «▶ Activar comparador» lo enciende en modo cortina; «✕ Desactivar comparador» (en el panel o en la barra del mapa) lo apaga y vuelve a la escena activa.</p>
     <p><b>👁 Dejar de ver / Ver la escena</b> (y el botón de cada tarjeta) prende y apaga la imagen en el mapa sin perder la escena ni los cálculos.</p>
     <p><b>Color verdadero a resolución completa</b> lee la imagen TCI de Sentinel-2 directamente a 10 m, por teselas, en cualquier zoom, sin recortar al AOI.</p>
     <p><b>Índices de cada escena (Antes y Después)</b>: «Analizar índices de ambas escenas» calcula por separado los 7 índices e IBI de cada escena (media, mediana, p10–p90) y la Δ media. Para cada escena puede ver el índice elegido en el mapa y descargarlo en GeoTIFF a resolución nativa, descargar todos los índices en un GeoTIFF multibanda o el PNG coloreado, y bajar la tabla en CSV.</p>

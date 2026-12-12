@@ -2,6 +2,19 @@
 
 Prop. Jorge Requena R.
 
+## v5.04 — 2026-12-12 · Índices en el comparador y Visualización reorganizada
+
+### Agregado / cambiado
+- **Visualización en dos recuadros**: «🖼 Mosaico RGB» (color verdadero, falso color infrarrojo y TCI completo) y «🌿 Análisis vegetacionales» (NDVI, EVI, GCI, MSAVI, SAVI, NDMI, NBR, IBI, estrés hídrico y clasificación, con su fórmula). El recuadro activo queda marcado.
+- **Comparador con índices**: selector «Ver en el comparador (Antes y Después)» para mostrar cualquier índice o análisis en las dos escenas, en cortina o dos mapas, a resolución nativa.
+- **Activar / desactivar el comparador**: botones «▶ Activar comparador» y «✕ Desactivar comparador» en el panel, y una barra sobre el mapa mientras está activo, con el índice y «✕ Desactivar».
+- «Comparar antes / después» queda en su propio recuadro.
+
+### Verificado
+- Sentinel-2 real (AWS): RGB y análisis desde los recuadros; comparador con NDVI, EVI y NDMI en cortina y dos mapas; desactivar desde el panel y desde la barra; Δ y luego comparador. 78 lecturas S3 sin fallas.
+- Regresión: 15 pruebas sin errores JS.
+- v5.03 respaldada en `versiones/v5_03.html` y rama `respaldo-v5.03`.
+
 ## v5.03 — 2026-12-12 · Corrección: la búsqueda de escenas dejaba de mostrar resultados
 
 ### Corregido
