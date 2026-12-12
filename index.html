@@ -3,8 +3,11 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.6.2  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 4.7  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
+------------------------------------------------------------------------------------------
+  VERSIÓN 4.7: botón «Ayuda» en cada sección de Imágenes satelitales y tutorial completo del módulo,
+  con cada índice explicado (qué es, fórmula, bandas, valores y recomendaciones de uso).
 ------------------------------------------------------------------------------------------
   VERSIÓN 4.6.2: comparador antes/después (swipe y split) funciona después de generar la capa Δ
   y se desactiva correctamente.
@@ -124,7 +127,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v4.6.2</title>
+<title>GIS Gestión BIOMASA v4.7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -297,6 +300,13 @@ table.t tr.best td{background:#fde7d3;font-weight:700}
 #loading .bar div{height:100%;background:var(--leaf);width:0;transition:width .15s}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:4100}
 #modal .box{background:var(--card);border-radius:10px;padding:18px 20px;width:min(460px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#modal .box.wide{width:min(860px,96vw);padding:0;overflow:hidden}
+.helpbox{display:flex;flex-direction:column;max-height:88vh}.helphead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--forest2);color:#fff}.helphead .btn{height:28px;margin-left:6px}
+.helpbody{overflow:auto;padding:6px 18px 18px;font-size:14px;line-height:1.5}.helpbody h3{margin:14px 0 6px;color:var(--forest2)}.helpbody h4{margin:12px 0 4px}.helpbody table.stbl{width:100%;margin:6px 0}.helpbody table.stbl td{text-align:left}.helpbody table.stbl th{text-align:left;vertical-align:top;width:30%;font-weight:600}
+.helpbody code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px;font-size:13px}.helpbody .tip{background:#eef6ea;border-left:4px solid var(--leaf);padding:6px 10px;border-radius:4px}.helpbody hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.hidx{border:1px solid var(--line);border-left:4px solid var(--leaf);border-radius:6px;padding:4px 12px 8px;margin:10px 0}.hidxnav{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.hidxnav a{font-size:12.5px;padding:2px 9px;border:1px solid var(--line);border-radius:12px;text-decoration:none}
+.helpBtn{float:right;height:24px;padding:0 8px;font-size:12px;font-weight:600}.helpTop{margin:4px 0 8px}
+body.dark .helpbody .tip{background:#1f3326}body.dark .helpbody code{background:rgba(255,255,255,.08)}body.dark .helpbody h3{color:#9fd3a8}
 #modal h3{margin:0 0 6px;color:var(--forest)}
 #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;align-items:center;z-index:4200;display:flex;flex-direction:column;gap:8px;max-width:min(420px,90vw);pointer-events:none}#toasts a,#toasts button{pointer-events:auto}
 .toast{background:var(--card);border-left:5px solid var(--leaf);border-radius:6px;padding:9px 12px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:13px}
@@ -478,7 +488,7 @@ body.split #map2{display:block}
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.6.2">v4.6.2</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 4.7">v4.7</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -4462,7 +4472,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v4.6.2. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v4.7. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4484,7 +4494,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v4.6.2', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v4.7', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -5126,6 +5136,135 @@ async function mosFromUrl() {
   $$('.tabs button').find(b => b.dataset.tab === 'sat').addEventListener('click', refreshAoiDrawList);
   refreshAoiDrawList();
 })();
+/* ---------- 17. Ayuda y tutorial del módulo de imágenes (v4.7) ---------- */
+const HELP_IDX = {
+  NDVI: { n: 'NDVI · Índice de vegetación de diferencia normalizada', f: 'NDVI = (NIR − Rojo) / (NIR + Rojo)', b: 'Sentinel-2: B8 (NIR) y B4 (Rojo), 10 m · Landsat 8/9: B5 y B4, 30 m', r: '−1 a 1. Agua &lt; 0 · suelo desnudo o urbano 0,1–0,2 · pradera o cultivo 0,3–0,6 · bosque o plantación adulta 0,6–0,9',
+    q: 'Mide el vigor y la cantidad de vegetación verde: las hojas reflejan mucho infrarrojo cercano (NIR) y absorben el rojo para la fotosíntesis.',
+    u: ['Índice general para seguir el estado de plantaciones y detectar cosechas, raleos o daños (caídas bruscas).', 'Compare siempre fechas de la misma estación: el NDVI varía con la fenología.', 'Se satura en follaje denso (sobre ~0,8): para diferenciar bosques adultos use EVI.', 'El suelo visible entre plantas lo hace bajar: en plantaciones jóvenes prefiera SAVI o MSAVI.'] },
+  EVI: { n: 'EVI · Índice de vegetación mejorado', f: 'EVI = 2,5 × (NIR − Rojo) / (NIR + 6 × Rojo − 7,5 × Azul + 1)', b: 'Sentinel-2: B8, B4 y B2 (Azul) · Landsat 8/9: B5, B4 y B2', r: 'En la práctica −0,2 a 0,9 (se acota a −1…1). Bosque denso 0,4–0,8',
+    q: 'Variante del NDVI que usa el azul para corregir el efecto de la atmósfera y del suelo, y que no se satura tan pronto en vegetación densa.',
+    u: ['El más recomendado para comparar biomasa entre rodales adultos o bosques densos.', 'Es el que más pesa en el indicador integrado de biomasa (40 %).', 'Sensible a nubes finas y sombras (por la banda azul): mantenga activa la máscara de nubes.'] },
+  GCI: { n: 'GCI · Índice de clorofila verde', f: 'GCI = NIR / Verde − 1', b: 'Sentinel-2: B8 y B3 (Verde) · Landsat 8/9: B5 y B3', r: '0 a ~10 (vegetación vigorosa 3–8). Se acota a −1…20',
+    q: 'Se relaciona con el contenido de clorofila de las hojas, es decir, con su estado nutricional y su actividad fotosintética.',
+    u: ['Útil para detectar deficiencias nutricionales, clorosis o estrés antes de que bajen NDVI o EVI.', 'Su escala es mayor que la de los otros índices: en el cambio Δ se usa ±2 y el umbral de pérdida es −1.', 'Compare zonas de la misma especie y edad.'] },
+  MSAVI: { n: 'MSAVI · Índice de vegetación ajustado al suelo, modificado', f: 'MSAVI = (2 × NIR + 1 − √((2 × NIR + 1)² − 8 × (NIR − Rojo))) / 2', b: 'Sentinel-2: B8 y B4 · Landsat 8/9: B5 y B4', r: '−1 a 1 (similar al NDVI, pero menor donde hay suelo visible)',
+    q: 'Corrige automáticamente el efecto del suelo desnudo sin necesidad de fijar un factor L (lo ajusta píxel a píxel).',
+    u: ['Recomendado en plantaciones jóvenes (1 a 4 años), regeneración después de cosecha o incendio, y cobertura escasa.', 'Sirve para seguir el cierre de copas de una plantación nueva.'] },
+  NDMI: { n: 'NDMI · Índice de humedad de diferencia normalizada', f: 'NDMI = (NIR − SWIR1) / (NIR + SWIR1)', b: 'Sentinel-2: B8 y B11 (SWIR 1,6 µm, 20 m remuestreada a 10 m) · Landsat 8/9: B5 y B6', r: '−1 a 1. ≥ 0,2 sin estrés · 0,1–0,2 leve · 0–0,1 moderado · &lt; 0 severo (en vegetación)',
+    q: 'Indica el contenido de agua del follaje: el infrarrojo de onda corta (SWIR) es absorbido por el agua de las hojas.',
+    u: ['Principal índice para estrés hídrico y riesgo de incendio en verano.', 'Compare con fechas anteriores de la misma temporada para ver si la sequía avanza.', 'Es la base del mapa de «Estrés hídrico» de esta pestaña.'] },
+  SAVI: { n: 'SAVI · Índice de vegetación ajustado al suelo', f: 'SAVI = 1,5 × (NIR − Rojo) / (NIR + Rojo + 0,5)', b: 'Sentinel-2: B8 y B4 · Landsat 8/9: B5 y B4 (factor de suelo L = 0,5)', r: '−1 a 1',
+    q: 'NDVI con un factor de corrección de suelo fijo (L = 0,5) que reduce la influencia del suelo desnudo.',
+    u: ['Zonas con suelo expuesto: plantaciones jóvenes, terrenos recién cosechados, praderas ralas.', 'Para la misma situación MSAVI suele ser más preciso, porque ajusta el factor solo.'] },
+  NBR: { n: 'NBR · Índice normalizado de área quemada', f: 'NBR = (NIR − SWIR2) / (NIR + SWIR2)', b: 'Sentinel-2: B8 y B12 (SWIR 2,2 µm, 20 m) · Landsat 8/9: B5 y B7', r: '−1 a 1. Vegetación sana alta (&gt; 0,4), zonas quemadas bajas o negativas',
+    q: 'Resalta áreas quemadas y suelo expuesto: el fuego baja el NIR y sube el SWIR2.',
+    u: ['Delimitar incendios y su severidad comparando antes y después (ΔNBR).', 'En esta pestaña Δ = después − antes, así que una quema da valores negativos. La severidad usual (USGS) se expresa como dNBR = antes − después: 0,10–0,27 baja · 0,27–0,44 moderada-baja · 0,44–0,66 moderada-alta · &gt; 0,66 alta.', 'También ayuda a confirmar cosechas (suelo expuesto) junto con NDVI.'] },
+  IBI: { n: 'IBI · Indicador integrado de biomasa (propio de esta herramienta)', f: 'IBI = 0,40 × EVI* + 0,30 × NDVI* + 0,20 × GCI* + 0,10 × NDMI*', b: 'Normalización a 0–1: EVI* = EVI / 0,9 · NDVI* = NDVI / 0,9 · GCI* = GCI / 8 · NDMI* = (NDMI + 0,2) / 0,8 (cada uno acotado a 0–1)', r: '0 a 1. Categorías: muy baja &lt; 0,2 · baja 0,2–0,4 · media 0,4–0,6 · alta 0,6–0,8 · muy alta ≥ 0,8',
+    q: 'Combina vigor (EVI, NDVI), clorofila (GCI) y humedad (NDMI) en un solo número para comparar zonas y fechas.',
+    u: ['Es una <b>estimación heurística</b>: los pesos y cortes son fijos y no están calibrados con biomasa medida en terreno (t/ha).', 'Úselo para ordenar y comparar (más o menos biomasa relativa), no como medición oficial.', 'Para convertirlo en toneladas se necesita una regresión con parcelas de inventario.'] },
+};
+function idxHelpHtml(k) {
+  const H = HELP_IDX[k]; if (!H) return '';
+  return `<div class="hidx"><h4>${H.n}</h4><p>${H.q}</p><table class="stbl"><tr><th>Fórmula</th><td><code>${H.f}</code></td></tr><tr><th>Bandas</th><td>${H.b}</td></tr><tr><th>Valores</th><td>${H.r}</td></tr></table><b>Recomendaciones de uso</b><ul>${H.u.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+}
+const HELP = {
+  aoi: ['1. Área de interés (AOI)', `<p>El AOI es la zona que se analiza. Todas las búsquedas, recortes y estadísticas se limitan a ella.</p>
+    <ul><li><b>Vista actual del mapa</b>: toma el rectángulo visible. Acerque o aleje el mapa y presione «Definir AOI». Se mantiene aunque después mueva el mapa.</li>
+    <li><b>Polígono dibujado</b>: use un polígono de la pestaña Dibujo (elíjalo en la lista).</li>
+    <li><b>Predio(s) seleccionado(s)</b>: une las geometrías de los predios seleccionados en la cobertura cargada.</li></ul>
+    <p>Se muestran superficie, perímetro, extensión y sistema de coordenadas. El análisis se hace en una grilla Web Mercator de hasta ~400.000 píxeles: en AOI pequeños la grilla es de 10 m; en AOI grandes los píxeles crecen (se indica el tamaño).</p>
+    <p class="tip">Consejo: para estadísticas por predio, seleccione el predio y use «Predio(s) seleccionado(s)». Si cambia el dibujo o la selección, al buscar el AOI se actualiza solo.</p>`],
+  search: ['2. Búsqueda de escenas', `<p>Busca imágenes en catálogos STAC públicos: <b>Earth Search</b> (Element 84, AWS) y, como respaldo, <b>Microsoft Planetary Computer</b>.</p>
+    <table class="stbl"><tr><th>Sentinel-2 L2A</th><td>Copernicus/ESA. 13 bandas, 10 m (azul, verde, rojo, NIR) y 20 m (SWIR). Revisita de 2 a 5 días. Reflectancia de superficie (corregida por atmósfera).</td></tr>
+    <tr><th>Landsat 8/9 C2 L2</th><td>NASA/USGS. 30 m. Revisita de 8 días con ambos satélites. Serie histórica útil para comparar con años anteriores.</td></tr></table>
+    <ul><li><b>Fechas</b>: rango de búsqueda. Para comparar años, use la misma estación.</li><li><b>Nubes máx.</b>: porcentaje de nubes de la escena completa (no solo del AOI).</li>
+    <li><b>Cobertura mín. AOI</b>: descarta escenas que cubren poco el área. Bájela si su AOI es muy grande.</li><li><b>Resolución, catálogo y máximo de escenas</b>: filtros adicionales.</li>
+    <li><b>Dictar</b>: por ejemplo «imágenes Sentinel de los últimos 3 meses con menos de 20 % de nubes».</li></ul>
+    <p>Cada tarjeta muestra fecha, satélite, nubes, resolución, CRS, cobertura del AOI y tamaño. <b>Ver</b> la despliega, <b>Huella</b> muestra su contorno, <b>Descargar</b> da los enlaces a los archivos originales y <b>Metadatos</b> la ficha completa.</p>
+    <p class="tip">Si los catálogos no responden se muestran escenas marcadas «EJEMPLO»: no son datos reales.</p>`],
+  viz: ['3. Visualización y comparación', `<p><b>Escena activa</b> y <b>Modo</b> eligen qué se dibuja. La máscara de nubes quita nubes, sombras y cirros (clasificación SCL de Sentinel-2 o QA_PIXEL de Landsat).</p>
+    <table class="stbl"><tr><th>Color verdadero</th><td>Rojo, verde y azul: como se ve a simple vista.</td></tr><tr><th>Falso color infrarrojo</th><td>NIR, rojo y verde: la vegetación vigorosa se ve roja; cortas y suelo en tonos verdes o cafés.</td></tr>
+    <tr><th>Índices</th><td>NDVI, EVI, GCI, MSAVI, NDMI, SAVI y NBR (ver «Índices» abajo).</td></tr><tr><th>Clasificación temática</th><td>Agua (NDWI &gt; 0,05 y NDVI &lt; 0,2), suelo desnudo (NDVI &lt; 0,2), vegetación escasa (0,2–0,4), moderada (0,4–0,6) y densa (≥ 0,6). Heurística.</td></tr>
+    <tr><th>Indicador de biomasa</th><td>IBI en 5 categorías (ver índices).</td></tr><tr><th>Estrés hídrico</th><td>Solo vegetación (NDVI ≥ 0,3): NDMI ≥ 0,2 sin estrés, 0,1–0,2 leve, 0–0,1 moderado, &lt; 0 severo; sube un nivel si EVI &lt; 0,2. Heurística.</td></tr>
+    <tr><th>Cambio Δ</th><td>Diferencia del índice elegido: después − antes.</td></tr></table>
+    <p><b>Color verdadero a resolución completa</b> lee la imagen TCI de Sentinel-2 directamente a 10 m, por teselas, en cualquier zoom.</p>
+    <h4>Comparar antes / después</h4><ul><li>Elija «Antes» y «Después». <b>Swipe</b>: cortina que se arrastra con el mouse. <b>Split</b>: dos mapas sincronizados.</li>
+    <li><b>Generar capa Δ</b>: calcula después − antes del índice elegido, la despliega con su resumen (media, % y hectáreas de pérdida y ganancia) y permite <b>descargarla</b> en GeoTIFF (valores reales) o PNG + PGW.</li>
+    <li>Rojo = pérdida, verde = ganancia. Umbral de pérdida/ganancia ±0,1 (±1 en GCI).</li></ul>
+    <p class="tip">Compare escenas de la misma época del año y sin nubes en el AOI; si no, los cambios pueden ser solo estacionales.</p>`],
+  analysis: ['4. Análisis de biomasa', `<p><b>Calcular estadísticas</b> resume la escena activa dentro del AOI: media, mediana, mínimo, máximo, percentiles 10 y 90, desviación estándar y coeficiente de variación de los 7 índices y del IBI.</p>
+    <ul><li><b>Histograma</b>: distribución del índice elegido. Al hacer clic en una barra se resaltan esos píxeles en el mapa (magenta) con su superficie.</li>
+    <li><b>IBI</b>: categoría media y, si eligió una escena «Antes» o calculó la serie, su tendencia.</li><li><b>Estrés hídrico</b>: % y hectáreas por categoría sobre la vegetación.</li>
+    <li><b>Cobertura</b>: % de vegetación, suelo desnudo, agua y sin dato.</li></ul>
+    <p class="tip">El coeficiente de variación alto (&gt; 30 %) indica un rodal heterogéneo: claros, daños o mezcla de edades.</p>`],
+  change: ['Cambios, cosecha y serie temporal', `<p><b>Calcular Δ índices</b> compara «Antes» y «Después» (sección 3) en los 7 índices: Δ media, Δ mediana, % de pérdida (≤ −0,1) y % de ganancia (≥ +0,1).</p>
+    <p><b>Detectar áreas cosechadas</b> marca píxeles que cumplen a la vez: NDVI antes ≥ 0,5 (había vegetación), ΔNDVI ≤ −0,2, ΔNBR ≤ −0,15 y ΔEVI ≤ −0,1. Une píxeles vecinos en polígonos y descarta los menores de 0,5 ha. Entrega superficie, ventana de fecha y descarga en GeoJSON o KML.</p>
+    <p><b>Serie temporal</b>: calcula la mediana de NDVI, EVI, NDMI e IBI en hasta 24 fechas (grilla reducida para que sea rápida) con su tendencia anual.</p>
+    <p class="tip">Las áreas cosechadas son una <b>estimación heurística</b>: incendios, sequía severa o nubes mal enmascaradas pueden dar falsos positivos. Verifique con color verdadero.</p>`],
+  downloads: ['5. Descargas', `<ul><li><b>Recorte AOI GeoTIFF</b>: las 6 bandas de reflectancia más el índice del modo actual, Float32, en la proyección UTM original de la escena.</li>
+    <li><b>PNG + PGW</b>: la imagen tal como se ve, con archivo de mundo y proyección (Web Mercator), para abrir en QGIS o ArcGIS.</li>
+    <li><b>Estadísticas CSV</b> (separador «;» y coma decimal) y <b>Resultados JSON</b> con todo lo calculado.</li>
+    <li>En cada tarjeta, <b>Descargar</b> da los enlaces a los archivos originales del catálogo.</li></ul>
+    <p class="tip">El mapa base Esri es solo de visualización: no se incluye en ninguna descarga.</p>`],
+  s1: ['6. Radar Sentinel-1', `<p>Sentinel-1 es un radar (banda C) que emite su propia señal: <b>ve a través de nubes y lluvia, y de noche</b>. Se usa la colección corregida por terreno (RTC) de Planetary Computer, a 10 m.</p>
+    <table class="stbl"><tr><th>VV (dB)</th><td>Señal emitida y recibida en vertical. Alta en zonas urbanas y laderas orientadas al satélite, muy baja en agua (−20 dB o menos).</td></tr>
+    <tr><th>VH (dB)</th><td>Polarización cruzada: aumenta con el volumen de copas y ramas. Bosque ~ −12 a −15 dB; suelo desnudo ~ −20 dB o menos.</td></tr>
+    <tr><th>Compuesto</th><td>Rojo = VV, verde = VH, azul = VV/VH: la vegetación se ve verde y el suelo desnudo o urbano en magenta.</td></tr>
+    <tr><th>RVI</th><td>Índice de vegetación radar: RVI = 4 × VH / (VV + VH), en valores lineales. Cerca de 0 suelo o agua, cerca de 1 vegetación densa.</td></tr>
+    <tr><th>ΔVH</th><td>VH escena − VH anterior (dB). Caídas de 3 dB o más suelen indicar cosecha o pérdida de cobertura.</td></tr></table>
+    <ul><li>Compare escenas de la <b>misma órbita</b> (ascendente o descendente y mismo número): la geometría de observación cambia los valores.</li><li>Se aplica un filtro de media 3×3 para reducir el moteado propio del radar.</li>
+    <li>Lluvia, viento y heladas cambian la señal: confirme con imágenes ópticas cuando sea posible.</li></ul>
+    <p class="tip">Ideal para vigilar cosechas en invierno, cuando las imágenes ópticas del Biobío suelen estar nubladas.</p>`],
+  maxar: ['7. Maxar Open Data', `<p>Maxar publica gratis imágenes WorldView y GeoEye de <b>0,3 a 0,6 m</b>, solo para <b>desastres puntuales</b> (incendios, terremotos, inundaciones), con licencia CC BY-NC 4.0 (uso no comercial, citando a Maxar).</p>
+    <ul><li><b>Buscar eventos en el AOI</b>: revisa todo el catálogo e informa si algún evento cubre su área (si no, indica el más cercano).</li><li><b>Ver adquisiciones</b>: lista las tomas que cubren el AOI. <b>Ver color</b> las muestra a resolución completa; <b>NDVI aprox.</b> calcula un NDVI con la banda multiespectral, sin calibrar (sirve para comparar zonas dentro de la misma imagen).</li></ul>`],
+  otras: ['8. Planet y otras fuentes', `<p>Estas fuentes no permiten leer sus imágenes desde una página web o requieren cuenta; los enlaces abren cada sitio en su área.</p>
+    <table class="stbl"><tr><th>Planet</th><td>PlanetScope 3 m casi diario, SkySat 0,5 m y mosaicos mensuales. Requiere cuenta Planet.</td></tr><tr><th>Copernicus Browser</th><td>Sentinel-1, -2, -3 y -5P con cuenta gratuita; permite descargar y crear índices.</td></tr>
+    <tr><th>Google Earth / Bing</th><td>Mosaicos de alta resolución e históricos (Google Earth Pro): solo visualización, no descargables.</td></tr><tr><th>SPOT World Heritage</th><td>Archivo SPOT 1 a 5 (1986-2015), gratuito con registro en CNES: útil para ver el uso del suelo antiguo.</td></tr>
+    <tr><th>Pléiades</th><td>0,5 m, a través de proyectos aprobados por ESA.</td></tr></table>
+    <p><b>Copiar coordenadas</b> copia el centro del AOI; <b>Descargar AOI (GeoJSON)</b> permite cargar el área en Planet Explorer o Copernicus Browser.</p>`],
+  mosaicos: ['9. Mis mosaicos', `<p>Cargue imágenes propias o descargadas. Se leen <b>en su navegador</b>, sin subirlas a ningún servidor, y a <b>resolución completa</b> por teselas al hacer zoom.</p>
+    <ul><li><b>GeoTIFF / COG</b>: RGB, multibanda o de una banda (por ejemplo, un NDVI). Si el archivo trae pirámides (overviews) se navega fluido a cualquier escala; si no, acerque el mapa. Las imágenes de una banda con valores entre −1 y 1 se colorean como índice.</li>
+    <li><b>PNG o JPG con archivo de mundo</b> (.pgw, .jgw, .wld): selecciónelos juntos y elija el CRS.</li><li><b>CRS si el archivo no lo declara</b>: WGS84, Web Mercator, UTM 18S/19S, SIRGAS-Chile, SIRGAS 2000 y PSAD56.</li>
+    <li><b>URL</b>: COG en internet (https, con CORS), teselas XYZ/WMTS con {z}/{x}/{y}, o WMS (indique el nombre de la capa).</li></ul>
+    <p class="tip">Para convertir un GeoTIFF en COG con pirámides: <code>gdal_translate entrada.tif salida.tif -of COG</code>.</p>`],
+  lic: ['Licencias', `<ul><li>Sentinel-1 y Sentinel-2: datos abiertos de Copernicus (uso libre citando la fuente).</li><li>Landsat: dominio público (USGS/NASA).</li><li>Maxar Open Data: CC BY-NC 4.0.</li><li>Esri World Imagery: solo visualización, no se descarga.</li></ul>
+    <p>Todas las categorías (IBI, estrés, clasificación, cosecha, radar) son <b>estimaciones heurísticas</b> con umbrales fijos, sin calibración de terreno.</p>`],
+};
+const HELP_ORDER = ['aoi', 'search', 'viz', 'idx', 'analysis', 'change', 'downloads', 's1', 'maxar', 'otras', 'mosaicos', 'lic'];
+function helpSection(k) {
+  if (k === 'idx') return `<h3 id="help-idx">Índices espectrales: qué son, cómo se calculan y cuándo usarlos</h3><p>Todos se calculan píxel a píxel con <b>reflectancia de superficie</b> (0 a 1). NIR = infrarrojo cercano, SWIR = infrarrojo de onda corta.</p>
+    <div class="hidxnav">${Object.keys(HELP_IDX).map(x => `<a href="#" data-hjump="hi-${x}">${x}</a>`).join('')}</div>${Object.keys(HELP_IDX).map(x => `<div id="hi-${x}">${idxHelpHtml(x)}</div>`).join('')}
+    <h4>¿Qué índice usar?</h4><table class="stbl"><tr><th>Vigor general, seguimiento</th><td>NDVI</td></tr><tr><th>Biomasa en rodales adultos o densos</th><td>EVI, IBI</td></tr><tr><th>Plantaciones jóvenes o post-cosecha</th><td>MSAVI, SAVI</td></tr>
+    <tr><th>Estrés hídrico, riesgo de incendio</th><td>NDMI</td></tr><tr><th>Incendios y severidad</th><td>NBR (Δ)</td></tr><tr><th>Clorofila, nutrición</th><td>GCI</td></tr><tr><th>Cosecha con nubes</th><td>Radar Sentinel-1 (ΔVH)</td></tr></table>`;
+  const H = HELP[k]; return H ? `<h3 id="help-${k}">${H[0]}</h3>${H[1]}` : '';
+}
+function openHelp(k) {
+  const all = k === 'all';
+  const body = all ? `<div class="hidxnav">${HELP_ORDER.map(x => `<a href="#" data-hjump="help-${x}">${x === 'idx' ? 'Índices' : HELP[x][0].replace(/^\d+\.\s*/, '')}</a>`).join('')}</div>` + HELP_ORDER.map(helpSection).join('<hr>')
+    : helpSection(k) + (k === 'viz' || k === 'analysis' || k === 'change' ? '<hr>' + helpSection('idx') : '');
+  $('#modalBox').innerHTML = `<div class="helpbox"><div class="helphead"><b>Ayuda · Imágenes satelitales</b><span><button class="btn" data-hall>Tutorial completo</button><button class="btn" data-hclose>Cerrar ✕</button></span></div><div class="helpbody">${body}</div></div>`;
+  $('#modalBox').classList.add('wide'); $('#modal').style.display = 'flex';
+  const box = $('#modalBox .helpbody'); box.scrollTop = 0;
+  $('#modalBox').onclick = ev => {
+    const j = ev.target.closest('[data-hjump]'); if (j) { ev.preventDefault(); const t = box.querySelector('#' + j.dataset.hjump); if (t) box.scrollTop = t.offsetTop - box.offsetTop - 6; return; }
+    if (ev.target.closest('[data-hall]')) return openHelp('all');
+    if (ev.target.closest('[data-hclose]')) closeHelp();
+  };
+}
+function closeHelp() { $('#modal').style.display = 'none'; $('#modalBox').classList.remove('wide'); $('#modalBox').onclick = null; }
+(function initHelp() {
+  const map0 = { '1. Área de interés (AOI)': 'aoi', '2. Búsqueda de escenas': 'search', '3. Visualización': 'viz', '4. Análisis de biomasa': 'analysis', '5. Descargas': 'downloads', '6. Radar Sentinel-1 (atraviesa nubes)': 's1', '7. Maxar Open Data (alta resolución, desastres)': 'maxar', '8. Planet y otras fuentes (enlaces)': 'otras', '9. Mis mosaicos (archivo local o URL)': 'mosaicos', 'Licencias y otros proveedores': 'lic' };
+  $$('#p-sat > h2').forEach(h => { const k = map0[h.textContent.trim()]; if (!k) return; const b = document.createElement('button'); b.className = 'btn helpBtn'; b.type = 'button'; b.dataset.help = k; b.textContent = '? Ayuda'; b.title = 'Ayuda: ' + h.textContent.trim(); h.appendChild(b); });
+  const ch = $('#aChange') && $('#aChange').closest('.sbox').querySelector('h3'); if (ch) { const b = document.createElement('button'); b.className = 'btn helpBtn'; b.type = 'button'; b.dataset.help = 'change'; b.textContent = '? Ayuda'; ch.appendChild(b); }
+  const top = document.createElement('div'); top.className = 'srow helpTop';
+  top.innerHTML = '<button class="btn green" type="button" data-help="all">📘 Tutorial del módulo</button><button class="btn" type="button" data-help="idx">Índices: qué son y cómo se calculan</button>';
+  $('#p-sat').insertBefore(top, $('#p-sat').firstChild);
+  $('#p-sat').addEventListener('click', ev => { const b = ev.target.closest('[data-help]'); if (b) { ev.preventDefault(); openHelp(b.dataset.help); } });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#modalBox').classList.contains('wide')) closeHelp(); });
+  $('#modal').addEventListener('click', ev => { if (ev.target.id === 'modal' && $('#modalBox').classList.contains('wide')) closeHelp(); });
+})();
+
+
 // Gancho solo para pruebas automatizadas (se activa abriendo la página con #test); no expone datos del usuario
 if (location.hash === '#test') window.GISB_TEST = { map, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
 

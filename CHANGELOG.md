@@ -2,6 +2,15 @@
 
 Prop. Jorge Requena R.
 
+## v4.7 — 2026-12-12 · Ayuda y tutorial del módulo de imágenes
+
+### Agregado
+- Botón **? Ayuda** en cada sección de la pestaña Imágenes satelitales (AOI, búsqueda, visualización, análisis, cambios y cosecha, descargas, radar Sentinel-1, Maxar, otras fuentes, mis mosaicos y licencias). Abre una ventana con la explicación detallada de cada opción.
+- **Tutorial del módulo** (todas las secciones con índice navegable) y **Índices: qué son y cómo se calculan**.
+- Para cada índice (NDVI, EVI, GCI, MSAVI, NDMI, SAVI, NBR e IBI): qué mide, fórmula, bandas de Sentinel-2 y Landsat 8/9, rangos de valores típicos y recomendaciones de uso, más una tabla «¿qué índice usar?».
+- Se documentan los umbrales que usa la herramienta (estrés hídrico, clasificación, cosecha, cambio Δ, radar) y el carácter heurístico de las categorías.
+- La ayuda se cierra con Cerrar, Esc o clic fuera de la ventana, y funciona en tema oscuro.
+
 ## v4.6.2 — 2026-12-12 · Comparador antes / después
 
 ### Corregido (probado con imágenes Sentinel-2 reales)
