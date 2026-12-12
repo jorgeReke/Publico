@@ -2,6 +2,12 @@
 
 Prop. Jorge Requena R.
 
+## v4.5 — 2026-12-12 · Acceso a imágenes Planet
+
+### Agregado
+- Sección **6. Imágenes Planet (enlaces)** en la pestaña Imágenes satelitales: botones para abrir Planet Explorer, Planet Insights Platform y los mosaicos de Planet; **Copiar coordenadas** (centro del AOI o de la vista, para pegarlo en el buscador de Planet Explorer) y **Descargar AOI (GeoJSON)** para cargar el área en Planet Explorer.
+- Planet requiere cuenta propia. El tablero no se conecta a Planet ni guarda claves (el repositorio es público). El análisis de índices sigue con Sentinel-2 y Landsat.
+
 ## v4.4.1 — 2026-12-12 · Revisión exhaustiva y correcciones
 
 Revisión completa de la v4.4: se accionaron todos los controles de la interfaz (86 sin datos, 93 con datos de ejemplo y 101 con una escena satelital cargada) sin errores de JavaScript, y se probó el módulo satelital con **escenas Sentinel-2 reales** leídas desde el bucket público `sentinel-cogs` (AWS), además de los catálogos simulados, la búsqueda por voz y texto, Identificar, Dibujo y Limpiar búsqueda.
