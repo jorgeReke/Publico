@@ -2,6 +2,29 @@
 
 Prop. Jorge Requena R.
 
+## v6.0.1 PLUS — 2026-12-13 · Arreglos de la auditoría de la pestaña Imágenes
+
+### Corregido
+- **E01 (crítico) Desfase de Sentinel-2**: los archivos de Earth Search `sentinel-2-l2a` ya vienen armonizados; ahora se usa desfase 0 (antes, en AOI nubosos, se restaba 0,1 y el NDVI salía fuera de rango: mediana 1,27 y máximo 1253 en el AOI de prueba). En otros catálogos la detección usa solo píxeles despejados (SCL 4/5/6) y la decisión es una sola por escena (grilla, vista nativa y descargas).
+- **E02** Landsat en modo automático: si Earth Search entrega escenas no legibles (`s3://`), se consulta Planetary Computer. Sentinel-2 y Landsat se buscan en paralelo.
+- **E03** Serie temporal sin escenas legibles: aviso claro en vez de un error silencioso.
+- **E04** Serie temporal: tiempo máximo por escena; una escena lenta ya no corta la serie, y si se detiene se informa cuántas fechas se leyeron.
+- **E05** La capa «Color verdadero TCI completo» se quita al limpiar resultados, quitar el AOI o definir uno nuevo.
+- **E06–E08** Teselas a resolución nativa cancelables al salir de pantalla y por tiempo agotado; el cupo de 6 lecturas simultáneas se respeta; la apertura de cada archivo tiene tiempo máximo propio (30 s).
+- **E09** Miniaturas: solo JPG/PNG/WebP; las de Planetary Computer (TIFF) muestran «Miniatura no disponible en este catálogo».
+- **E10** Librerías con integridad SRI (sha384) y política de seguridad de contenido (CSP) para scripts.
+- **E11** Cortina del comparador: en pantallas táctiles un gesto cancelado ya no deja el mapa sin arrastre.
+- **E12–E13** Búsqueda STAC: el tiempo máximo de 10 s cubre también la lectura de la respuesta; hasta 3 páginas cuando faltan escenas que cumplan la cobertura.
+- **E14** La escena se abre una sola vez para la grilla y la vista nativa; la serie temporal ya no desaloja las escenas del visor.
+- **E15** «Recorte AOI GeoTIFF» incluye el IBI y aplica la máscara de nubes también en la grilla nativa.
+- Aviso nuevo si más de 0,5 % de los píxeles tiene NDVI fuera de −1 a 1 (detecta reflectancias dañadas).
+
+### Verificado
+- Chrome sin cabeza con COG reales de Sentinel-2 (escena S2B 18HYD del 13-12-2026, 72,8 % de nubes, AOI de 5 × 5 km en Biobío): v6.0 da NDVI mediano 1,268; v6.0.1 da 0,746, igual al obtenido con los archivos C1 (con +1000 y desfase −0,1), sin valores fuera de rango.
+- Landsat automático, serie temporal sin escenas, capa TCI, paginación y 40 teselas nativas sin errores; sin errores JS ni de CSP/SRI.
+- Descargas leídas con GDAL: recorte de 7 bandas con IBI (0 a 1) y NDVI nativo a 10 m (−0,19 a 0,95) con nubes como NaN.
+- v6.0 PLUS se conserva sin cambios en `gis_gestion_biomasa_v6_0_plus.html`.
+
 ## v6.0 PLUS — 2026-12-12 · Modelo híbrido: Ejecutivo, Operaciones, GIS, IA y Usuarios
 
 ### Agregado

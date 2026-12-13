@@ -3,9 +3,14 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.0 PLUS  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.0.1 PLUS  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 6.0.1 PLUS: arreglos de la auditoría de la pestaña Imágenes. Desfase de Sentinel-2 correcto también en AOI nubosos
+  (E01), Landsat legible en modo automático (E02), serie temporal robusta (E03, E04), capa TCI sin quedar huérfana (E05),
+  lecturas cancelables y cupo de concurrencia real (E06–E08), miniaturas solo de imagen (E09), SRI y CSP (E10), cortina
+  táctil (E11), STAC con tiempo máximo completo y paginación (E12, E13), menos lecturas repetidas (E14), IBI y máscara en
+  el recorte nativo (E15) y aviso de índices fuera de rango.
   VERSIÓN 6.0 PLUS: modelo híbrido. Riel de módulos (Ejecutivo, Operaciones, GIS, IA, Usuarios), dashboard ejecutivo con KPI
   solo de datos reales («sin datos» si faltan), centro de operaciones (oferta, demanda, abastecimiento, logística, transporte,
   planificación, escenarios, reportes) con CSV del usuario, usuarios/roles/licencias de demostración local, puntos de integración
@@ -141,7 +146,8 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIS Gestión BIOMASA v6.0 PLUS</title>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<title>GIS Gestión BIOMASA v6.0.1 PLUS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -603,13 +609,13 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
 }
 @media print{#rail,#cmdk,#lockOv{display:none!important}}
 </style>
-<!-- ===== LIBRERÍAS (CDN) ===== -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/shpjs@4.0.4/dist/shp.min.js"></script>
-<script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js"></script>
-<script src="https://unpkg.com/@turf/turf@7.1.0/turf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<!-- ===== LIBRERÍAS (CDN) · v6.0.1: con integridad SRI (sha384 del paquete npm de cada versión fija) ===== -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/shpjs@4.0.4/dist/shp.min.js" integrity="sha384-All+uTLkqRBeyGd6OkVGJGbq2ChIKDWUrewcZ+uQDZzF11/b9sgw5p714836LTKO" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/proj4@2.11.0/dist/proj4.js" integrity="sha384-BIsA8GBrihzaRmijjpqTCihj8D5Vox3hyBFg9sJiTGAEOv6KusZ8QOCKbTFEAfhm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@turf/turf@7.1.0/turf.min.js" integrity="sha384-V2sTNoSKrI8N2u8kNbpZ2kJh54vI+OABRWz1t5/4m+fJuVeIoIkmILoRhQ/XRqrS" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
 </head>
 <body>
 
@@ -617,7 +623,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.0 PLUS">v6.0 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.0.1 PLUS">v6.0.1 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -3794,6 +3800,10 @@ const STAC = {
 };
 const PC_SAS = 'https://planetarycomputer.microsoft.com/api/sas/v1/token/';
 const GEOTIFF_URL = 'https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js';
+const LIB_SRI = {   // v6.0.1 (E10): integridad de las librerías de carga diferida
+  [GEOTIFF_URL]: 'sha384-m5adk5PRgt3JjiYbYoG8oXxc3EgRFKc1aCBgKzyxqxnbYpdiAMlHkR0gVDp03Q/H',
+  'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js': 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL',
+};
 const SAT_TIMEOUT = 10000;          // catálogos STAC: 10 s
 const COG_TIMEOUT = 60000;          // lectura de bandas COG (muchas peticiones por rango)
 const GRID_MAXPX = 400000;          // píxeles máximos de la grilla de análisis (~630 × 630)
@@ -3808,6 +3818,8 @@ SAT.aoiLyr = L.layerGroup().addTo(map); SAT.fpLyr = L.layerGroup().addTo(map); S
 
 /* ---------- 1. Utilidades ---------- */
 const satUrl = u => { const s = safeUrl(u); return s && s.startsWith('https:') ? s : null; };   // solo https
+/** v6.0.1 (E09): miniatura utilizable en <img> (JPG/PNG/WebP); un TIFF o un enlace s3:// no se muestran */
+const isImgAsset = a => !!a && typeof a.href === 'string' && (/^image\/(jpeg|png|webp)/i.test(String(a.type || '')) || /\.(jpe?g|png|webp)(\?|$)/i.test(a.href)) && !/tiff/i.test(String(a.type || ''));
 const isoDay = d => new Date(d).toISOString().slice(0, 10);
 const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
 function downloadBlob(name, blob) {
@@ -3821,9 +3833,9 @@ function loadLib(url, glob) {
   if (window[glob]) return Promise.resolve(window[glob]);
   if (_libP[url]) return _libP[url];
   return (_libP[url] = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = url; s.async = true; s.crossOrigin = 'anonymous';
+    const s = document.createElement('script'); s.src = url; s.async = true; s.crossOrigin = 'anonymous'; if (LIB_SRI[url]) s.integrity = LIB_SRI[url];
     s.onload = () => window[glob] ? res(window[glob]) : rej(new Error('la librería ' + glob + ' no quedó disponible'));
-    s.onerror = () => { delete _libP[url]; s.remove(); rej(new Error('no se pudo cargar ' + glob + ' (sin conexión)')); };
+    s.onerror = () => { delete _libP[url]; s.remove(); rej(new Error('no se pudo cargar ' + glob + ' (sin conexión o archivo alterado en el CDN)')); };
     document.head.appendChild(s);
   }));
 }
@@ -3909,6 +3921,7 @@ function renderAoiInfo() {
 }
 function clearSatOutputs() {
   removeSatOverlays(); SAT.stats = SAT.change = SAT.harvest = null; SAT.harvLyr.clearLayers();
+  if (SAT.full) { map.removeLayer(SAT.full); SAT.full = null; } if ($('#vFullInfo')) $('#vFullInfo').innerHTML = '';   // v6.0.1 (E05)
   ['#aStats', '#aIBI', '#aStress', '#aCover', '#aChangeOut', '#aHarvOut', '#aHistNote', '#vLegend'].forEach(id => { $(id).innerHTML = ''; });
   $('#aStats').innerHTML = '<span class="muted">Visualice una escena y presione «Calcular estadísticas».</span>';
   $('#aHistBox').style.display = 'none';
@@ -3972,21 +3985,32 @@ function satParams() {
   return { from, to, cloud: +$('#sCloud').value, sat: $('#sSat').value, res: +$('#sResol').value, cov: +$('#sCov').value / 100, cat: $('#sCat').value, max };
 }
 function stacCacheKey(url, body) { const s = url + JSON.stringify(body); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'stac_' + (h >>> 0).toString(36); }
-/** POST /search con tiempo máximo de 10 s (AbortController), validación de la respuesta y caché local (6 h) */
-async function stacSearch(base, body, signal) {
-  const key = stacCacheKey(base, body), c = store.get(key, null);
+/** POST /search (o la página siguiente indicada por link) con tiempo máximo de 10 s que cubre también la lectura del
+ *  cuerpo (v6.0.1, E12), validación de la respuesta y caché local (6 h). Devuelve next = enlace a la página siguiente (E13) */
+async function stacSearch(base, body, signal, link) {
+  let url = base + '/search', method = 'POST', reqBody = body;
+  if (link) {
+    url = link.href; method = link.method === 'POST' ? 'POST' : 'GET';
+    reqBody = method === 'POST' ? (link.merge ? { ...body, ...(link.body || {}) } : (link.body || body)) : null;
+  }
+  const key = stacCacheKey(link ? url + '|' + method : base, reqBody), c = store.get(key, null);
   if (c && Date.now() - c.t < 6 * 3600e3 && c.d && Array.isArray(c.d.features)) return { ...c.d, cached: true };
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), SAT_TIMEOUT);
   const onAb = () => ctl.abort(); if (signal) signal.addEventListener('abort', onAb);
   let r, j;
-  try { r = await fetch(base + '/search', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/geo+json' }, body: JSON.stringify(body), signal: ctl.signal }); }
-  catch (e) { throw new Error(e.name === 'AbortError' ? 'tiempo agotado (10 s)' : 'sin conexión o bloqueado (CORS)'); }
-  finally { clearTimeout(t); if (signal) signal.removeEventListener('abort', onAb); }
-  try { j = await r.json(); } catch (e) { throw new Error('respuesta no válida (HTTP ' + r.status + ')'); }
+  try {
+    try { r = await fetch(url, method === 'POST' ? { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/geo+json' }, body: JSON.stringify(reqBody), signal: ctl.signal } : { headers: { Accept: 'application/geo+json' }, signal: ctl.signal }); }
+    catch (e) { throw new Error(e.name === 'AbortError' ? 'tiempo agotado (10 s)' : 'sin conexión o bloqueado (CORS)'); }
+    try { j = await r.json(); } catch (e) { throw new Error(e.name === 'AbortError' ? 'tiempo agotado (10 s)' : 'respuesta no válida (HTTP ' + r.status + ')'); }
+  } finally { clearTimeout(t); if (signal) signal.removeEventListener('abort', onAb); }
   if (r.status === 429) throw new Error('el servicio limitó las peticiones (HTTP 429): espere un minuto y vuelva a buscar');
   if (!r.ok) throw new Error('error STAC HTTP ' + r.status + (j && (j.description || j.detail) ? ': ' + cleanTxt(j.description || j.detail).slice(0, 120) : ''));
   if (!j || j.type !== 'FeatureCollection' || !Array.isArray(j.features)) throw new Error('la respuesta no es un FeatureCollection STAC');
-  const small = { type: 'FeatureCollection', features: j.features.slice(0, 200) };
+  // Página siguiente: solo https y del mismo servidor del catálogo
+  let next = null;
+  const nx = Array.isArray(j.links) ? j.links.find(l => l && l.rel === 'next' && typeof l.href === 'string') : null;
+  if (nx) { const h = satUrl(nx.href); if (h && new URL(h).origin === new URL(base).origin) next = { href: h, method: String(nx.method || 'GET').toUpperCase(), body: nx.body && typeof nx.body === 'object' && !Array.isArray(nx.body) ? nx.body : null, merge: !!nx.merge }; }
+  const small = { type: 'FeatureCollection', features: j.features.slice(0, 200), next };
   try { const txt = JSON.stringify(small); if (small.features.length && txt.length < 300000) { store.set(key, { t: Date.now(), d: small }); pruneStacCache(key); } } catch (e) { }
   return small;
 }
@@ -4011,23 +4035,28 @@ function normItem(f, prov) {
     const date = p.datetime || p.start_datetime; if (!date || isNaN(new Date(date))) return null;
     const amap = isS2 ? S2_ASSETS : LS_ASSETS, assets = {};
     const baseline = parseFloat(p['s2:processing_baseline'] || '0');
+    const esHarm = isS2 && prov === 'es' && col === 'sentinel-2-l2a';
     for (const [k, names] of Object.entries(amap)) {
       const n = names.find(x => A[x] && typeof A[x].href === 'string'); if (!n) continue;
       const a = A[n], rb = (a['raster:bands'] || [])[0] || {};
       let scale = isFinite(rb.scale) ? +rb.scale : isS2 ? 1e-4 : 2.75e-5, offset = isFinite(rb.offset) ? +rb.offset : isS2 ? (baseline >= 4 ? -0.1 : 0) : -0.2;
       if (k === 'mask' || k === 'visual') { scale = 1; offset = 0; }
+      // v6.0.1 (E01): los COG de Earth Search «sentinel-2-l2a» ya vienen armonizados (sin el +1000) aunque el catálogo
+      // declare offset −0,1 (verificado: C1 − L2A = 1000 DN exactos). Se usa desfase 0 sin heurística.
+      else if (esHarm) offset = 0;
       const href = String(a.href), https = satUrl(href);
       assets[k] = { key: n, href: https, raw: href, scale, offset, size: +a['file:size'] || null, gsd: +a.gsd || (rb.spatial_resolution) || null, title: cleanTxt(a.title || n) };
     }
     const epsg = p['proj:epsg'] || (String(p['proj:code'] || '').match(/EPSG:(\d+)/) || [])[1] || (A[(amap.red || [])[0]] || {})['proj:epsg'];
-    const thumbA = A.thumbnail || A.rendered_preview || A.preview;
+    const thumbA = [A.thumbnail, A.rendered_preview, A.preview].find(isImgAsset);
     const res = isS2 ? 10 : 30, cloud = isFinite(p['eo:cloud_cover']) ? +p['eo:cloud_cover'] : null;
     const it = {
       id: f.id, prov, provName: STAC[prov] ? STAC[prov].name : prov, collection: col, isS2, date, cloud, res,
       sat: cleanTxt(p.platform || (isS2 ? 'Sentinel-2' : 'Landsat')).replace(/^sentinel-2/i, 'Sentinel-2').replace(/^landsat-/i, 'Landsat '),
       epsg: epsg ? +epsg : null, geometry: f.geometry, bbox: Array.isArray(f.bbox) ? f.bbox.slice(0, 4).map(Number) : turf.bbox(f.geometry),
-      thumb: thumbA ? satUrl(thumbA.href) : null, assets, raw: f, baseline: baseline || null,
+      thumb: thumbA && isImgAsset(thumbA) ? satUrl(thumbA.href) : null, assets, raw: f, baseline: baseline || null,
     };
+    if (esHarm) { it.harmonized = false; it.harmChecked = true; }   // desfase ya resuelto en el catálogo (E01)
     const shape = p['proj:shape'] || (A[(amap.red || [])[0]] || {})['proj:shape'];
     const fullPx = Array.isArray(shape) && shape.length === 2 ? shape[0] * shape[1] : isS2 ? 10980 * 10980 : 7800 * 7700;
     const sumSize = BANDS.reduce((a, k) => a + ((it.assets[k] && it.assets[k].size) || 0), 0);
@@ -4059,30 +4088,40 @@ async function satSearch(opts = {}) {
   const cols = P.sat === 'all' ? ['s2', 'ls'] : [P.sat];
   const bbox = SAT.aoi.bbox.map(v => +v.toFixed(5));
   const order = P.cat === 'auto' ? ['es', 'pc'] : [P.cat];
-  let items = [], okAny = false;
-  for (const cat of order) {
-    const got = [];
-    let okCat = false;
-    for (const c of cols) {
+  let items = [], okAny = false, stale = false;
+  // v6.0.1 (E02): el respaldo se decide por colección y por legibilidad. Si un catálogo trae escenas que el navegador
+  // no puede leer (Landsat de Earth Search en s3://), se consulta el siguiente; las no legibles quedan solo como último recurso.
+  // (I7) Sentinel-2 y Landsat se consultan en paralelo.
+  const want = it => (it.cov == null || it.cov >= P.cov) && (!P.res || it.res <= P.res) && (it.cloud == null || it.cloud <= P.cloud);
+  await Promise.all(cols.map(async c => {
+    let fallback = null;
+    for (const cat of order) {
       const body = { collections: [COLS[c]], bbox, datetime: `${P.from}T00:00:00Z/${P.to}T23:59:59Z`, limit: Math.min(P.max * 2, 200), query: { 'eo:cloud_cover': { lte: P.cloud } }, sortby: [{ field: 'properties.datetime', direction: 'desc' }] };
       if (c === 'ls') body.query.platform = { in: ['landsat-8', 'landsat-9'] };
       const label = STAC[cat].name + (cols.length > 1 ? ' · ' + (c === 's2' ? 'Sentinel-2' : 'Landsat') : '');
       setSatSrc(label, 'run', 'buscando…');
       try {
-        const j = await stacSearch(STAC[cat].url, body);
-        if (run !== SAT.run) return;
-        const its = j.features.map(f => normItem(f, cat)).filter(Boolean);
-        got.push(...its); okCat = true; setSatSrc(label, 'ok', fmt(its.length, 0) + (j.cached ? ' (caché)' : ''));
-      } catch (e) { if (run !== SAT.run) return; setSatSrc(label, 'err', e.message); }
+        let j = await stacSearch(STAC[cat].url, body), its = j.features.map(f => normItem(f, cat)).filter(Boolean), pages = 1, cached = !!j.cached;
+        if (run !== SAT.run) { stale = true; return; }
+        // v6.0.1 (E13): páginas siguientes (máx. 3) solo si faltan escenas que cumplan la cobertura y los filtros
+        while (j.next && pages < 3 && its.filter(want).length < P.max) {
+          try { j = await stacSearch(STAC[cat].url, body, null, j.next); } catch (e) { break; }
+          if (run !== SAT.run) { stale = true; return; }
+          its.push(...j.features.map(f => normItem(f, cat)).filter(Boolean)); pages++; cached = cached && !!j.cached;
+        }
+        okAny = true;
+        const nRead = its.filter(it => it.readable).length;
+        setSatSrc(label, nRead || !its.length ? 'ok' : 'err', fmt(its.length, 0) + (pages > 1 ? ` (${pages} páginas)` : '') + (cached ? ' (caché)' : '') + (its.length && !nRead ? ': no legibles en el navegador' + (order.indexOf(cat) < order.length - 1 ? ', se consulta el respaldo' : '') : ''));
+        if (nRead) { items.push(...its); return; }
+        if (its.length && !fallback) fallback = its;
+      } catch (e) { if (run !== SAT.run) { stale = true; return; } setSatSrc(label, 'err', e.message); }
     }
-    if (okCat) okAny = true;
-    items.push(...got);
-    if (got.length) break;                         // respaldo: solo se consulta el siguiente catálogo si este falló o no trajo escenas
-  }
-  if (run !== SAT.run) return;
+    if (fallback) items.push(...fallback);
+  }));
+  if (stale || run !== SAT.run) return;
   if (!okAny) { items = demoItems(P); setSatSrc('Ejemplo', 'err', 'catálogos sin respuesta: escenas de EJEMPLO'); }
   const before = items.length;
-  items = items.filter(it => (it.demo || it.cov == null || it.cov >= P.cov) && (!P.res || it.res <= P.res) && (it.cloud == null || it.cloud <= P.cloud));
+  items = items.filter(it => it.demo || want(it));
   const seen = new Set(); items = items.filter(it => { const k = it.prov + it.id; if (seen.has(k)) return false; seen.add(k); return true; });
   items.sort((a, b) => new Date(b.date) - new Date(a.date));
   SAT.items = items.slice(0, P.max);
@@ -4097,7 +4136,7 @@ function renderSatResults(dropped = 0) {
   const its = SAT.items;
   $('#sResHead').innerHTML = its.length ? `<b>${fmt(its.length, 0)} escenas</b>${dropped > 0 ? ` · ${fmt(dropped, 0)} descartadas por cobertura del AOI, resolución o nubes` : ''}` : 'Sin escenas para los filtros indicados. Pruebe ampliar fechas, nubes o bajar la cobertura mínima' + (SAT.aoi && SAT.aoi.area > 1e10 ? ' (el AOI es más grande que una escena: acerque el mapa o baje la cobertura mínima).' : '.');
   $('#sRes').innerHTML = its.map((it, k) => {
-    const th = it.thumb ? `<img class="th" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Miniatura" src="${esc(it.thumb)}" data-thumb>` : `<div class="th ph">${it.demo ? 'EJEMPLO' : 'Sin miniatura'}</div>`;
+    const th = it.thumb ? `<img class="th" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Miniatura" src="${esc(it.thumb)}" data-thumb>` : `<div class="th ph">${it.demo ? 'EJEMPLO' : it.prov === 'pc' ? 'Miniatura no disponible en este catálogo' : 'Sin miniatura'}</div>`;
     return `<article class="scard${it.demo ? ' demo' : ''}${SAT.active && SAT.active.item === it ? ' act' : ''}" data-k="${k}">${th}<div>
       ${it.demo ? '<span class="demoTag">EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO</span>' : ''}
       <h4>${esc(it.sat)} · ${fmtDate(it.date)}</h4>
@@ -4124,7 +4163,7 @@ function showFootprint(it) {
 }
 function showMeta(it) {
   const p = (it.raw && it.raw.properties) || {};
-  const rows = Object.entries(p).filter(([, v]) => v == null || typeof v !== 'object').slice(0, 40).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v)).slice(0, 120)}</td></tr>`).join('');
+  const rows = Object.entries(p).filter(([, v]) => v == null || typeof v !== 'object').slice(0, 40).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v).slice(0, 120))}</td></tr>`).join('');
   $('#modalBox').innerHTML = `<h3>Metadatos de la escena</h3>${it.demo ? '<span class="demoTag">EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO</span>' : ''}
     <p class="small"><b>${esc(it.id)}</b><br>${esc(it.collection)} · ${esc(it.provName)}</p>
     <div style="max-height:46vh;overflow:auto"><table class="stbl"><tbody>${rows || '<tr><td>Sin propiedades</td></tr>'}</tbody></table></div>
@@ -4152,7 +4191,7 @@ async function pcSign(it, href) {
 }
 const SCL_BAD = new Set([0, 1, 3, 8, 9, 10]);          // sin dato, saturado, sombra de nube, nubes media/alta, cirros
 /** Lee las 6 bandas + máscara de nubes de una escena, recortadas al AOI y remuestreadas a la grilla g */
-async function readScene(it, g, signal, onStep) {
+async function readScene(it, g, signal, onStep, opt = {}) {
   const key = it.prov + '|' + it.id + '|' + g.key;
   if (SAT.sceneCache.has(key)) { const sc = SAT.sceneCache.get(key); SAT.sceneCache.delete(key); SAT.sceneCache.set(key, sc); if (sc.item !== it) { for (const f of ['harmonized', 'harmChecked']) if (sc.item[f]) it[f] = sc.item[f]; sc.item = it; } return sc; }   // nueva búsqueda: mismo id, objeto nuevo
   let sc;
@@ -4160,7 +4199,7 @@ async function readScene(it, g, signal, onStep) {
   else {
     if (!it.readable) throw new Error('las bandas de esta escena no se pueden leer desde el navegador (enlace no https o de acceso restringido)');
     if (!it.epsg) throw new Error('la escena no declara su sistema de coordenadas (proj:epsg)');
-    const crs = epsgDef(it.epsg), GT = await loadLib(GEOTIFF_URL, 'GeoTIFF');
+    const crs = epsgDef(it.epsg);
     const N = gridNative(g, crs); if (!isFinite(N.bbox[0])) throw new Error('el AOI no tiene píxeles');
     const r = Math.max(g.res, it.res), bb = [N.bbox[0] - r, N.bbox[1] - r, N.bbox[2] + r, N.bbox[3] + r];
     let nw = Math.max(1, Math.round((bb[2] - bb[0]) / r)), nh = Math.max(1, Math.round((bb[3] - bb[1]) / r));
@@ -4172,25 +4211,21 @@ async function readScene(it, g, signal, onStep) {
     // Las 7 bandas se leen en paralelo (cada una son varias peticiones HTTP por rango)
     let done = 0;
     await Promise.all(keys.map(async k => {
-      const a = it.assets[k], url = await pcSign(it, a.href);
       try {
-        const tiff = await GT.fromUrl(url, { allowFullFile: false });
+        const tiff = await bandTiff(it, k);   // v6.0.1 (E14): mismo GeoTIFF abierto que usan las teselas nativas
         raw[k] = (await tiff.readRasters({ bbox: bb, width: nw, height: nh, interleave: false, fillValue: 0, resampleMethod: 'nearest', signal }))[0];
       } catch (e) {
         if (signal && signal.aborted) throw new Error('lectura cancelada o tiempo agotado');
+        dropBandTiffs(it);
         throw new Error(`no se pudo leer la banda ${BAND_NAMES[k]} (${/fetch|network|CORS/i.test(e.message) ? 'sin conexión o bloqueado (CORS)' : esc(e.message).slice(0, 80)})`);
       }
       onStep && onStep(++done / keys.length, BAND_NAMES[k]);
     }));
     // Control del desfase de Sentinel-2 (línea base ≥ 04.00): el catálogo puede declarar offset −0,1 aunque los
     // archivos ya vengan armonizados (sin el +1000). Con el +1000 presente casi ningún valor válido del azul es < 1000.
-    let offFix = 0;
-    if (it.isS2 && Math.abs(it.assets.blue.offset + 0.1) < 1e-9) {
-      let n = 0, lo = 0; const bl = raw.blue;
-      for (let p = 0; p < P; p += 7) { if (idx[p] < 0) continue; const v = bl[idx[p]]; if (v > 0) { n++; if (v < 1000) lo++; } }
-      if (n > 50 && lo / n > 0.5) { offFix = 0.1; it.harmonized = true; }
-      if (n > 50) it.harmChecked = true;
-    }
+    // v6.0.1 (E01): una sola decisión por escena, compartida con la vista nativa y las descargas (checkHarm)
+    checkHarm(it, raw.blue, raw.mask, idx);
+    const offFix = it.harmonized ? 0.1 : 0;
     for (const k of keys) {
       const a = it.assets[k], src = raw[k], out = new Float32Array(P).fill(NaN);
       if (k === 'mask') { for (let p = 0; p < P; p++) if (idx[p] >= 0) out[p] = src[idx[p]]; b.mask = out; continue; }
@@ -4201,8 +4236,12 @@ async function readScene(it, g, signal, onStep) {
     }
     const cloud = new Uint8Array(P);
     if (b.mask) for (let p = 0; p < P; p++) { const m = b.mask[p]; if (!isFinite(m)) continue; cloud[p] = it.isS2 ? (SCL_BAD.has(m) ? 1 : 0) : ((m & 0b11111) ? 1 : 0); }
-    sc = { item: it, g, b, cloud, native: { crs, bbox: bb, w: nw, h: nh, bands: nat }, idx: {} };
+    // v6.0.1 (E15): máscara de nubes también en la grilla nativa (para el recorte GeoTIFF)
+    let natCloud = null;
+    if (raw.mask) { natCloud = new Uint8Array(nw * nh); for (let q = 0; q < natCloud.length; q++) { const m = raw.mask[q]; natCloud[q] = it.isS2 ? (SCL_BAD.has(m) ? 1 : 0) : ((m & 0b11111) ? 1 : 0); } }
+    sc = { item: it, g, b, cloud, native: { crs, bbox: bb, w: nw, h: nh, bands: nat, cloud: natCloud }, idx: {} };
   }
+  if (opt.cache === false) return sc;   // serie temporal: no desaloja las escenas del visor (E14)
   SAT.sceneCache.set(key, sc);
   while (SAT.sceneCache.size > 5) SAT.sceneCache.delete(SAT.sceneCache.keys().next().value);   // LRU: máx. 5 escenas en memoria
   return sc;
@@ -4280,6 +4319,8 @@ function indexArr(sc, name) {
   }
   return (sc.idx[ck] = out);
 }
+/** v6.0.1: fracción de píxeles válidos con NDVI fuera de [−1, 1] (con reflectancias correctas es 0) */
+function ndviOutOfRange(sc) { const a = indexArr(sc, 'NDVI'); let n = 0, b = 0; for (let p = 0; p < a.length; p++) { const x = a[p]; if (!isFinite(x)) continue; n++; if (x > 1.0001 || x < -1.0001) b++; } return n ? b / n : 0; }
 /** Indicador integrado de biomasa (heurístico): normalización fija de cada índice a 0–1 */
 function ibiOf(E, Nd, Gc, M) {
   if (!isFinite(E) || !isFinite(Nd) || !isFinite(Gc) || !isFinite(M)) return NaN;
@@ -4398,6 +4439,7 @@ async function viewScene(it, mode) {
   await redrawSat();
   const vm = validMask(sc); let nv = 0, nc = 0; for (let p = 0; p < vm.length; p++) { nv += vm[p]; nc += sc.cloud[p] && sc.g.inside[p] ? 1 : 0; }
   toast(`Escena visualizada: ${esc(sceneTitle(sc))}. Píxeles válidos en el AOI: ${fmt(nv / Math.max(1, sc.g.nIn) * 100, 0)} %${nc ? ` (${fmt(nc / sc.g.nIn * 100, 0)} % con nubes o sombras)` : ''}.`, 'ok');
+  const bad = ndviOutOfRange(sc); if (bad > 0.005) toast(`Atención: ${fmt(bad * 100, 1)} % de los píxeles tiene NDVI fuera de −1 a 1. La reflectancia de esta escena no es confiable (desfase o datos dañados); compare con otra fecha.`, 'warn', 12000);
   return sc;
 }
 async function sceneFromSel(sel) { const k = $(sel).value; if (k === '') return null; const it = SAT.items[+k]; return it ? loadSceneUI(it) : null; }
@@ -4487,8 +4529,8 @@ function updateSwipe() {
 swipeBar.addEventListener('pointerdown', e => {
   e.preventDefault(); swipeBar.setPointerCapture(e.pointerId); map.dragging.disable();
   const move = ev => { SAT.swipeX = ev.clientX - map.getContainer().getBoundingClientRect().left; updateSwipe(); };
-  const up = () => { swipeBar.removeEventListener('pointermove', move); swipeBar.removeEventListener('pointerup', up); map.dragging.enable(); };
-  swipeBar.addEventListener('pointermove', move); swipeBar.addEventListener('pointerup', up);
+  const up = () => { swipeBar.removeEventListener('pointermove', move); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => swipeBar.removeEventListener(t, up)); map.dragging.enable(); };
+  swipeBar.addEventListener('pointermove', move); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => swipeBar.addEventListener(t, up));   // v6.0.1 (E11)
 });
 map.on('move zoomend resize viewreset', updateSwipe);
 // Split map: segundo mapa sincronizado a la derecha
@@ -4693,6 +4735,7 @@ async function runTimeSeries() {
   const n = Math.min(24, Math.max(2, Math.round(+$('#tsN').value || 8)));
   let pool = SAT.items.filter(it => it.demo || it.readable);
   if (pool.some(it => it.demo)) pool = demoSeries(n);
+  if (pool.length < 2) return toast('Se necesitan al menos 2 escenas legibles desde el navegador para la serie temporal. Amplíe las fechas o use Planetary Computer como catálogo.', 'warn', 9000);   // v6.0.1 (E03)
   pool = pool.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
   // Se reparten n ventanas en el rango de fechas y en cada una se elige la escena con menos nubes
   const t0 = new Date(pool[0].date).getTime(), t1 = new Date(pool[pool.length - 1].date).getTime(), pick = [];
@@ -4704,13 +4747,15 @@ async function runTimeSeries() {
     for (let k = 0; k < pick.length; k++) {
       if (ctl.signal.aborted) break;
       $('#tsProg div').style.width = (k / pick.length * 100) + '%'; $('#tsOut').textContent = `Leyendo ${k + 1} de ${pick.length}: ${fmtDate(pick[k].date)}…`;
-      const t = setTimeout(() => ctl.abort(), COG_TIMEOUT);
+      // v6.0.1 (E04): tiempo máximo por escena con su propio controlador; «Detener» (ctl) corta la serie completa
+      const one = new AbortController(), stop = () => one.abort(); ctl.signal.addEventListener('abort', stop);
+      let timedOut = false; const t = setTimeout(() => { timedOut = true; one.abort(); }, COG_TIMEOUT);
       try {
-        const sc = await readScene(pick[k], g, ctl.signal), vm = validMask(sc); let nv = 0; for (let p = 0; p < vm.length; p++) nv += vm[p];
+        const sc = await readScene(pick[k], g, one.signal, null, { cache: false }), vm = validMask(sc); let nv = 0; for (let p = 0; p < vm.length; p++) nv += vm[p];
         const frac = nv / Math.max(1, g.nIn); if (frac < 0.2) { rows.push({ date: pick[k].date, skip: 'menos de 20 % de píxeles válidos' }); continue; }
         rows.push({ date: pick[k].date, valid: frac, demo: !!pick[k].demo, NDVI: statsOf(indexArr(sc, 'NDVI'), g).mean, EVI: statsOf(indexArr(sc, 'EVI'), g).mean, NDMI: statsOf(indexArr(sc, 'NDMI'), g).mean, IBI: statsOf(indexArr(sc, 'IBI'), g).mean });
-      } catch (e) { if (ctl.signal.aborted) break; rows.push({ date: pick[k].date, skip: e.message }); }
-      finally { clearTimeout(t); }
+      } catch (e) { if (ctl.signal.aborted) break; rows.push({ date: pick[k].date, skip: timedOut ? 'tiempo agotado (60 s)' : e.message }); }
+      finally { clearTimeout(t); ctl.signal.removeEventListener('abort', stop); }
     }
   } finally { $('#tsStop').disabled = true; $('#tsRun').disabled = false; $('#tsProg').hidden = true; SAT.tsCtl = null; }
   const ok = rows.filter(r => !r.skip);
@@ -4722,8 +4767,9 @@ async function runTimeSeries() {
     type: 'line', data: { labels: ok.map(r => fmtDate(r.date)), datasets: [['NDVI', '#2f7a3a'], ['EVI', '#1565c0'], ['NDMI', '#00897b'], ['IBI', '#c77d1a']].map(([k, c]) => ({ label: k, data: ok.map(r => r[k]), borderColor: c, backgroundColor: c, tension: 0.25, pointRadius: 3 })) },
     options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 3)}` } } }, scales: { x: { ticks: { font: { size: 10 }, maxRotation: 50 } }, y: { ticks: { font: { size: 10 } } } } },
   });
-  const sk = rows.filter(r => r.skip);
+  const sk = rows.filter(r => r.skip), stopped = ctl.signal.aborted && rows.length < pick.length;
   $('#tsOut').innerHTML = (SAT.ts.demo ? '<span class="demoTag">EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO</span>' : '') + (ok.length >= 2 ? `<div>Tendencia IBI: <b>${SAT.ts.trend.ibi >= 0 ? '+' : ''}${fmt(SAT.ts.trend.ibi, 3)} por año</b> · NDVI: ${SAT.ts.trend.ndvi >= 0 ? '+' : ''}${fmt(SAT.ts.trend.ndvi, 3)} por año</div><div>Variación primera → última fecha: IBI ${fmt(SAT.ts.variacion.ibi, 1)} % · NDVI ${fmt(SAT.ts.variacion.ndvi, 1)} %</div>` : '<div>No hubo suficientes fechas válidas.</div>')
+    + (stopped ? `<div class="small" style="color:var(--danger)">Serie detenida: se leyeron ${fmt(rows.length, 0)} de ${fmt(pick.length, 0)} fechas.</div>` : '')
     + (sk.length ? `<div class="small muted">${fmt(sk.length, 0)} fechas omitidas: ${sk.slice(0, 4).map(r => fmtDate(r.date) + ' (' + esc(r.skip) + ')').join('; ')}</div>` : '') + `<div class="small muted">Grilla reducida de ${fmt(g.res, 0)} m para acelerar la serie.</div>`;
 }
 function demoSeries(n) {
@@ -4766,8 +4812,15 @@ function exportGeoTIFF() {
   let bands, names, w, h, geo, note;
   if (sc.native) {
     const n = sc.native; w = n.w; h = n.h; bands = BANDS.map(k => n.bands[k]); names = BANDS.map(k => BAND_NAMES[k]);
-    const ix = new Float32Array(w * h), fn = IDX_FN[extraIdx];
-    if (fn) { for (let p = 0; p < ix.length; p++) { const x = fn(...BANDS.map(k => n.bands[k][p])); ix[p] = isFinite(x) ? x : NaN; } bands.push(ix); names.push(extraIdx); }
+    // v6.0.1 (E15): IBI incluido y misma máscara de nubes que la grilla de análisis
+    const ix = new Float32Array(w * h).fill(NaN), fn = IDX_FN[extraIdx], B = BANDS.map(k => n.bands[k]), mk = maskOn() && n.cloud;
+    for (let p = 0; p < ix.length; p++) {
+      if (mk && mk[p]) continue;
+      const v0 = B[0][p], v1 = B[1][p], v2 = B[2][p], v3 = B[3][p], v4 = B[4][p], v5 = B[5][p];
+      const x = fn ? fn(v0, v1, v2, v3, v4, v5) : ibiOf(IDX_FN.EVI(v0, v1, v2, v3), IDX_FN.NDVI(v0, v1, v2, v3), IDX_FN.GCI(v0, v1, v2, v3), IDX_FN.NDMI(v0, v1, v2, v3, v4));
+      ix[p] = isFinite(x) ? x : NaN;
+    }
+    bands.push(ix); names.push(extraIdx);
     geo = { epsg: +n.crs.split(':')[1], x0: n.bbox[0], y0: n.bbox[3], px: (n.bbox[2] - n.bbox[0]) / w, py: (n.bbox[3] - n.bbox[1]) / h, names };
     note = `${n.crs}, ${fmt(geo.px, 1)} m`;
   } else {
@@ -4787,7 +4840,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.0 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.0.1 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4809,7 +4862,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v6.0 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v6.0.1 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -4898,7 +4951,7 @@ async function cogToGrid(url, crs, g, res, signal, samples = [0]) {
   const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF');
   const N = gridNative(g, crs); if (!isFinite(N.bbox[0])) throw new Error('el AOI no tiene píxeles');
   const r = Math.max(g.res, res), bb = [N.bbox[0] - r, N.bbox[1] - r, N.bbox[2] + r, N.bbox[3] + r];
-  const tiff = await GT.fromUrl(url, { allowFullFile: false });
+  const tiff = await GT.fromUrl(url, { allowFullFile: false }, signal);   // v6.0.1 (E08)
   const img = await tiff.getImage(), ib = img.getBoundingBox();
   if (bb[2] <= ib[0] || bb[0] >= ib[2] || bb[3] <= ib[1] || bb[1] >= ib[3]) return null;
   let nw = Math.max(1, Math.round((bb[2] - bb[0]) / r)), nh = Math.max(1, Math.round((bb[3] - bb[1]) / r));
@@ -5205,12 +5258,17 @@ async function cogSource(tiff, opt = {}) {
 /** Capa de teselas que lee la fuente en su resolución nativa (usa las pirámides del COG al alejar el mapa) */
 const CogLayer = L.GridLayer.extend({
   options: { pane: 'mosPane', maxZoom: 22, tileSize: 256, updateWhenIdle: true, keepBuffer: 1 },
+  initialize(opt) {
+    L.GridLayer.prototype.initialize.call(this, opt);
+    this.on('tileunload', ev => { const t = ev.tile; t._gone = true; if (t._ctl) t._ctl.abort(); });   // v6.0.1 (E07)
+  },
   createTile(coords, done) {
     const tile = document.createElement('canvas'), sz = this.getTileSize(); tile.width = sz.x; tile.height = sz.y;
-    this._draw(tile, coords).then(() => done(null, tile), err => { this.fire('tileerr', { err }); done(null, tile); });
+    const ctl = new AbortController(); tile._ctl = ctl;
+    this._draw(tile, coords, ctl.signal).then(() => done(null, tile), err => { if (!tile._gone && !ctl.signal.aborted) this.fire('tileerr', { err }); done(null, tile); }).finally(() => { tile._ctl = null; });
     return tile;
   },
-  async _draw(tile, coords) {
+  async _draw(tile, coords, signal) {
     const srcs = this.options.srcs, sz = tile.width, N = 16, crsMap = this._map.options.crs, z = coords.z;
     const px0 = coords.x * sz, py0 = coords.y * sz, ctx = tile.getContext('2d');
     const tb = L.latLngBounds(crsMap.pointToLatLng(L.point(px0, py0 + sz), z), crsMap.pointToLatLng(L.point(px0 + sz, py0), z));
@@ -5229,7 +5287,8 @@ const CogLayer = L.GridLayer.extend({
       // Sin pirámides y muy alejado: no se lee (sería leer el archivo completo por cada tesela)
       if (!S.hasOv && (cx1 - cx0) / S.res * ((cy1 - cy0) / S.res) > 16e6) { this.fire('needzoom'); continue; }
       const w = Math.max(1, Math.min(1024, Math.round(sz * (cx1 - cx0) / (mxx - mnx)) + 2)), h = Math.max(1, Math.min(1024, Math.round(sz * (cy1 - cy0) / (mxy - mny)) + 2));
-      const r = await S.tiff.readRasters({ bbox: [cx0, cy0, cx1, cy1], width: w, height: h, samples: S.samples, interleave: false, fillValue: S.nodata ?? 0, resampleMethod: 'nearest' });
+      const r = await S.tiff.readRasters({ bbox: [cx0, cy0, cx1, cy1], width: w, height: h, samples: S.samples, interleave: false, fillValue: S.nodata ?? 0, resampleMethod: 'nearest', signal });
+      if (tile._gone) return;
       if (!im) im = ctx.createImageData(sz, sz);
       const d = im.data, sx = w / (cx1 - cx0), sy = h / (cy1 - cy0), cell = sz / N, lut = LUTS.veg;
       const st = (v, k) => { const t = (v - S.lo[k]) / (S.hi[k] - S.lo[k]) * 255; return t < 0 ? 0 : t > 255 ? 255 : t; };
@@ -5502,7 +5561,11 @@ async function bandTiff(it, k) {
   const e = { exp: Infinity }; e.p = (async () => {
     const GT = await loadLib(GEOTIFF_URL, 'GeoTIFF'), url = await pcSign(it, it.assets[k].href);
     if (it.prov === 'pc' && SAT.pcTok[it.collection]) e.exp = SAT.pcTok[it.collection].exp;
-    return GT.fromUrl(url, { allowFullFile: false });
+    // v6.0.1 (E08): la apertura (cabecera e IFD) tiene su propio tiempo máximo de 30 s y se cancela de verdad
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
+    try { return await GT.fromUrl(url, { allowFullFile: false }, ctl.signal); }
+    catch (er) { throw ctl.signal.aborted ? new Error('tiempo agotado al abrir el archivo (30 s)') : er; }
+    finally { clearTimeout(to); }
   })();
   _bandTiff.set(key, e); e.p.catch(() => { if (_bandTiff.get(key) === e) _bandTiff.delete(key); });
   while (_bandTiff.size > 48) _bandTiff.delete(_bandTiff.keys().next().value);
@@ -5516,34 +5579,54 @@ function natFree() { const r = _natQ.q.shift(); if (r) r(); else _natQ.n--; }
 /** Desfase de reflectancia de la banda, con la corrección de armonización de Sentinel-2 ya detectada */
 const bandOff = (it, k) => it.assets[k].offset + (it.harmonized ? 0.1 : 0);
 /** Detecta en datos crudos del azul si Sentinel-2 ya viene armonizado (sin el +1000) aunque el catálogo declare offset −0,1 */
-function checkHarm(it, blue) {
+function checkHarm(it, blue, scl, idx) {
+  // v6.0.1 (E01): decide solo con píxeles despejados (SCL 4, 5 o 6). Sin SCL se excluyen los muy brillantes (≥ 2500,
+  // nubes). Con menos de 50 píxeles útiles no se decide (se mantiene el desfase del catálogo y se vuelve a intentar).
   if (it.harmChecked || !it.isS2 || !it.assets.blue || Math.abs(it.assets.blue.offset + 0.1) > 1e-9 || !blue) return;
-  let n = 0, lo = 0; for (let q = 0; q < blue.length; q += 3) { const v = blue[q]; if (v > 0) { n++; if (v < 1000) lo++; } }
-  if (n > 50) { it.harmChecked = true; if (lo / n > 0.5) it.harmonized = true; }
+  let n = 0, lo = 0; const P = idx ? idx.length : blue.length, st = idx ? 7 : 3;
+  for (let p = 0; p < P; p += st) {
+    const q = idx ? idx[p] : p; if (q < 0) continue;
+    const v = blue[q]; if (!(v > 0)) continue;
+    if (scl) { const m = scl[q]; if (m !== 4 && m !== 5 && m !== 6) continue; } else if (v >= 2500) continue;
+    n++; if (v < 1000) lo++;
+  }
+  if (n > 50) { it.harmChecked = true; it.harmonized = lo / n > 0.5; }
 }
 /** Capa de teselas que lee las bandas de la escena a resolución nativa y las pinta con el mismo modo que la grilla */
 const SceneLayer = L.GridLayer.extend({
   options: { pane: 'satPane', maxZoom: 22, tileSize: 256, updateWhenIdle: true, keepBuffer: 1, className: 'satnat' },
   initialize(opt) {
     L.GridLayer.prototype.initialize.call(this, opt);
+    this.on('tileunload', ev => { const t = ev.tile; t._gone = true; if (t._ctl) t._ctl.abort(); });   // v6.0.1 (E07)
     const it = opt.it; this._crs = epsgDef(it.epsg); this._fwd = proj4('EPSG:4326', this._crs).forward;
     const b = opt.clip && SAT.aoi ? SAT.aoi.bbox : it.bbox; this.options.bounds = L.latLngBounds([b[1], b[0]], [b[3], b[2]]);
   },
   createTile(c, done) {
     const tile = document.createElement('canvas'); tile.width = tile.height = 256;
-    const run = async () => { await natSlot(); try { if (!this._map) return; await Promise.race([this._draw(tile, c), new Promise((_, rej) => setTimeout(() => rej(new Error('tiempo agotado (60 s)')), 60000))]); } finally { natFree(); } };
+    // v6.0.1 (E06/E07): cada tesela tiene su AbortController; el tiempo agotado y la salida de pantalla cancelan la
+    // lectura de verdad, y el cupo se libera solo cuando la lectura terminó (antes se liberaba con la lectura en curso).
+    const run = async () => {
+      await natSlot(); let to;
+      try {
+        if (!this._map || tile._gone) return;
+        const ctl = new AbortController(); tile._ctl = ctl; to = setTimeout(() => ctl.abort(), 60000);
+        try { await this._draw(tile, c, ctl.signal); }
+        catch (er) { if (ctl.signal.aborted) { if (tile._gone) return; throw new Error('tiempo agotado (60 s)'); } throw er; }
+      } finally { clearTimeout(to); tile._ctl = null; natFree(); }
+    };
     if (this._dead || this.options.it._natDead) { setTimeout(() => done(null, tile), 0); return tile; }   // la escena ya falló: no insistir
     run().catch(err => {
-      if (!this._map || this._retried) throw err;
+      if (!this._map || tile._gone || this._retried) throw err;
       this._retried = true; dropBandTiffs(this.options.it); return run();   // un solo reintento por capa: vuelve a abrir los archivos
-    }).then(() => { this._ok = (this._ok || 0) + 1; done(null, tile); }, err => {
+    }).then(() => { if (!tile._gone) this._ok = (this._ok || 0) + 1; done(null, tile); }, err => {
+      if (tile._gone || !this._map) { done(null, tile); return; }   // tesela descartada: no cuenta como falla
       this._err = (this._err || 0) + 1;
       if (!this._ok && this._err >= 3) { this._dead = true; this.options.it._natDead = true; }   // corta: evita saturar el servidor (y su límite de peticiones)
       this.fire('tileerr', { err }); done(null, tile);
     });
     return tile;
   },
-  async _draw(tile, coords) {
+  async _draw(tile, coords, signal) {
     const it = this.options.it, mode = this.options.mode, sz = 256, N = 16, z = coords.z, crsMap = this._map.options.crs;
     const px0 = coords.x * sz, py0 = coords.y * sz;
     const gx = new Float64Array((N + 1) * (N + 1)), gy = new Float64Array((N + 1) * (N + 1));
@@ -5552,16 +5635,17 @@ const SceneLayer = L.GridLayer.extend({
       const ll = crsMap.pointToLatLng(L.point(px0 + i * sz / N, py0 + j * sz / N), z), c = this._fwd([ll.lng, ll.lat]), q = j * (N + 1) + i;
       gx[q] = c[0]; gy[q] = c[1]; if (c[0] < mnx) mnx = c[0]; if (c[0] > mxx) mxx = c[0]; if (c[1] < mny) mny = c[1]; if (c[1] > mxy) mxy = c[1];
     }
-    const keys = [...modeBands(mode)]; if (maskOn() && it.assets.mask) keys.push('mask');
+    const keys = [...modeBands(mode)]; if ((maskOn() || (it.isS2 && !it.harmChecked)) && it.assets.mask) keys.push('mask');
     if (it.isS2 && !it.harmChecked && !keys.includes('blue')) keys.push('blue');
     const tiffs = await Promise.all(keys.map(k => bandTiff(it, k)));
     if (!this._bb) { const im = await tiffs[0].getImage(); this._bb = im.getBoundingBox(); }
     const bb = this._bb, cx0 = Math.max(mnx, bb[0]), cx1 = Math.min(mxx, bb[2]), cy0 = Math.max(mny, bb[1]), cy1 = Math.min(mxy, bb[3]);
     if (!(cx1 > cx0 && cy1 > cy0)) return;
     const w = Math.max(1, Math.min(1024, Math.round(sz * (cx1 - cx0) / (mxx - mnx)) + 2)), h = Math.max(1, Math.min(1024, Math.round(sz * (cy1 - cy0) / (mxy - mny)) + 2));
-    const raw = await Promise.all(tiffs.map(t => t.readRasters({ bbox: [cx0, cy0, cx1, cy1], width: w, height: h, interleave: false, fillValue: 0, resampleMethod: 'nearest' }).then(r => r[0])));
+    const raw = await Promise.all(tiffs.map(t => t.readRasters({ bbox: [cx0, cy0, cx1, cy1], width: w, height: h, interleave: false, fillValue: 0, resampleMethod: 'nearest', signal }).then(r => r[0])));
+    if (tile._gone || !this._map) return;
     const R = {}; keys.forEach((k, q) => { R[k] = raw[q]; });
-    checkHarm(it, R.blue);
+    checkHarm(it, R.blue, R.mask);
     const P = sz * sz, b = {}, inside = new Uint8Array(P), cloud = new Uint8Array(P), sx = w / (cx1 - cx0), sy = h / (cy1 - cy0), cell = sz / N;
     for (const k of BANDS) b[k] = new Float32Array(P).fill(NaN);
     const sc0 = {}; for (const k of keys) if (k !== 'mask') sc0[k] = [it.assets[k].scale, bandOff(it, k)];
@@ -5575,7 +5659,7 @@ const SceneLayer = L.GridLayer.extend({
         if (c < 0 || c >= w || rr < 0 || rr >= h) continue;
         const p = rr * w + c, o = y * sz + x;
         for (const k in sc0) { const v = R[k][p]; if (v !== 0) b[k][o] = v * sc0[k][0] + sc0[k][1]; }
-        if (R.mask) { const m = R.mask[p]; cloud[o] = it.isS2 ? (SCL_BAD.has(m) ? 1 : 0) : ((m & 0b11111) ? 1 : 0); }
+        if (R.mask && maskOn()) { const m = R.mask[p]; cloud[o] = it.isS2 ? (SCL_BAD.has(m) ? 1 : 0) : ((m & 0b11111) ? 1 : 0); }
         inside[o] = 1;
       }
     }
@@ -5659,7 +5743,7 @@ async function dlNativeRGB(it) {
       [r, g, b] = await t.readRasters({ bbox: [G.x0, G.y0, G.x1, G.y1], width: G.W, height: G.H, samples: [0, 1, 2], interleave: false, fillValue: 0, resampleMethod: 'nearest' });
       G.inside = maskNative(G.rings, G.x0, G.y1, G.res, G.W, G.H);
     } else {
-      const R = await natRead(it, G, ['red', 'green', 'blue'], 'Color verdadero'); checkHarm(it, R.blue);
+      const R = await natRead(it, G, ['red', 'green', 'blue', ...(it.isS2 && !it.harmChecked && it.assets.mask ? ['mask'] : [])], 'Color verdadero'); checkHarm(it, R.blue, R.mask);
       const cv = (k, v) => v === 0 ? 0 : Math.max(1, st8(v * it.assets[k].scale + bandOff(it, k), 0.25));
       r = Uint8Array.from(R.red, v => cv('red', v)); g = Uint8Array.from(R.green, v => cv('green', v)); b = Uint8Array.from(R.blue, v => cv('blue', v));
     }
@@ -5675,7 +5759,7 @@ async function dlNativeBands(it) {
   try {
     showLoading('Preparando bandas…', 0.05);
     const G = await natGrid(it, it.res), keys = [...BANDS, ...(it.assets.mask ? ['mask'] : [])];
-    const R = await natRead(it, G, keys, 'Bandas espectrales'); checkHarm(it, R.blue);
+    const R = await natRead(it, G, keys, 'Bandas espectrales'); checkHarm(it, R.blue, R.mask);
     const bands = keys.map(k => { const a = R[k]; for (let p = 0; p < a.length; p++) if (!G.inside[p]) a[p] = 0; return a; });
     showLoading('Escribiendo GeoTIFF…', 0.95);
     const buf = writeGeoTIFF(bands, G.W, G.H, { epsg: G.epsg, x0: G.x0, y0: G.y1, px: G.res, py: G.res, type: 'u16', nodata: 0,
@@ -5687,15 +5771,15 @@ async function dlNativeBands(it) {
 }
 /** Índices espectrales a resolución nativa (Float32). names: lista de índices (incluye IBI) */
 async function natIndices(it, names, label) {
-  const G = await natGrid(it, it.res), keys = [...BANDS, ...(maskOn() && it.assets.mask ? ['mask'] : [])];
+  const useMask = maskOn(), G = await natGrid(it, it.res), keys = [...BANDS, ...((useMask || (it.isS2 && !it.harmChecked)) && it.assets.mask ? ['mask'] : [])];
   natMemCheck(G.W * G.H, keys.length, names.length);
-  const R = await natRead(it, G, keys, label); checkHarm(it, R.blue);
+  const R = await natRead(it, G, keys, label); checkHarm(it, R.blue, R.mask);
   const P = G.W * G.H, sc = BANDS.map(k => [it.assets[k].scale, bandOff(it, k)]), outs = names.map(() => new Float32Array(P).fill(NaN));
   const fns = names.map(n => n === 'IBI' ? null : IDX_FN[n]), v = new Array(6);
   showLoading(`${label}: calculando ${names.join(', ')}…`, 0.92);
   for (let p = 0; p < P; p++) {
     if (!G.inside[p]) continue;
-    if (R.mask) { const m = R.mask[p]; if (it.isS2 ? SCL_BAD.has(m) : (m & 0b11111)) continue; }
+    if (useMask && R.mask) { const m = R.mask[p]; if (it.isS2 ? SCL_BAD.has(m) : (m & 0b11111)) continue; }
     let ok = true; for (let q = 0; q < 6; q++) { const x = R[BANDS[q]][p]; if (x === 0) { ok = false; break; } v[q] = x * sc[q][0] + sc[q][1]; }
     if (!ok) continue;
     for (let q = 0; q < names.length; q++) {
@@ -5722,7 +5806,7 @@ async function pngOf(sc, mode, name) {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.0 PLUS.\r\n`);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.0.1 PLUS.\r\n`);
   downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
 }
 
@@ -6543,7 +6627,7 @@ function execReport(C = opsCalc()) {
   const r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`, nd = '<i style="color:#888">sin datos</i>';
   const st = SAT.stats;
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte ejecutivo · GIS Gestión BIOMASA</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#1e2a22;max-width:860px;margin:24px auto;padding:0 18px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:2px solid #dcd4c2;padding-bottom:3px;margin-top:22px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e3ddd0;padding:5px 6px;text-align:left;vertical-align:top}th{width:42%;font-weight:600}.m{color:#66705f;font-size:12px}</style></head><body>
-<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.0 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
+<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.0.1 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
 <h2>Cobertura</h2><table>${r('Archivo', S.feats.length ? esc(S.src.name) : nd)}${r('Predios activos', S.feats.length ? fmt(C.n, 0) + ' de ' + fmt(S.feats.length, 0) + (anyFilter() ? ' (con filtros)' : '') : nd)}${r('Superficie', S.feats.length ? fmtHa(C.ha) : nd)}</table>
 <h2>Oferta y demanda</h2><table>${r('Oferta de biomasa', C.sup ? fmt(C.sup.tot, 0) + ' ton (' + esc(C.sup.src) + (C.sup.uf < 1 ? ', ' + fmt(C.sup.uf * 100, 0) + '% aprovechamiento' : '') + '; parámetros del usuario)' : nd)}${r('Demanda', C.dem != null ? fmt(C.dem, 0) + ' ton/mes (' + fmt(OPSD.demanda.rows.length, 0) + ' puntos, CSV ' + esc(OPSD.demanda.name) + ')' : nd)}${r('Meses de demanda cubiertos', C.months != null ? fmt(C.months, 1) : nd)}${r('Stock', C.st != null ? fmt(C.st, 0) + ' ton' : nd)}${r('Contratos vigentes', C.ct ? fmt(C.ct.n, 0) + ' (' + fmt(C.ct.vol, 0) + ' ton)' : nd)}</table>
 <h2>Industria y logística</h2><table>${r(`Plantas INFOR ≤ ${fmt(C.R, 0)} km`, S.feats.length ? fmt(C.near.length, 0) : nd)}${r('Producción declarada (suma de rangos INFOR)', C.near.length ? fmt(C.prod.min, 0) + ' – ' + (C.prod.open ? 'más de ' : '') + fmt(C.prod.max, 0) + ' ton' : nd)}${r('Planta más cercana', C.near.length ? esc(C.near[0].r[3][0]) + ' (' + fmt(C.near[0].d, 1) + ' km recta)' : nd)}${r('Distancia media a destino', C.dMean != null ? fmt(C.dMean, 1) + ' km recta (' + esc(C.nd.kind) + ')' : nd)}${r('Costo de transporte', C.cost ? '$ ' + fmt(C.cost.cost, 0) + ' (' + fmt(C.cost.tkm, 0) + ' ton·km)' : nd)}${r('Viajes', C.trips ? fmt(C.trips.v, 0) + ' de ' + fmt(C.trips.cap, 0) + ' ton' : nd)}</table>
@@ -6685,7 +6769,7 @@ setInterval(() => { if (ACL.on) applyACL(); }, 60000);   // vencimientos durante
 const AI = { url: store.get('ai_url', ''), busy: false };
 function aiContext() {
   const C = V6.lastCalc || opsCalc();
-  return { app: 'GIS Gestión BIOMASA v6.0 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
+  return { app: 'GIS Gestión BIOMASA v6.0.1 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
     plantas_por_tipo: Object.fromEntries(IND_CATS.map((c, k) => [c.name, C.near.filter(x => x.r[0] === k).length])), distancia_media_km: C.dMean, costo_transporte: C.cost ? Math.round(C.cost.cost) : null,
     escena: SAT.stats ? { fecha: isoDay(SAT.stats.date), ndvi_medio: SAT.stats.idx?.NDVI?.mean ?? null, ejemplo: !!SAT.stats.demo } : null };
 }
