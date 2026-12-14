@@ -77,7 +77,7 @@ const MOCK = () => {
     if (u.startsWith('https://tablero.test/')) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
     if (LIBS[u]) return route.fulfill({ status: 200, contentType: u.endsWith('.css') ? 'text/css' : 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(SRI + LIBS[u]) });
     if (u.startsWith('https://earthengine.googleapis.com/')) { netEE.push(u); return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: tile }); }
-    if (u.startsWith('https://accounts.google.com/gsi/client')) return route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: 'window.google={accounts:{oauth2:{initTokenClient:function(o){return{requestAccessToken:function(){setTimeout(function(){o.callback({error:"access_denied",error_description:"prueba sin cuenta"})},50)}}}}}};' });
+    if (u.startsWith('https://accounts.google.com/gsi/client')) return route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: 'window.google={accounts:{oauth2:{hasGrantedAllScopes:function(r,sc){return (r.scope||"").indexOf(sc)>=0},initTokenClient:function(o){return{requestAccessToken:function(){var m=window.__gisMode||"deny";setTimeout(function(){if(m==="closed")o.error_callback({type:"popup_closed",message:"Popup window closed"});else if(m==="ok")o.callback({access_token:"tok",token_type:"Bearer",expires_in:3599,scope:"https://www.googleapis.com/auth/earthengine.readonly"});else o.callback({error:"access_denied",error_description:"prueba sin cuenta"})},50)}}}}}};' });
     return route.fulfill({ status: 204, body: '' });
   });
   const shot = n => page.screenshot({ path: path.join(outDir, n + '.png') });
@@ -294,7 +294,14 @@ const MOCK = () => {
   await p2.waitForTimeout(1500);
   const st2 = await p2.evaluate(() => ({ ee: typeof window.ee, data: !!(window.ee && window.ee.data && window.ee.data.authenticateViaOauth), st: document.querySelector('#dwConnSt').textContent, cls: document.querySelector('#dwConnSt').className, login: !document.querySelector('#dwLogin').hidden }));
   ok('G1 librería oficial Earth Engine 1.7.56 carga con SRI bajo la CSP', st2.ee === 'object' && st2.data && !c2.some(x => /integrity|Content Security/.test(x)), JSON.stringify(st2).slice(0, 200));
-  ok('G2 sin cuenta: queda sin conectar y explica el paso siguiente (no simula datos)', /login|err/.test(st2.cls) && !/Conectado/.test(st2.st), st2.st);
+  ok('G2 librerías precargadas al abrir la pestaña: el clic abre Google directo; ante un rechazo queda «Iniciar sesión con Google» para reintentar', st2.login && /login|err/.test(st2.cls) && !/Conectado/.test(st2.st), st2.st);
+  const tryLogin = async mode => { await p2.evaluate(m => { window.__gisMode = m; document.querySelector('#dwLogin').click(); }, mode); await p2.waitForFunction(() => !/Esperando|Inicializando/.test(document.querySelector('#dwConnSt').textContent), null, { timeout: 70000 }); return p2.evaluate(() => ({ st: document.querySelector('#dwConnSt').textContent, cls: document.querySelector('#dwConnSt').className, login: !document.querySelector('#dwLogin').hidden, dis: document.querySelector('#dwConn').disabled })); };
+  const g3 = await tryLogin('closed');
+  ok('G3 ventana de Google cerrada: avisa, no queda colgado y ofrece reintentar', /Se cerró la ventana de Google/.test(g3.st) && g3.login && !g3.dis, g3.st);
+  const g4 = await tryLogin('deny');
+  ok('G4 permiso rechazado: mensaje con la causa', /access_denied/.test(g4.st) && g4.login, g4.st);
+  const g5 = await tryLogin('ok');
+  ok('G5 token recibido: pasa a inicializar Earth Engine y, si falla, muestra el error (no se cuelga)', /No se pudo conectar/.test(g5.st) && !/Conectado/.test(g5.st) && !g5.dis, g5.st);
   await p2.screenshot({ path: path.join(outDir, '07_oauth_sin_cuenta.png') });
   await browser.close();
   const nOk = results.filter(r => r.ok).length;

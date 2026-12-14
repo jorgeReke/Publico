@@ -2,6 +2,14 @@
 
 Prop. Jorge Requena R.
 
+## v6.2.1 PLUS — 2026-12-14 · Arreglo del inicio de sesión de Google (Dynamic World)
+
+### Corregido
+- En la primera prueba real, tras «Google no ha verificado esta app» → Continuar, la ventana de Google se cerró y el tablero quedó para siempre en «Abriendo el inicio de sesión de Google…», sin errores en la consola. Causa: el envoltorio de inicio de sesión de la librería de Earth Engine no registra `error_callback` de Google Identity Services, así que una ventana cerrada, bloqueada o fallida nunca avisa. Ahora el tablero usa Google Identity Services directamente: avisa si la ventana se cerró o fue bloqueada, verifica que se haya marcado el permiso de Earth Engine, tiene tiempo máximo (3 min para Google, 60 s para inicializar Earth Engine), deja siempre «Iniciar sesión con Google» para reintentar y precarga las librerías al abrir la pestaña.
+
+### Validación
+- 78/78 casos (los 75 anteriores + ventana cerrada, permiso rechazado y token aceptado por la librería oficial de Earth Engine, que avanza a la inicialización sin colgarse).
+
 ## v6.2 PLUS — 2026-12-13 · Pestaña «Dynamic World»
 
 ### Nuevo

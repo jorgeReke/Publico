@@ -1,12 +1,14 @@
 # Publico
 Depositorio publicos mis proyectos
 
-## GIS Gestión BIOMASA (v6.2 PLUS)
+## GIS Gestión BIOMASA (v6.2.1 PLUS)
 
 Prop. Jorge Requena R.
 
 Tablero web de predios forestales para la gestión de biomasa en la región del Biobío.
 Es un único archivo HTML (`index.html`) que funciona en el navegador, sin servidor.
+
+**v6.2.1 PLUS:** arreglo del inicio de sesión de Google en Dynamic World (avisa si la ventana se cierra o se bloquea y permite reintentar).
 
 **v6.2 PLUS:** nueva pestaña **Dynamic World** (cobertura y uso de suelo 10 m de Google) consultada en Google Earth Engine con la cuenta Google de cada usuario (proyecto Cloud + OAuth Client ID ingresados en la pestaña; sin conexión no se muestra ningún valor). Cosecha, estado de biomasa y estrés hídrico se rotulan «Estimación sin calibrar». Documentación en [docs/v6_2/](docs/v6_2/DOCUMENTACION_v6_2.md).
 

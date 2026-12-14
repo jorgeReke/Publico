@@ -1,8 +1,8 @@
 {
- "fecha": "2026-12-13T22:56:09.394Z",
- "archivo": "out62.html",
- "total": 75,
- "ok": 75,
+ "fecha": "2026-12-14T12:59:47.765Z",
+ "archivo": "out621.html",
+ "total": 78,
+ "ok": 78,
  "fallas": 0,
  "casos": [
   {
@@ -88,7 +88,7 @@
   {
    "caso": "C1 conexión: estado «Conectado» con prueba de catálogo",
    "ok": true,
-   "detalle": "Conectado a Earth Engine · proyecto gis-biomasa-prueba. Prueba: 12 imágenes Dynamic World entre 2026-10-14 y 2026-12-13 sobre Los Ángeles (Biobío)."
+   "detalle": "Conectado a Earth Engine · proyecto gis-biomasa-prueba. Prueba: 12 imágenes Dynamic World entre 2026-10-15 y 2026-12-14 sobre Los Ángeles (Biobío)."
   },
   {
    "caso": "C2 proyecto y Client ID guardados en el navegador (sin tokens)",
@@ -143,12 +143,12 @@
   {
    "caso": "L3 cuatro representaciones (clase, sombreada, confianza, probabilidad de clase)",
    "ok": true,
-   "detalle": "Probabilidad de Árboles · período final 2026-09-15 a 2026-12-13 · 27 imágenes. Las teselas se generan en Earth Engine solo para la zona visible."
+   "detalle": "Probabilidad de Árboles · período final 2026-09-16 a 2026-12-14 · 27 imágenes. Las teselas se generan en Earth Engine solo para la zona visible."
   },
   {
    "caso": "Q1 consulta de píxel: clase dominante, probabilidad y confianza",
    "ok": true,
-   "detalle": "Píxel -37,31994, -72,41089 · 2026-09-15 a 2026-12-13 · 22 imágenes\n      Clase dominante (moda): Árboles · Mayor probabilidad media: Árboles 71 % · Confianza: A"
+   "detalle": "Píxel -37,31994, -72,41089 · 2026-09-16 a 2026-12-14 · 22 imágenes\n      Clase dominante (moda): Árboles · Mayor probabilidad media: Árboles 71 % · Confianza: A"
   },
   {
    "caso": "Q2 confianza del área en 5 niveles (Muy baja…Muy alta)",
@@ -253,7 +253,7 @@
   {
    "caso": "D1 panel: 7 indicadores con valor",
    "ok": true,
-   "detalle": "Cobertura forestal actual150 ha53,6 % del área con dato · 2026-09-15 a 2026-12-13Variación anual-30,00 havs. 2025-09-15 a 2025-12-13 (-16,7 %)Hectáreas cosechadas28,8 haconfirmadas 18,2 ha · 2024-12-13 a 2026-12-13 · sin calibrarHectáreas recuperadas"
+   "detalle": "Cobertura forestal actual150 ha53,6 % del área con dato · 2026-09-16 a 2026-12-14Variación anual-30,00 havs. 2025-09-16 a 2025-12-14 (-16,7 %)Hectáreas cosechadas28,8 haconfirmadas 18,2 ha · 2024-12-14 a 2026-12-14 · sin calibrarHectáreas recuperadas"
   },
   {
    "caso": "D2 «plantadas» aclara que DW no distingue plantación de regeneración",
@@ -278,7 +278,7 @@
   {
    "caso": "X8 PNG del mapa Dynamic World (thumbnail de Earth Engine)",
    "ok": true,
-   "detalle": "dynamic_world_prob_2026-12-13.png"
+   "detalle": "dynamic_world_prob_2026-12-14.png"
   },
   {
    "caso": "X9 PDF: reporte imprimible con Prop. Jorge Requena R. y gráficos",
@@ -373,12 +373,27 @@
   {
    "caso": "G1 librería oficial Earth Engine 1.7.56 carga con SRI bajo la CSP",
    "ok": true,
-   "detalle": "{\"ee\":\"object\",\"data\":true,\"st\":\"No se pudo conectar: access_denied Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pantalla de consentimi"
+   "detalle": "{\"ee\":\"object\",\"data\":true,\"st\":\"No se pudo conectar: access_denied: prueba sin cuenta Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pan"
   },
   {
-   "caso": "G2 sin cuenta: queda sin conectar y explica el paso siguiente (no simula datos)",
+   "caso": "G2 librerías precargadas al abrir la pestaña: el clic abre Google directo; ante un rechazo queda «Iniciar sesión con Google» para reintentar",
    "ok": true,
-   "detalle": "No se pudo conectar: access_denied Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pantalla de consentimiento OAuth del proyecto."
+   "detalle": "No se pudo conectar: access_denied: prueba sin cuenta Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pantalla de consentimiento OAuth del proyecto."
+  },
+  {
+   "caso": "G3 ventana de Google cerrada: avisa, no queda colgado y ofrece reintentar",
+   "ok": true,
+   "detalle": "No se pudo conectar: Se cerró la ventana de Google antes de terminar. Vuelva a presionar «Conectar con Google» y complete todos los pasos (en «Google no ha verificado esta app» elija Continuar y marque el permiso de Earth Engine)."
+  },
+  {
+   "caso": "G4 permiso rechazado: mensaje con la causa",
+   "ok": true,
+   "detalle": "No se pudo conectar: access_denied: prueba sin cuenta Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pantalla de consentimiento OAuth del proyecto."
+  },
+  {
+   "caso": "G5 token recibido: pasa a inicializar Earth Engine y, si falla, muestra el error (no se cuelga)",
+   "ok": true,
+   "detalle": "No se pudo conectar: Response was too large to parse. Hint: Use limit() to fetch fewer elements of a collection."
   }
  ],
  "nota": "Earth Engine simulado: prueba interfaz, validaciones, integración y exportaciones; no los cálculos en Earth Engine."
