@@ -3,9 +3,14 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.2.2 PLUS  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.2.4 PLUS  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 6.2.4 PLUS: botón «🧹 Limpiar» en cada módulo y en cada pestaña GIS (con confirmación) para dejarlo listo
+  para una nueva sesión; «Nueva sesión (limpiar todo)» en el Ejecutivo. Conserva configuración, usuarios y escenarios.
+  VERSIÓN 6.2.3 PLUS: en Dynamic World el área se aplica sola al cambiar la opción o el polígono (antes el resumen
+  seguía mostrando el área anterior hasta presionar «Definir área»); aviso visible si la opción no se pudo aplicar;
+  botón «Usar área en Imágenes ↗» con explicación (antes «Abrir en Imágenes»).
   VERSIÓN 6.2.2 PLUS: ID correcto de Dynamic World en Earth Engine (GOOGLE/DYNAMICWORLD/V1).
   VERSIÓN 6.2.1 PLUS: inicio de sesión de Google directo (Google Identity Services con aviso si la ventana se cierra o se
   bloquea, tiempo máximo y reintento), en vez del envoltorio de Earth Engine que podía quedar esperando sin fin.
@@ -157,7 +162,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
-<title>GIS Gestión BIOMASA v6.2.2 PLUS</title>
+<title>GIS Gestión BIOMASA v6.2.4 PLUS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -550,6 +555,12 @@ body.dwPicking #map{cursor:crosshair!important}body.dwPicking .leaflet-interacti
 @media (max-width:600px){.dwCharts{grid-template-columns:1fr}}
 #m-gis .tabs{flex-wrap:wrap;overflow-x:visible}#m-gis .tabs button{padding:9px 7px}   /* v6.2: 8 pestañas visibles sin desplazar */
 .dwTbl.chk th:nth-child(2),.dwTbl.chk td:nth-child(2){text-align:left}
+
+.dwwarn{background:#fff4d6;border:1px solid #e0b84a;color:#6b4b00;border-radius:6px;padding:6px 8px;margin:6px 0}
+/* v6.2.4: botones de limpieza por módulo y pestaña */
+.cleanbar{display:flex;justify-content:flex-end;margin:0 0 6px}
+.cleanbtn{height:26px;font-size:12px;padding:0 10px}
+.mhead .btn + .cleanbtn{margin-left:6px}
 body.acl:not(.p-analyze) #expert,body.acl:not(.p-analyze) [data-w=exp]{display:none!important}.vbox h4{margin:0 0 4px;font-size:13px;color:var(--forest)}.vbox.act{border-color:var(--leaf);box-shadow:inset 3px 0 0 var(--leaf)}
 .btn.vm.on{background:var(--forest);color:#fff;border-color:var(--forest)}
 #cmpExit{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1060;display:none;align-items:center;gap:8px;background:var(--forest);color:#fff;padding:6px 8px 6px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:13px;white-space:nowrap}
@@ -687,7 +698,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.2.1 PLUS">v6.2.2 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.2.4 PLUS">v6.2.4 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -1024,8 +1035,8 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
           <label>Ventana de cada período (días)<input class="i" type="number" id="dwWin" min="15" max="365" step="1" value="90"></label>
           <label>Escala de cálculo<select class="i" id="dwScale"><option value="auto">Automática (10 m si es posible)</option><option value="10">10 m</option><option value="20">20 m</option><option value="30">30 m</option></select></label>
         </div>
-        <div class="srow" style="margin-top:6px"><button class="btn green" type="button" id="dwAoiSet">Definir área</button><button class="btn" type="button" id="dwAoiZoom">Zoom al área</button><button class="btn warn" type="button" id="dwAoiClear">Quitar área</button><button class="btn" type="button" id="dwToSat" title="Usar esta misma área en la pestaña Imágenes satelitales">Abrir en Imágenes</button></div>
-        <div id="dwAoiInfo" class="small muted">Sin área. Elija una opción y presione «Definir área».</div>
+        <div class="srow" style="margin-top:6px"><button class="btn green" type="button" id="dwAoiSet">Definir área</button><button class="btn" type="button" id="dwAoiZoom">Zoom al área</button><button class="btn warn" type="button" id="dwAoiClear">Quitar área</button><button class="btn" type="button" id="dwToSat" title="Envía esta misma área a la pestaña Imágenes satelitales (Sentinel-2) y cambia a esa pestaña. Los análisis de Dynamic World se hacen en esta pestaña.">Usar área en Imágenes ↗</button></div>
+        <div id="dwAoiInfo" class="small muted">Sin área. Elija una opción (se aplica sola) o presione «Definir área».</div>
       </div>
 
       <h2>2. Capa Dynamic World <button class="btn helpBtn" type="button" data-dwhelp="layer">? Ayuda</button></h2>
@@ -5077,7 +5088,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.2.2 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.2.4 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -5099,7 +5110,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v6.2.2 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v6.2.4 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -6402,7 +6413,7 @@ async function pngOf(sc, mode, name) {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.2.2 PLUS.\r\n`);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.2.4 PLUS.\r\n`);
   downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
 }
 
@@ -7223,7 +7234,7 @@ function execReport(C = opsCalc()) {
   const r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`, nd = '<i style="color:#888">sin datos</i>';
   const st = SAT.stats;
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte ejecutivo · GIS Gestión BIOMASA</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#1e2a22;max-width:860px;margin:24px auto;padding:0 18px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:2px solid #dcd4c2;padding-bottom:3px;margin-top:22px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e3ddd0;padding:5px 6px;text-align:left;vertical-align:top}th{width:42%;font-weight:600}.m{color:#66705f;font-size:12px}</style></head><body>
-<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.2.2 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
+<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.2.4 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
 <h2>Cobertura</h2><table>${r('Archivo', S.feats.length ? esc(S.src.name) : nd)}${r('Predios activos', S.feats.length ? fmt(C.n, 0) + ' de ' + fmt(S.feats.length, 0) + (anyFilter() ? ' (con filtros)' : '') : nd)}${r('Superficie', S.feats.length ? fmtHa(C.ha) : nd)}</table>
 <h2>Oferta y demanda</h2><table>${r('Oferta de biomasa', C.sup ? fmt(C.sup.tot, 0) + ' ton (' + esc(C.sup.src) + (C.sup.uf < 1 ? ', ' + fmt(C.sup.uf * 100, 0) + '% aprovechamiento' : '') + '; parámetros del usuario)' : nd)}${r('Demanda', C.dem != null ? fmt(C.dem, 0) + ' ton/mes (' + fmt(OPSD.demanda.rows.length, 0) + ' puntos, CSV ' + esc(OPSD.demanda.name) + ')' : nd)}${r('Meses de demanda cubiertos', C.months != null ? fmt(C.months, 1) : nd)}${r('Stock', C.st != null ? fmt(C.st, 0) + ' ton' : nd)}${r('Contratos vigentes', C.ct ? fmt(C.ct.n, 0) + ' (' + fmt(C.ct.vol, 0) + ' ton)' : nd)}</table>
 <h2>Industria y logística</h2><table>${r(`Plantas INFOR ≤ ${fmt(C.R, 0)} km`, S.feats.length ? fmt(C.near.length, 0) : nd)}${r('Producción declarada (suma de rangos INFOR)', C.near.length ? fmt(C.prod.min, 0) + ' – ' + (C.prod.open ? 'más de ' : '') + fmt(C.prod.max, 0) + ' ton' : nd)}${r('Planta más cercana', C.near.length ? esc(C.near[0].r[3][0]) + ' (' + fmt(C.near[0].d, 1) + ' km recta)' : nd)}${r('Distancia media a destino', C.dMean != null ? fmt(C.dMean, 1) + ' km recta (' + esc(C.nd.kind) + ')' : nd)}${r('Costo de transporte', C.cost ? '$ ' + fmt(C.cost.cost, 0) + ' (' + fmt(C.cost.tkm, 0) + ' ton·km)' : nd)}${r('Viajes', C.trips ? fmt(C.trips.v, 0) + ' de ' + fmt(C.trips.cap, 0) + ' ton' : nd)}</table>
@@ -7365,7 +7376,7 @@ setInterval(() => { if (ACL.on) applyACL(); }, 60000);   // vencimientos durante
 const AI = { url: store.get('ai_url', ''), busy: false };
 function aiContext() {
   const C = V6.lastCalc || opsCalc();
-  return { app: 'GIS Gestión BIOMASA v6.2.2 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
+  return { app: 'GIS Gestión BIOMASA v6.2.4 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
     plantas_por_tipo: Object.fromEntries(IND_CATS.map((c, k) => [c.name, C.near.filter(x => x.r[0] === k).length])), distancia_media_km: C.dMean, costo_transporte: C.cost ? Math.round(C.cost.cost) : null,
     escena: SAT.stats ? { fecha: isoDay(SAT.stats.date), ndvi_medio: SAT.stats.idx?.NDVI?.mean ?? null, ejemplo: !!SAT.stats.demo } : null };
 }
@@ -7759,6 +7770,20 @@ function dwRefreshDraw() {
   const src = $('input[name=dwSrc]:checked').value;
   $('#dwDraw').hidden = src !== 'draw'; $('#dwFileBtn').hidden = src !== 'file';
 }
+// Aviso visible cuando la opción elegida no coincide con el área aplicada.
+function dwAoiStale(msg) {
+  const cur = DW.aoi ? `El área en uso sigue siendo: <b>${esc(DW.aoi.src)}</b>.` : 'Aún no hay área aplicada.';
+  let w = $('#dwAoiWarn');
+  if (!w) { w = document.createElement('div'); w.id = 'dwAoiWarn'; w.className = 'dwwarn small'; w.setAttribute('role', 'alert'); $('#dwAoiInfo').before(w); }
+  w.innerHTML = `⚠ La opción elegida no se aplicó: ${esc(msg)} ${cur}`; w.hidden = false;
+}
+function dwAoiCheck() {   // al volver a la pestaña: avisa si la opción elegida ya no corresponde al área en uso
+  if (!DW.aoi) return;
+  const src = $('input[name=dwSrc]:checked').value;
+  if (src === 'view' || src === 'file') return;
+  try { const a = dwAoiFromChoice(); if ((src !== 'sat' && a.src !== DW.aoi.src) || Math.abs(turf.area(turf.feature(a.geom)) - DW.aoi.area) > 0.005 * DW.aoi.area) dwAoiStale(`«${a.src}» cambió o es distinta del área en uso; presione «Definir área» para aplicarla.`); }
+  catch (e) { dwAoiStale(e.message); }
+}
 function dwAoiFromChoice() {
   const src = $('input[name=dwSrc]:checked').value;
   if (src === 'view') {
@@ -7799,6 +7824,7 @@ function dwSetAoi(a) {
   DW.aoiLyr.clearLayers();
   L.geoJSON(f, { style: { color: '#ff00c8', weight: 2.5, dashArray: '6 4', fill: false }, interactive: false }).addTo(DW.aoiLyr);
   dwRenderAoi();
+  const w = $('#dwAoiWarn'); if (w) w.hidden = true;
 }
 function dwPeriods() {
   const ini = $('#dwIni').value, fin = $('#dwFin').value, win = Math.round(DWV.num($('#dwWin').value, 15, 365, 90));
@@ -7809,7 +7835,7 @@ function dwPeriods() {
   return { ini, fin, win, months, A: { from: ini, to: isoDay(t0 + (win - 1) * D) }, B: { from: isoDay(t1 - (win - 1) * D), to: fin } };
 }
 function dwRenderAoi() {
-  const A = DW.aoi; if (!A) { $('#dwAoiInfo').innerHTML = 'Sin área. Elija una opción y presione «Definir área».'; return; }
+  const A = DW.aoi; if (!A) { $('#dwAoiInfo').innerHTML = 'Sin área. Elija una opción (se aplica sola) o presione «Definir área».'; return; }
   let per = ''; try { const P = dwPeriods(); per = `<b>Período inicial</b><span>${P.A.from} a ${P.A.to}</span><b>Período final</b><span>${P.B.from} a ${P.B.to}</span><b>Meses en el rango</b><span>${fmt(P.months, 0)}</span>`; } catch (e) { per = `<b>Fechas</b><span class="neg">${esc(e.message)}</span>`; }
   const mt = DW.res.meta;
   $('#dwAoiInfo').innerHTML = `<div><b>${esc(A.src)}</b></div><div class="aoiinfo">
@@ -8351,7 +8377,7 @@ async function dwExecRun() {
 const DW_AVISO = 'Dynamic World V1 (Google/WRI, CC-BY 4.0) calculado en Google Earth Engine. Superficies en hectáreas sobre píxeles de la escala indicada. Cosecha, estado de biomasa y estrés hídrico son estimaciones heurísticas sin calibrar en terreno.';
 function dwJSON() {
   const R = DW.res, strip = o => o ? Object.assign({}, o, { feats: undefined, cache: undefined }) : null;
-  return { generador: 'GIS Gestión BIOMASA v6.2.2 PLUS · Prop. Jorge Requena R.', fecha: new Date().toISOString(), aviso: DW_AVISO, proyecto_ee: DW.project || null,
+  return { generador: 'GIS Gestión BIOMASA v6.2.4 PLUS · Prop. Jorge Requena R.', fecha: new Date().toISOString(), aviso: DW_AVISO, proyecto_ee: DW.project || null,
     area: DW.aoi ? { origen: DW.aoi.src, ha: +(DW.aoi.area / 1e4).toFixed(3), bbox: DW.aoi.bbox, centroide: DW.aoi.c } : null,
     clases: DW_CLS.map((c, i) => ({ indice: i, banda: c.b, nombre: c.es, oficial: c.en })), meta: R.meta || null,
     superficies_final: strip(R.statsB), superficies_inicial: strip(R.statsA), superficies_hace_un_anio: strip(R.statsY), confianza: strip(R.conf), por_predio: strip(R.pred),
@@ -8423,7 +8449,7 @@ function dwReport() {
   const A = DW.aoi, P = (() => { try { return dwPeriods(); } catch (e) { return null; } })();
   const sec = (t, id) => { const el = $(id); return el && el.innerHTML.trim() ? `<h2>${t}</h2>${el.innerHTML}` : ''; };
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte Dynamic World · GIS Gestión BIOMASA</title><style>body{font:13px/1.45 system-ui,sans-serif;color:#1e2a22;max-width:900px;margin:20px auto;padding:0 16px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:1px solid #cfd8cf;padding-bottom:2px;margin-top:18px;font-size:15px}.m{color:#666}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border-bottom:1px solid #ddd;padding:3px 5px;text-align:right}th:first-child,td:first-child{text-align:left}.dwSw{width:11px;height:11px;border-radius:2px;margin-right:3px}.dwNote{color:#555;font-size:11.5px}.dwUncal{background:#fff3cd;border:1px solid #e0c36a;border-radius:9px;padding:0 6px;font-size:10.5px;font-weight:600}.dwKpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dwKpi{border:1px solid #ccc;border-radius:6px;padding:6px}.dwKpi b{display:block;color:#666;font-size:11px}.dwKpi .v{font-size:16px;font-weight:700}.dwKpi .s{font-size:10.5px;color:#666}.dwAlert{border-left:4px solid #b3261e;padding:3px 6px;margin:3px 0}input,button{display:none}img{page-break-inside:avoid}@media print{h2{page-break-after:avoid}}</style></head><body>
-<h1>Monitoreo Dynamic World</h1><div class="m">GIS Gestión BIOMASA v6.2.2 PLUS · Prop. Jorge Requena R. · ${esc(new Date().toLocaleString('es-CL'))}</div>
+<h1>Monitoreo Dynamic World</h1><div class="m">GIS Gestión BIOMASA v6.2.4 PLUS · Prop. Jorge Requena R. · ${esc(new Date().toLocaleString('es-CL'))}</div>
 <h2>Área y fechas</h2><table><tr><th>Área</th><td>${A ? esc(A.src) : 'sin área'}</td></tr><tr><th>Superficie</th><td>${A ? fmtHa(A.area / 1e4) : '–'}</td></tr><tr><th>Bounding box</th><td>${A ? A.bbox.map(v => fmt(v, 5)).join(' · ') : '–'}</td></tr><tr><th>Período inicial</th><td>${P ? P.A.from + ' a ' + P.A.to : '–'}</td></tr><tr><th>Período final</th><td>${P ? P.B.from + ' a ' + P.B.to : '–'}</td></tr><tr><th>Proyecto Earth Engine</th><td>${esc(DW.project || '–')}</td></tr></table>
 <h2>Panel ejecutivo</h2>${$('#dwExec').innerHTML}
 ${sec('Superficies por clase', '#dwStatsOut')}${dwChartImg('dwChPie')}${sec('Confianza', '#dwConfOut')}${sec('Evolución temporal', '#dwCmpOut')}${dwChartImg('dwChCmp')}${sec('Detección de cambios', '#dwChgOut')}${sec('Cosecha forestal', '#dwHarvOut')}${sec('Estado de biomasa', '#dwBioOut')}${sec('Estrés hídrico', '#dwStressOut')}${DW.charts.dwChSer ? '<h2>Series temporales</h2>' + dwChartImg('dwChSer') + $('#dwSerOut').innerHTML : ''}
@@ -8483,7 +8509,17 @@ function dwHelp(k) {
   $('#dwConn').onclick = dwConnect; $('#dwDisc').onclick = dwDisconnect;
   $('#dwLogin').onclick = dwConnect;
   ['#dwProj', '#dwClient'].forEach(id => $(id).addEventListener('change', dwPreload));
-  $$('input[name=dwSrc]').forEach(r => r.onchange = dwRefreshDraw);
+  // v6.2.3: al cambiar la opción o el polígono, el área se aplica sola (antes había que presionar «Definir área»
+  // y el resumen seguía mostrando el área anterior, lo que confundía).
+  const dwAutoAoi = () => {
+    dwRefreshDraw();
+    const src = $('input[name=dwSrc]:checked').value;
+    if (src === 'file' && !DW.fileGeom) { dwAoiStale('Presione «Elegir GeoJSON…» para cargar el archivo.'); return; }
+    try { dwSetAoi(dwAoiFromChoice()); toast('Área aplicada: ' + esc(DW.aoi.src), 'ok'); }
+    catch (e) { dwAoiStale(e.message); }
+  };
+  $$('input[name=dwSrc]').forEach(r => r.onchange = dwAutoAoi);
+  $('#dwDraw').addEventListener('change', dwAutoAoi);
   $('#dwFileBtn').onclick = () => $('#dwFile').click();
   $('#dwFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -8494,8 +8530,8 @@ function dwHelp(k) {
   const dwZoom = () => { if (DW.aoi) map.fitBounds(L.geoJSON(turf.feature(DW.aoi.geom)).getBounds(), { padding: [20, 20] }); };
   $('#dwAoiSet').onclick = () => { try { dwSetAoi(dwAoiFromChoice()); toast('Área definida.', 'ok'); } catch (e) { toast(esc(e.message), 'warn'); } };
   $('#dwAoiZoom').onclick = dwZoom;
-  $('#dwAoiClear').onclick = () => { DW.run++; DW.aoi = null; DW.aoiLyr.clearLayers(); DW.vecLyr.clearLayers(); dwStopBlink(); dwRemoveLayer(); DW.res = {}; dwRenderAll(); dwRenderAoi(); };
-  $('#dwToSat').onclick = () => { if (!DW.aoi) return toast('Defina primero el área.', 'warn'); try { setAOI({ src: 'Desde Dynamic World: ' + DW.aoi.src, geom: DW.aoi.geom }); $$('.tabs button').find(b => b.dataset.tab === 'sat').click(); toast('Área enviada a Imágenes satelitales.', 'ok'); } catch (e) { toast(esc(e.message), 'warn'); } };
+  $('#dwAoiClear').onclick = () => { DW.run++; DW.aoi = null; DW.aoiLyr.clearLayers(); DW.vecLyr.clearLayers(); dwStopBlink(); dwRemoveLayer(); DW.res = {}; dwRenderAll(); dwRenderAoi(); const w = $('#dwAoiWarn'); if (w) w.hidden = true; };
+  $('#dwToSat').onclick = () => { if (!DW.aoi) return toast('Defina primero el área.', 'warn'); try { setAOI({ src: 'Desde Dynamic World: ' + DW.aoi.src, geom: DW.aoi.geom }); $$('.tabs button').find(b => b.dataset.tab === 'sat').click(); toast('Área enviada a Imágenes satelitales. Para seguir con Dynamic World (superficies, cambios, cosecha…) vuelva a la pestaña «Dynamic World».', 'ok', 7000); } catch (e) { toast(esc(e.message), 'warn'); } };
   ['#dwIni', '#dwFin', '#dwWin'].forEach(id => $(id).addEventListener('change', () => { if (DW.aoi) { DW.run++; DW.res = {}; dwRenderAll(); dwRenderAoi(); DW.vecLyr.clearLayers(); } }));
   $('#dwLMode').onchange = () => { $('#dwLClsL').hidden = $('#dwLMode').value !== 'prob'; };
   $('#dwOp').oninput = () => { $('#dwOpV').textContent = $('#dwOp').value + ' %'; if (DW.lyr && !DW.blink) DW.lyr.setOpacity(dwOpacity()); };
@@ -8516,9 +8552,124 @@ function dwHelp(k) {
   $('#dwCancel').onclick = () => { DW.run++; dwProg(null); toast('Cálculo cancelado.', 'info'); };
   $('#dwFree').onclick = dwFree;
   $('#p-dw').addEventListener('click', e => { const x = e.target.closest('[data-dwx]'); if (x) return dwExport(x.dataset.dwx); const h = e.target.closest('[data-dwhelp]'); if (h) dwHelp(h.dataset.dwhelp); });
-  $$('.tabs button').find(b => b.dataset.tab === 'dw').addEventListener('click', () => { dwRefreshDraw(); dwPerf(); dwPreload(); });
+  $$('.tabs button').find(b => b.dataset.tab === 'dw').addEventListener('click', () => { dwRefreshDraw(); dwAoiCheck(); dwPerf(); dwPreload(); });
   dwRefreshDraw();
 })();
+
+
+/* =====================================================================================
+   21. LIMPIEZA POR MÓDULO Y POR PESTAÑA (v6.2.4)
+   Cada módulo y cada pestaña GIS tiene un botón «🧹 Limpiar» que deja esa parte lista para
+   una nueva sesión. Pide confirmación con un segundo clic (3 s). No borra lo configurado
+   (proyecto de Earth Engine, Client ID, servicio IA, usuarios y licencias, historial de
+   auditoría ni escenarios guardados): solo el trabajo de la sesión.
+   ===================================================================================== */
+const CLEAN_TABS = {
+  resumen: 'Resumen', filtros: 'Filtros', tabla: 'Tabla', dist: 'Distancias', dibujo: 'Dibujo',
+  capas: 'Capas', sat: 'Imágenes satelitales', dw: 'Dynamic World',
+};
+const CLEAN_MODS = { dash: 'todo el tablero', ops: 'Centro de operaciones', ia: 'Motor IA', users: 'Usuarios y licencias' };
+const OPS_DEF = { yield: '', util: '', yieldF: '', group: '', radius: '50', dest: 'infor', types: [1, 1, 1, 1, 1], tort: '', tarifa: '', cap: '' };
+const CLEAN = {
+  filtros() { $('#btnClearF').click(); $('#btnClearSel').click(); },
+  tabla() { $('#tblSearch').value = ''; Object.assign(tableState, { q: '', sort: null, dir: 1, page: 0 }); if (S.feats.length) renderTable(); },
+  dist() {
+    if (S.mode !== 'normal') setMode('normal');
+    $('#btnClearDist').click(); clearDest(); poiLayer.clearLayers();
+    acPick.acA = acPick.acB = null; $('#acA').value = ''; $('#acB').value = '';
+  },
+  dibujo() {
+    if (['dline', 'dpoly', 'dedit'].includes(S.mode)) setMode('normal');
+    DRAW.pts = []; try { drawSketch(); } catch (e) { }
+    DRAW.layer.clearLayers(); DRAW.items = []; saveDraw(); renderDrawList(); map.closePopup();
+  },
+  capas() { clearSearch(); },
+  sat() {
+    $('#sClearRes').click(); $('#aoiClear').click(); $('#vFullOff').click(); s1Clear(true); mxRemove(); $('#mxOut').innerHTML = '';
+  },
+  dw() {
+    $('#dwAoiClear').click(); DW.vecLyr.clearLayers(); DW.fileGeom = null; DW.fileName = '';
+    const r = $('input[name=dwSrc][value=view]'); if (r) r.checked = true; dwRefreshDraw();
+    const w = $('#dwAoiWarn'); if (w) w.hidden = true;
+  },
+  resumen() {   // quita la cobertura cargada y todo lo que depende de ella
+    ['filtros', 'tabla', 'dist'].forEach(k => CLEAN[k]());
+    S.loadId++; map.closePopup();
+    if (gLayer) { map.removeLayer(gLayer); gLayer = null; }
+    Object.assign(S, {
+      feats: [], recIdx: null, fields: [], types: {}, decs: {}, area: null, bbox: [], cent: [], pof: [], layers: [], styleKey: [],
+      labelField: null, areaField: null, areaFactor: 1, filters: {}, quick: '', mask: null, nActive: 0, sel: new Set(), theme: null,
+      src: {}, dbfBuf: null, issues: null, kinks: null, numCols: {}, quickIdx: null, searchIdx: null,
+    });
+    labelLayer.clearLayers(); radiusLayer.clearLayers();
+    $('#emptyState').hidden = false; $('#summary').hidden = true;
+    $$('.nodata').forEach(e => e.hidden = false); $$('.hasdata').forEach(e => e.hidden = true);
+    $('#layerName').textContent = ''; $('#selTheme').innerHTML = '<option value="">— Sin simbología —</option>';
+    try { renderLegend(); } catch (e) { }
+    try { renderSelInfo(); } catch (e) { }
+    const fb = $('#fBadge'); if (fb) fb.hidden = true;
+    v6Refresh();
+  },
+  ops() {
+    Object.assign(OPS, JSON.parse(JSON.stringify(OPS_DEF))); saveOps();
+    Object.keys(DS).forEach(ds => clearCSV(ds));
+    $('#eName').value = ''; V6.lastCalc = null;
+    store.set('otab', 'oferta'); renderOps();
+  },
+  ia() { renderIA(); },
+  users() { V6.uEdit = null; renderUsers(); },
+  dash() {   // nueva sesión completa
+    ['dibujo', 'capas', 'sat', 'dw', 'resumen', 'ops', 'ia'].forEach(k => { try { CLEAN[k](); } catch (e) { console.error('Limpieza ' + k, e); } });
+    V6.uEdit = null; v6Render();
+  },
+};
+const CLEAN_EDIT = new Set(['resumen', 'ops', 'dash']);   // con control de acceso: requieren permiso de edición
+function runClean(k) {
+  if (CLEAN_EDIT.has(k) && aclDeny('edit', 'limpiar datos cargados')) return;
+  try { CLEAN[k](); } catch (e) { console.error(e); return toast('No se pudo limpiar: ' + esc(e.message), 'error'); }
+  const name = CLEAN_TABS[k] || CLEAN_MODS[k];
+  audit('Limpieza', name);
+  toast(k === 'dash' ? 'Tablero limpio: listo para una nueva sesión. Se conservan la configuración, los usuarios y los escenarios guardados.' : `«${esc(name)}» limpio: listo para una nueva sesión.`, 'ok', 5000);
+}
+function cleanBtn(k, label, title) {
+  return `<button class="btn warn cleanbtn" type="button" data-clean="${k}" title="${esc(title)}">🧹 ${esc(label)}</button>`;
+}
+const CLEAN_TIPS = {
+  resumen: 'Quita la cobertura de predios cargada y limpia filtros, selección, tabla y distancias. No borra dibujos ni la configuración.',
+  filtros: 'Quita todos los filtros, la búsqueda rápida y la selección de predios.',
+  tabla: 'Borra la búsqueda y el orden de la tabla.',
+  dist: 'Quita puntos, mediciones, destinos, rutas, radios y puntos de interés del mapa.',
+  dibujo: 'Borra todos los puntos, líneas y polígonos dibujados.',
+  capas: 'Borra la consulta, los resultados y las capas buscadas del mapa. Conserva el historial.',
+  sat: 'Quita el área de interés, las escenas buscadas, las capas, el comparador, el radar, Maxar y los resultados.',
+  dw: 'Quita el área, la capa y todos los resultados de Dynamic World. Conserva la conexión a Earth Engine y su configuración.',
+  dash: 'Nueva sesión: limpia todos los módulos y pestañas y quita la cobertura y los CSV cargados. Conserva la configuración (Earth Engine, servicio IA), los usuarios, el historial y los escenarios guardados.',
+  ops: 'Vuelve los parámetros a sus valores iniciales y quita los CSV cargados (demanda, plan, stock, contratos). Conserva los escenarios guardados.',
+  ia: 'Borra la pregunta y la respuesta. Conserva la dirección del servicio.',
+  users: 'Cierra el formulario en edición. No borra usuarios, licencias ni el historial de auditoría.',
+};
+(function addCleanButtons() {
+  for (const k of Object.keys(CLEAN_TABS)) {
+    const p = $('#p-' + k); if (!p) continue;
+    const bar = document.createElement('div'); bar.className = 'cleanbar';
+    bar.innerHTML = cleanBtn(k, k === 'resumen' ? 'Quitar cobertura y limpiar' : 'Limpiar pestaña', CLEAN_TIPS[k]);
+    if (k === 'resumen') $('#summary').prepend(bar); else p.prepend(bar);
+  }
+  for (const k of Object.keys(CLEAN_MODS)) {
+    const h = $('#m-' + k + ' .mhead'); if (!h) continue;
+    h.insertAdjacentHTML('beforeend', cleanBtn(k, k === 'dash' ? 'Nueva sesión (limpiar todo)' : 'Limpiar módulo', CLEAN_TIPS[k]));
+  }
+})();
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-clean]'); if (!b) return;
+  if (b.dataset.ok !== '1') {
+    b.dataset.ok = '1'; b.dataset.lbl = b.textContent; b.textContent = '¿Seguro? Clic otra vez';
+    clearTimeout(b._t); b._t = setTimeout(() => { b.dataset.ok = ''; b.textContent = b.dataset.lbl; }, 3000);
+    return;
+  }
+  clearTimeout(b._t); b.dataset.ok = ''; b.textContent = b.dataset.lbl;
+  runClean(b.dataset.clean);
+});
 
 // Gancho solo para pruebas automatizadas (se activa abriendo la página con #test); no expone datos del usuario
 if (location.hash === '#test') window.GISB_TEST = { DW, DWV, dwGeoFromJSON, dwParts, dwSetAoi, dwPeriods, dwJSON, dwCSV, map, store, showMod, opsCalc, parseCSV, validateRows, licState, prodRange, plantsNear, ACL, OPS, OPSD, cmdSearch, placeCmpExit, aclCan, loadCSV, natMemCheck, natGrid, maskNative, CMP, SceneLayer, DTM, dtmElev, dtmTile, V3D, open3D, close3D, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };

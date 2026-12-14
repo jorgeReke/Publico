@@ -1,8 +1,8 @@
 {
- "fecha": "2026-12-14T17:28:22.023Z",
- "archivo": "out622.html",
- "total": 79,
- "ok": 79,
+ "fecha": "2026-12-14T17:44:30.669Z",
+ "archivo": "out624.html",
+ "total": 98,
+ "ok": 98,
  "fallas": 0,
  "casos": [
   {
@@ -301,7 +301,7 @@
    "detalle": ""
   },
   {
-   "caso": "I1 «Abrir en Imágenes» define el mismo AOI en la pestaña Imágenes",
+   "caso": "I1 «Usar área en Imágenes ↗» define el mismo AOI en la pestaña Imágenes",
    "ok": true,
    "detalle": ""
   },
@@ -309,6 +309,31 @@
    "caso": "I2 área desde la pestaña Imágenes",
    "ok": true,
    "detalle": ""
+  },
+  {
+   "caso": "N1 elegir «Polígono dibujado» aplica el área y actualiza el resumen sin presionar «Definir área»",
+   "ok": true,
+   "detalle": "{\"v\":\"Vista actual del mapa\",\"d\":\"Polígono dibujado: Polígono 1\",\"info\":\"Polígono dibujado: Polígono 1\\n    Superficie total98,34 ha\\n    Bounding boxO -72,67388 · S -37,31980 · E -72,66388 · N -37,30"
+  },
+  {
+   "caso": "N2 cambiar el polígono en la lista aplica el nuevo polígono (superficie cambia)",
+   "ok": true,
+   "detalle": "{\"n\":2,\"a0\":983357.3371264801,\"a1\":8837225.38202142,\"src\":\"Polígono dibujado: Polígono 2\"}"
+  },
+  {
+   "caso": "N3 opción que no se puede aplicar (sin predios): aviso visible y se mantiene el área en uso",
+   "ok": true,
+   "detalle": "⚠ La opción elegida no se aplicó: No hay predios seleccionados. Seleccione uno o más predios en el mapa. El área en uso sigue siendo: Polígono dibujado: Polígono 2."
+  },
+  {
+   "caso": "N4 al aplicar un área el aviso desaparece; botón «Usar área en Imágenes ↗» explica que los análisis siguen en Dynamic World",
+   "ok": true,
+   "detalle": "{\"hid\":true,\"lbl\":\"Usar área en Imágenes ↗\",\"tt\":\"Envía esta misma área a la pestaña Imágenes satelitales (Sentinel-2) y cambia a esa pestaña. Los análisis de Dynamic World se hacen en esta pestaña.\"}"
+  },
+  {
+   "caso": "N5 al volver a la pestaña con otra selección de predios: avisa que el área en uso es distinta",
+   "ok": true,
+   "detalle": "{\"src\":\"Predio P-001 · Fundo El Roble\",\"w\":\"⚠ La opción elegida no se aplicó: «Predio P-002 · Fundo Santa Clara» cambió o es distinta del área en uso; presione «Definir área» para aplicarla. El área en uso sigue siendo: Predio P-001 · Fundo El Roble."
   },
   {
    "caso": "A5 área desde archivo GeoJSON validado",
@@ -359,6 +384,76 @@
    "caso": "U2 ayuda completa con «Qué puede y qué no puede hacer»",
    "ok": true,
    "detalle": ""
+  },
+  {
+   "caso": "L1 botón «🧹 Limpiar» en las 8 pestañas GIS y en los 4 módulos restantes",
+   "ok": true,
+   "detalle": "{\"tabs\":8,\"mods\":4}"
+  },
+  {
+   "caso": "L2 el primer clic solo pide confirmación (no borra nada)",
+   "ok": true,
+   "detalle": "{\"n0\":3,\"n1\":3,\"lbl\":\"¿Seguro? Clic otra vez\"}"
+  },
+  {
+   "caso": "L3 Dibujo: segundo clic borra todos los dibujos y el botón vuelve a su texto",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L4 Dynamic World: quita área, capa y resultados; conserva proyecto y Client ID",
+   "ok": true,
+   "detalle": "{\"aoi\":null,\"res\":0,\"lyr\":false,\"cfg\":\"{\\\"project\\\":\\\"gis-biomasa-prueba\\\",\\\"client\\\":\\\"123456789012-abcdefghij0123456789abcdefghijkl.apps.googleusercontent.com\\\"}\",\"proj\":\"gis-biomasa-prueba\",\"view\":"
+  },
+  {
+   "caso": "L5 Imágenes: quita el AOI, escenas y resultados",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L6 Filtros: quita filtros, búsqueda rápida y selección",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L7 Capas, Distancias y Tabla se limpian sin errores",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L8 Operaciones: parámetros a valores iniciales y CSV quitados; escenarios guardados se conservan",
+   "ok": true,
+   "detalle": "{\"y\":\"\",\"t\":\"\",\"rows\":0,\"esc\":1,\"inp\":\"\"}"
+  },
+  {
+   "caso": "L9 Motor IA: borra pregunta y respuesta",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L10 Usuarios: limpia sin borrar usuarios ni auditoría",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L11 Resumen: quita la cobertura y vuelve a «Comience cargando una cobertura»",
+   "ok": true,
+   "detalle": "{\"n\":0,\"empty\":true,\"sum\":true,\"name\":\"\",\"layers\":0}"
+  },
+  {
+   "caso": "L12 Ejecutivo sin cobertura muestra «sin datos» (no valores viejos)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L13 después de limpiar se puede cargar otra cobertura",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L14 «Nueva sesión (limpiar todo)»: todo limpio y la configuración de Earth Engine se conserva",
+   "ok": true,
+   "detalle": "{\"n\":0,\"d\":0,\"aoi\":false,\"cfg\":\"{\\\"project\\\":\\\"gis-biomasa-prueba\\\",\\\"client\\\":\\\"123456789012-abcdefghij0123456789abcdefghijkl.apps.googleusercontent.com\\\"}\"}"
   },
   {
    "caso": "M0 IDs del catálogo oficial: GOOGLE/DYNAMICWORLD/V1, COPERNICUS/S2_SR_HARMONIZED, GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED",

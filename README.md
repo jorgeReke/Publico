@@ -1,12 +1,16 @@
 # Publico
 Depositorio publicos mis proyectos
 
-## GIS Gestión BIOMASA (v6.2.2 PLUS)
+## GIS Gestión BIOMASA (v6.2.4 PLUS)
 
 Prop. Jorge Requena R.
 
 Tablero web de predios forestales para la gestión de biomasa en la región del Biobío.
 Es un único archivo HTML (`index.html`) que funciona en el navegador, sin servidor.
+
+**v6.2.4 PLUS:** botón «🧹 Limpiar» en cada módulo y pestaña para dejarlo listo para una nueva sesión, y «Nueva sesión (limpiar todo)» en el Ejecutivo. Conserva la configuración, los usuarios y los escenarios guardados.
+
+**v6.2.3 PLUS:** en Dynamic World el área se aplica sola al cambiar la opción o el polígono; aviso si no se puede aplicar; botón «Usar área en Imágenes ↗».
 
 **v6.2.2 PLUS:** ID correcto de Dynamic World en Earth Engine (`GOOGLE/DYNAMICWORLD/V1`).
 

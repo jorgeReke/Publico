@@ -2,6 +2,28 @@
 
 Prop. Jorge Requena R.
 
+## v6.2.4 PLUS — 2026-12-14 · Botón de limpieza en cada módulo
+
+### Nuevo
+- Botón «🧹 Limpiar» en cada módulo (Operaciones, Motor IA, Usuarios) y en cada pestaña GIS (Filtros, Tabla, Distancias, Dibujo, Capas, Imágenes satelitales, Dynamic World). Deja esa parte lista para una nueva sesión. Pide confirmación con un segundo clic.
+- Resumen: «Quitar cobertura y limpiar» quita los predios cargados y vuelve a «Comience cargando una cobertura».
+- Ejecutivo: «Nueva sesión (limpiar todo)» limpia todos los módulos y pestañas.
+- Se conserva siempre lo configurado: proyecto y Client ID de Earth Engine, dirección del servicio IA, usuarios y licencias, historial de auditoría, historial de búsquedas y escenarios guardados. Cada limpieza queda en la auditoría.
+
+### Validación
+- 98/98 casos (nuevos L1–L14). Incluye la v6.2.3 (área de Dynamic World se aplica sola).
+
+## v6.2.3 PLUS — 2026-12-14 · Área de Dynamic World más clara
+
+### Corregido
+- En la pestaña Dynamic World, al elegir «Polígono dibujado» (u otra opción) el resumen seguía mostrando el área anterior (por ejemplo «Vista actual del mapa», 18.546,9 ha) hasta presionar «Definir área». Ahora el área se aplica sola al cambiar la opción o el polígono de la lista, y el resumen se actualiza al instante.
+- Si la opción elegida no se puede aplicar (sin predios seleccionados, sin polígonos, área muy grande), aparece un aviso visible que dice qué falta y cuál área sigue en uso.
+- Al volver a la pestaña, si la selección de predios o el polígono cambiaron, se avisa que el área en uso es distinta.
+- El botón «Abrir en Imágenes» pasa a llamarse «Usar área en Imágenes ↗», con una explicación: envía la misma área a Imágenes satelitales; los análisis de Dynamic World se hacen en su propia pestaña.
+
+### Validación
+- 84/84 casos (nuevos N1–N5).
+
 ## v6.2.2 PLUS — 2026-12-14 · ID correcto de Dynamic World
 
 ### Corregido
