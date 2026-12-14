@@ -90,7 +90,7 @@ const MOCK = () => {
   await page.goto('https://tablero.test/index.html#test');
   await page.waitForFunction(() => !!window.T, null, { timeout: 30000 });
   // --- Regresión e integración visual ---
-  ok('R1 versión 6.2 y «Prop. Jorge Requena R.» visibles', await page.evaluate(() => document.querySelector('.brand .ver').textContent.includes('v6.2') && document.querySelector('.brand .owner').textContent === 'Prop. Jorge Requena R.'));
+  ok('R1 nombre «TerraVista», versión 6.3 y «Prop. Jorge Requena R.» visibles', await page.evaluate(() => /^TerraVista/.test(document.querySelector('.brand h1').textContent) && document.title.startsWith('TerraVista') && document.querySelector('.brand .ver').textContent.includes('v6.3') && document.querySelector('.brand .owner').textContent === 'Prop. Jorge Requena R.'));
   const tabs = await page.evaluate(() => [...document.querySelectorAll('.tabs button')].map(b => b.dataset.tab));
   ok('R2 las 7 pestañas anteriores siguen y se agrega Dynamic World', ['resumen', 'filtros', 'tabla', 'dist', 'dibujo', 'capas', 'sat', 'dw'].every(t => tabs.includes(t)), tabs.join(','));
   await page.evaluate(() => document.querySelector('#btnSample').click()); await page.waitForTimeout(1500);

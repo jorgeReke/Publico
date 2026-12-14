@@ -1,6 +1,15 @@
-# CHANGELOG — GIS Gestión BIOMASA
+# CHANGELOG — TerraVista (antes GIS Gestión BIOMASA)
 
 Prop. Jorge Requena R.
+
+## v6.3 PLUS — 2026-12-14 · Nuevo nombre: TerraVista
+
+### Cambiado
+- La aplicación pasa a llamarse **TerraVista · Gestión territorial y biomasa** (antes «GIS Gestión BIOMASA»): encabezado, título de la pestaña del navegador, reportes ejecutivo y de Dynamic World, exportaciones (JSON, GeoJSON, KML, LEAME de descargas) y contexto del Motor IA.
+- Se mantiene «Prop. Jorge Requena R.». Las funciones no cambian y los datos guardados en el navegador (configuración, usuarios, escenarios, dibujos) se conservan: sus claves internas no cambiaron.
+
+### Validación
+- 98/98 casos (R1 ahora verifica el nombre TerraVista).
 
 ## v6.2.4 PLUS — 2026-12-14 · Botón de limpieza en cada módulo
 
