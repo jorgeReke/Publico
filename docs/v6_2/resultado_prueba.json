@@ -1,0 +1,385 @@
+{
+ "fecha": "2026-12-13T22:56:09.394Z",
+ "archivo": "out62.html",
+ "total": 75,
+ "ok": 75,
+ "fallas": 0,
+ "casos": [
+  {
+   "caso": "R1 versión 6.2 y «Prop. Jorge Requena R.» visibles",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "R2 las 7 pestañas anteriores siguen y se agrega Dynamic World",
+   "ok": true,
+   "detalle": "resumen,filtros,tabla,dist,dibujo,capas,sat,dw"
+  },
+  {
+   "caso": "R3 datos de ejemplo cargados (predios)",
+   "ok": true,
+   "detalle": "10 predios"
+  },
+  {
+   "caso": "R4 cada pestaña abre su panel",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "R5 la pestaña Imágenes conserva el asistente v6.1",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "H1 sin conexión no calcula: avisa y no muestra valores",
+   "ok": true,
+   "detalle": "Datos de ejemplo (ficticios): 10 predios cargados. | Superficies: Conecte primero Google Earth Engine (sección 0)."
+  },
+  {
+   "caso": "H2 panel ejecutivo sin conexión = 7 «sin datos»",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "S1 ID de proyecto validado",
+   "ok": true,
+   "detalle": "[true,true,true,true]"
+  },
+  {
+   "caso": "S2 OAuth Client ID validado",
+   "ok": true,
+   "detalle": "[true,true,true]"
+  },
+  {
+   "caso": "S3 URL: solo https://earthengine.googleapis.com",
+   "ok": true,
+   "detalle": "[true,true,true,true,true,true]"
+  },
+  {
+   "caso": "S4 fechas: rango 2015-06-27…hoy y calendario real",
+   "ok": true,
+   "detalle": "[true,true,true,true,true]"
+  },
+  {
+   "caso": "S5 parámetros numéricos acotados (coma decimal aceptada)",
+   "ok": true,
+   "detalle": "[true,true,true]"
+  },
+  {
+   "caso": "S6 GeoJSON: válido aceptado; anillo abierto, fuera de rango, punto, texto y no-objeto rechazados; Z descartada",
+   "ok": true,
+   "detalle": "aceptado / rechazado: Hay un anillo que no está cerrado. / rechazado: Coordenadas no numéricas o fuera de rango. Se esperan grados WGS84 (longitud, latitud). / rechazado: El GeoJSON no contiene polígonos. / rechazado: Coordenadas no numéricas o fuera de rango. Se esperan grados WGS84 (longitud, lati"
+  },
+  {
+   "caso": "S7 conectar con proyecto inválido = error, no intenta",
+   "ok": true,
+   "detalle": "ID de proyecto no válido: 6 a 30 caracteres, minúsculas, números y guiones, y debe empezar con una letra."
+  },
+  {
+   "caso": "S8 conectar con Client ID inválido = error",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "S9 CSP permite accounts.google.com (Google Identity) y nada más nuevo",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "C1 conexión: estado «Conectado» con prueba de catálogo",
+   "ok": true,
+   "detalle": "Conectado a Earth Engine · proyecto gis-biomasa-prueba. Prueba: 12 imágenes Dynamic World entre 2026-10-14 y 2026-12-13 sobre Los Ángeles (Biobío)."
+  },
+  {
+   "caso": "C2 proyecto y Client ID guardados en el navegador (sin tokens)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "A1 área con 3 predios: superficie, bounding box, coordenadas y períodos",
+   "ok": true,
+   "detalle": "3 predios seleccionados\n    Superficie total1.260,0 ha · 3 predios\n    Bounding boxO -72,71090 · S -37,70919 · E -72,26427 · N -37,42642\n    Coordenadas (centroide)-37,55785, -72,43399 (lat, lon WGS84"
+  },
+  {
+   "caso": "E1 superficies: árboles, cultivos, matorral, suelo, construida, agua (ha y %)",
+   "ok": true,
+   "detalle": "Claseha% del área con dato Superficie árboles15053,6 Superficie cultivos28,010,0 Superficie matorral32,011,4 Superficie suelo desnudo18,06,4 Superficie construida5,001,8 Superficie agua2,000,7 Pastizal45,016,1 Vegetación"
+  },
+  {
+   "caso": "E2 gráficos de torta y barras dibujados",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "E3 leyenda dinámica muestra ha y % por clase",
+   "ok": true,
+   "detalle": "Agua (Water)2,00 ha · 0,7 %Árboles (Trees)150 ha · 53,6 %Pastizal (Grass)45,0 ha · 16,1 %Vegetación inundada (Flooded Ve"
+  },
+  {
+   "caso": "A2 «Fecha de análisis» con fechas reales de las imágenes",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "E4 tabla por predio (una fila por predio)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "P1 caché local: segunda consulta sale de caché",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L1 capa Dynamic World en el mapa con teselas de Earth Engine",
+   "ok": true,
+   "detalle": "20 teselas pedidas"
+  },
+  {
+   "caso": "L2 desactivar una clase rehace la capa con máscara (remap)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "L3 cuatro representaciones (clase, sombreada, confianza, probabilidad de clase)",
+   "ok": true,
+   "detalle": "Probabilidad de Árboles · período final 2026-09-15 a 2026-12-13 · 27 imágenes. Las teselas se generan en Earth Engine solo para la zona visible."
+  },
+  {
+   "caso": "Q1 consulta de píxel: clase dominante, probabilidad y confianza",
+   "ok": true,
+   "detalle": "Píxel -37,31994, -72,41089 · 2026-09-15 a 2026-12-13 · 22 imágenes\n      Clase dominante (moda): Árboles · Mayor probabilidad media: Árboles 71 % · Confianza: A"
+  },
+  {
+   "caso": "Q2 confianza del área en 5 niveles (Muy baja…Muy alta)",
+   "ok": true,
+   "detalle": "Nivel de confianzaProbabilidadha% Muy baja0,0–0,21,000,4 Baja0,2–0,49,003,2 Media0,4–0,640,014,3 Alta0,6–0,812042,9 Muy alta0,8–1,011039,3\n      Probabilidad me"
+  },
+  {
+   "caso": "T1 comparación estadística inicial vs final con Δ",
+   "ok": true,
+   "detalle": "ClaseInicial haFinal haΔ haΔ %Árboles180150-30,00-16,7Cultivos20,028,0+8,00+40,0Matorral30,032,0+2,00+6,7Suelo desnudo5,0018,0+13,0+260,0Construido3,005,00+2,00"
+  },
+  {
+   "caso": "T2 comparación visual: alterna ambos períodos",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "T3 detener alternancia",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "X1 cambios: 7 categorías con ha y %",
+   "ok": true,
+   "detalle": "Cambioha% del áreaPolígonos Pérdida de cobertura arbórea32,52,581 Ganancia de cobertura arbórea4,200,331 Expansión agrícola8,100,640 Nuevas superficies construidas1,900,150 Suelo expuesto14,41,142 Áre"
+  },
+  {
+   "caso": "X2 polígonos de cambio en el mapa",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "X3 franja angosta detectada como posible camino",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "X4 rótulo «Estimación sin calibrar» en cambios",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "K1 cosecha probable, confirmada y recuperación con ha",
+   "ok": true,
+   "detalle": "Resultadoha% del bosque inicial\n     Cosecha probable6,503,4 Cosecha confirmada18,29,6 Recuperación postcosecha4,102,2\n    Superficie afectada (total)28,815,2\n    Intensidad del cambiohaLeve (ΔNDVI 0,"
+  },
+  {
+   "caso": "K2 fecha estimada (mes) e intensidad",
+   "ok": true,
+   "detalle": "Fecha estimada: mes más frecuente 2025-10 (14,0 ha); detecciones entre 2025-10 y 2026-01"
+  },
+  {
+   "caso": "K3 cosecha rotulada sin calibrar",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "K4 usa DW + NDVI/EVI/GCI/MSAVI (expresiones construidas)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "B1 estado de biomasa en 5 niveles + tendencia + variación",
+   "ok": true,
+   "detalle": "Estado de biomasaÍndiceha% Muy baja0,0–0,210,05,3 Baja0,2–0,425,013,2 Media0,4–0,660,031,6 Alta0,6–0,870,036,8 Muy alta0,8–1,025,013,2\n    Índice medio: inicial 0,63 → final 0,55 (Media) · variación -"
+  },
+  {
+   "caso": "B2 alertas generadas desde los datos",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "B3 biomasa rotulada sin calibrar y «no son toneladas»",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "W1 estrés leve, moderado y severo con superficies",
+   "ok": true,
+   "detalle": "NivelCriterioha% de la vegetación\n      Sin estrésNDMI ≥ 0,2021082,0\n       Estrés leveNDMI < 0,2030,011,7 Estrés moderadoNDMI < 0,1012,04,7 Estrés severoNDMI < 0,00 y EVI < 0,254,001,6\n      Superfic"
+  },
+  {
+   "caso": "W2 umbrales incoherentes rechazados",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "Z1 series mensuales de árboles, cultivos, agua, matorral, suelo",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "Z2 meses sin imágenes quedan como huecos (no se inventan)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "Z3 exportación de series PNG, CSV y JSON",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "D1 panel: 7 indicadores con valor",
+   "ok": true,
+   "detalle": "Cobertura forestal actual150 ha53,6 % del área con dato · 2026-09-15 a 2026-12-13Variación anual-30,00 havs. 2025-09-15 a 2025-12-13 (-16,7 %)Hectáreas cosechadas28,8 haconfirmadas 18,2 ha · 2024-12-13 a 2026-12-13 · sin calibrarHectáreas recuperadas"
+  },
+  {
+   "caso": "D2 «plantadas» aclara que DW no distingue plantación de regeneración",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "X5 CSV con secciones y aviso «sin calibrar»",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "X6 JSON con área, meta, resultados y aviso",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "X7 GeoJSON: área + polígonos de cambio y cosecha",
+   "ok": true,
+   "detalle": "7 elementos"
+  },
+  {
+   "caso": "X8 PNG del mapa Dynamic World (thumbnail de Earth Engine)",
+   "ok": true,
+   "detalle": "dynamic_world_prob_2026-12-13.png"
+  },
+  {
+   "caso": "X9 PDF: reporte imprimible con Prop. Jorge Requena R. y gráficos",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "X10 GeoTIFF: enlace de descarga de Earth Engine validado",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "A3 área desde polígono dibujado",
+   "ok": true,
+   "detalle": "Polígono dibujado: Polígono 1"
+  },
+  {
+   "caso": "A4 cambiar el área borra resultados (no quedan valores de otra zona)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "I1 «Abrir en Imágenes» define el mismo AOI en la pestaña Imágenes",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "I2 área desde la pestaña Imágenes",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "A5 área desde archivo GeoJSON validado",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "A6 GeoJSON inválido rechazado con mensaje",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "F1 fechas sin espacio para dos ventanas = error y sin cálculo",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "A7 área mayor a 20.000 km² rechazada y se conserva la anterior",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "P2 área grande dividida en teselas y resultados sumados",
+   "ok": true,
+   "detalle": "12206 km² → 36 teselas · árboles 5400 {\"km2\":12206.237200001111,\"parts\":36,\"z\":10,\"src\":\"Vista actual del mapa\",\"sz\":{\"x\":960,\"y\":864}}"
+  },
+  {
+   "caso": "P3 análisis con índices rechaza áreas > 2.000 km² con mensaje",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "P4 «Cancelar» descarta el cálculo en curso",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "P5 «Liberar caché y capas» vacía caché local y memoria",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "U1 ayuda contextual por sección",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "U2 ayuda completa con «Qué puede y qué no puede hacer»",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "M1 funciones dentro de .map de Earth Engine ejecutan sin errores",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "M2 sin errores de página ni de consola (CSP/SRI)",
+   "ok": true,
+   "detalle": ""
+  },
+  {
+   "caso": "G1 librería oficial Earth Engine 1.7.56 carga con SRI bajo la CSP",
+   "ok": true,
+   "detalle": "{\"ee\":\"object\",\"data\":true,\"st\":\"No se pudo conectar: access_denied Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pantalla de consentimi"
+  },
+  {
+   "caso": "G2 sin cuenta: queda sin conectar y explica el paso siguiente (no simula datos)",
+   "ok": true,
+   "detalle": "No se pudo conectar: access_denied Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pantalla de consentimiento OAuth del proyecto."
+  }
+ ],
+ "nota": "Earth Engine simulado: prueba interfaz, validaciones, integración y exportaciones; no los cálculos en Earth Engine."
+}

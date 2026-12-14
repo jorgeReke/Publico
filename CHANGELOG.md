@@ -2,6 +2,36 @@
 
 Prop. Jorge Requena R.
 
+## v6.2 PLUS — 2026-12-13 · Pestaña «Dynamic World»
+
+### Nuevo
+- **Pestaña Dynamic World** (Google Dynamic World V1, 10 m) consultada en Google Earth Engine con el OAuth de cada usuario: proyecto Google Cloud registrado en Earth Engine + OAuth Client ID web (se ingresan en la pestaña; no son secretos y no van al repositorio). Sin conexión no se calcula ni se muestra ningún valor.
+- Área de interés (vista, predios, polígono dibujado, área de Imágenes, GeoJSON validado) con superficie, bounding box, coordenadas y fechas reales de las imágenes; capa por clase con leyenda dinámica y clases activables; probabilidad y confianza en 5 niveles; consulta de píxel; superficies por clase y por predio; evolución entre dos períodos; detección de cambios con polígonos (incluye posibles caminos nuevos); cosecha forestal (DW + NDVI/EVI/GCI/MSAVI); estado de biomasa (DW + NDVI/EVI/NDMI) con tendencia y alertas; estrés hídrico (DW + NDMI/EVI); series mensuales; panel ejecutivo; exportaciones CSV/JSON/GeoJSON/PNG/PDF/GeoTIFF; caché local, procesamiento por teselas y cancelación; ayuda contextual.
+- Cosecha, biomasa, estrés y riesgo se rotulan **«Estimación sin calibrar»**; «hectáreas plantadas» aclara que Dynamic World no distingue plantación de regeneración.
+- Las pestañas del módulo GIS ahora pasan a dos filas para que las 8 se vean sin desplazar. CSP: se agrega `https://accounts.google.com` (inicio de sesión de Google).
+
+### Validación
+- 75/75 casos en Chrome sin cabeza con Earth Engine **simulado** (interfaz, validación, integración, exportaciones, regresión de las pestañas anteriores) y la librería oficial `@google/earthengine@1.7.56` cargada con SRI. Los cálculos dentro de Earth Engine se probarán en la primera conexión con el proyecto de Koke. Detalle en `v6_2/DOCUMENTACION_v6_2.md`.
+
+## v6.1 PLUS — 2026-12-13 · Asistente «¿Qué quiere saber?» en la pestaña Imágenes
+
+### Nuevo
+- **Asistente de 5 preguntas** arriba de la pestaña, sobre el predio seleccionado (o la vista del mapa): «¿Cómo está mi predio hoy?» (imagen más despejada de los últimos 30 días; botón para ampliar a 60), «¿Hubo cosecha o pérdida?» (dos meses, mejor imagen de cada uno, capa Δ y áreas cosechadas), «¿Cómo ha evolucionado?» (12 meses, una imagen por mes, gráfico y tendencia), «Está nublado: ver con radar» (Sentinel-1, RVI y VH) y «¿Cuánta biomasa estimada hay?».
+- **Tarjeta de respuesta** con la frase clave, miniatura y tres botones fijos: Ver en el mapa, Descargar (un solo menú por respuesta) y Ajustar en modo Experto.
+- **Índice activo único** con nombres de negocio («Vigor de la plantación (NDVI)», «Humedad (NDMI)», etc.) que alimenta visualización, Δ, comparador, histograma y la descarga de cada escena.
+- **% despejado en el AOI** en las tarjetas de escenas (máscara SCL/QA, 5 primeras) y etiqueta «★ Recomendada» en la más despejada.
+- **Indicador de pasos** Área · Imagen · Índice · Resultado.
+- **Dibujar polígono** desde el asistente (botón «✏️ Dibujar polígono» junto a «📍 Predio seleccionado» y «🗺 Vista del mapa»): clic en cada vértice, doble clic o Enter para terminar; el polígono queda como área y se analiza de inmediato con el índice activo. Se guarda en la pestaña Dibujo como «Área asistente N».
+- **Modo Experto plegado**: secciones 1 a 5 bajo «Modo Experto» y 6 a 9 bajo «Más fuentes». Con el control de usuarios activo, el rol Visor ve solo el asistente; Analista, Editor y Administrador ven el modo Experto.
+
+### Biomasa estimada (decisión de honestidad)
+- Sin coeficientes de terreno, la tarjeta informa biomasa **relativa** (IBI y hectáreas por clase), no toneladas. No existe una relación NDVI → t/ha general para pino y eucalipto del Biobío: depende de la edad y la especie, y el NDVI se satura en rodales densos.
+- Con los coeficientes a y b de una regresión del inventario del usuario (t/ha = a + b × NDVI, NDVI mínimo e incertidumbre ± %), calcula t/ha medio, P10–P90 y un rango total. Siempre rotulado «estimación aproximada, no es una medición».
+
+### Validación
+- Chrome sin cabeza con catálogos STAC simulados y COG reales de Sentinel-2: las 5 preguntas, el dibujo de polígono (también cancelar con Esc), el índice único, el menú de descarga, el modo Experto y el rol Visor, sin errores de página. Radar: con un COG inexistente muestra el aviso y no se rompe.
+- Pruebas de la v6.0.1 repetidas sobre la v6.1: mismos resultados (NDVI mediana 0,746, sin valores fuera de rango, Landsat vía Planetary Computer, vista nativa 40 teselas sin errores).
+
 ## v6.0.1 PLUS — 2026-12-13 · Arreglos de la auditoría de la pestaña Imágenes
 
 ### Corregido

@@ -3,9 +3,16 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.0.1 PLUS  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.2 PLUS  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 6.2 PLUS: nueva pestaña «Dynamic World» (Google Dynamic World V1, 10 m) consultada en Google Earth Engine con el
+  OAuth de cada usuario (proyecto Cloud + Client ID; sin conexión no se muestra ningún valor). Área de interés (vista, predios,
+  polígono dibujado, área de Imágenes, GeoJSON validado), capa por clase con leyenda dinámica, probabilidad y confianza, superficies
+  por clase y por predio, evolución entre dos períodos, detección de cambios con polígonos, cosecha forestal (DW + NDVI/EVI/GCI/MSAVI),
+  estado de biomasa (DW + NDVI/EVI/NDMI), estrés hídrico (DW + NDMI/EVI), series mensuales, panel ejecutivo, exportaciones CSV/JSON/
+  GeoJSON/PNG/PDF/GeoTIFF, caché local, procesamiento por teselas y ayuda contextual. Combinaciones con índices = estimaciones sin calibrar.
+  VERSIÓN 6.1 PLUS: asistente «¿Qué quiere saber?» en Imágenes y dibujo de polígono desde el asistente.
   VERSIÓN 6.0.1 PLUS: arreglos de la auditoría de la pestaña Imágenes. Desfase de Sentinel-2 correcto también en AOI nubosos
   (E01), Landsat legible en modo automático (E02), serie temporal robusta (E03, E04), capa TCI sin quedar huérfana (E05),
   lecturas cancelables y cupo de concurrencia real (E06–E08), miniaturas solo de imagen (E09), SRI y CSP (E10), cortina
@@ -146,8 +153,8 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
-<title>GIS Gestión BIOMASA v6.0.1 PLUS</title>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<title>GIS Gestión BIOMASA v6.2 PLUS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -486,7 +493,61 @@ body.split #map2{display:block}
 .indctl .src{font-size:11px;color:var(--muted);margin-top:4px}
 .indctl .btn{height:28px;font-size:12px;width:100%;margin-top:4px}
 .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0;margin:-1px;border:0}
-.vbox{border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:8px 0;background:rgba(127,127,127,.04)}.vbox h4{margin:0 0 4px;font-size:13px;color:var(--forest)}.vbox.act{border-color:var(--leaf);box-shadow:inset 3px 0 0 var(--leaf)}
+.vbox{border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:8px 0;background:rgba(127,127,127,.04)}
+/* v6.1: asistente «¿Qué quiere saber?» y modo Experto plegado */
+.wiz{border:1px solid var(--leaf);border-radius:10px;padding:9px 10px;margin:4px 0 10px;background:linear-gradient(180deg,rgba(63,125,69,.09),transparent 70%)}
+.wizHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.wizHead h2{margin:0}
+.wizHead select{max-width:250px}
+.wizQs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0}
+.wq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;cursor:pointer;font:inherit;min-height:58px}
+.wq b{font-size:13px;line-height:1.25}.wq span{font-size:11.5px;color:var(--muted)}
+.wq:hover,.wq.on{border-color:var(--leaf);box-shadow:inset 3px 0 0 var(--leaf)}.wq:disabled{opacity:.6;cursor:progress}
+.wizSteps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin:4px 0}.wizSteps .ok{color:var(--leaf);font-weight:600}.wizSteps i{font-style:normal;opacity:.5}
+.wcard{border:1px solid var(--line);border-left:4px solid var(--leaf);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--card);display:grid;grid-template-columns:84px 1fr;gap:9px}
+.wcard.noth{grid-template-columns:1fr}.wcard>div{min-width:0}.wcard.run{display:block;border-left-color:#2b6cb0;font-size:13px}.wcard.warnc{border-left-color:var(--warn)}
+.wcard img{width:84px;height:84px;object-fit:cover;border-radius:5px}
+.wcard h3{margin:0 0 4px;font-size:13.5px;color:var(--forest)}.wkey{font-size:13px;line-height:1.5;margin-bottom:3px}
+.wbtns{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px}
+.wdl{position:relative;display:inline-block}.wmenu{position:absolute;z-index:30;top:100%;left:0;display:flex;flex-direction:column;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:210px}.wmenu[hidden]{display:none}
+.wmenu .btn{justify-content:flex-start;text-align:left}
+.wform{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin:6px 0}.wform label{display:flex;flex-direction:column;gap:2px}
+.recoTag{display:inline-block;background:var(--leaf);color:#fff;border-radius:10px;padding:0 7px;font-size:11px;margin-bottom:2px}
+.xdet{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:0 8px}.xdet>summary{cursor:pointer;padding:8px 2px;font-weight:600;color:var(--forest)}.xdet[open]>summary{border-bottom:1px solid var(--line);margin-bottom:4px}
+.wizAoiB{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px}.wizAoiB .btn{height:28px;font-size:12px;padding:0 9px}
+.linkb{background:none;border:0;color:#1565c0;text-decoration:underline;cursor:pointer;padding:0;font:inherit;font-size:12px}
+.wizVisor{display:none}body.acl:not(.p-analyze) .wizVisor{display:block}
+/* v6.2: pestaña Dynamic World */
+.dwBanner{border:1px solid var(--line);border-left:4px solid #397d49;border-radius:8px;padding:7px 9px;margin:4px 0 8px;background:var(--card);line-height:1.45}
+.dwSt{font-size:12.5px;margin-top:6px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);line-height:1.45}
+.dwSt.off{color:var(--muted)}.dwSt.run{border-color:#2b6cb0;color:#2b6cb0}.dwSt.ok{border-color:var(--leaf);color:var(--leaf);font-weight:600}.dwSt.err{border-color:#b3261e;color:#b3261e}.dwSt.login{border-color:#d4a017;color:#8a6a00}
+.dwGuide{margin-top:6px;font-size:12.5px}.dwGuide summary{cursor:pointer;color:var(--forest);font-weight:600}.dwGuide ol{margin:6px 0 0 18px;padding:0}.dwGuide li{margin:3px 0}
+.dwProg{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid #2b6cb0;border-radius:8px;padding:6px 8px;margin:4px 0 6px;font-size:12.5px}
+.dwProg[hidden]{display:none}.dwProg span{flex:1;min-width:0}.dwProg .btn{height:26px;font-size:12px}
+.dwBar{width:90px;height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden;flex:none}.dwBar i{display:block;height:100%;width:0;background:#2b6cb0;transition:width .2s}
+.dwLeg{display:grid;grid-template-columns:1fr;gap:2px;margin:6px 0}
+.dwLeg label{display:grid;grid-template-columns:18px 14px 1fr auto;align-items:center;gap:6px;font-size:12.5px;padding:2px 4px;border-radius:5px;cursor:pointer}
+.dwLeg label:hover{background:rgba(127,127,127,.08)}.dwLeg label.off{opacity:.45}
+.dwSw{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+.dwLeg em{font-style:normal;color:var(--muted);font-size:11.5px;white-space:nowrap}
+.dwTbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}.dwTbl th,.dwTbl td{padding:3px 5px;border-bottom:1px solid var(--line);text-align:right}
+.dwTbl th:first-child,.dwTbl td:first-child{text-align:left}.dwTbl thead th{color:var(--muted);font-weight:600}.dwTbl tr.hl td{font-weight:600}
+.dwTbl .neg{color:#b3261e}.dwTbl .pos{color:var(--leaf)}
+.dwCharts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.dwCh{position:relative;min-height:0}.dwCh.wide{grid-column:1/-1}.dwCh canvas{max-height:230px}
+.dwUncal{display:inline-block;background:#fff3cd;color:#6b4e00;border:1px solid #e0c36a;border-radius:10px;padding:0 7px;font-size:11px;font-weight:600}
+body.dark .dwUncal{background:#3a3010;color:#f1d98a;border-color:#7a6420}
+.dwNote{font-size:12px;color:var(--muted);margin:4px 0;line-height:1.45}
+.dwAlert{border-left:4px solid #b3261e;background:rgba(179,38,30,.06);padding:5px 8px;border-radius:5px;margin:4px 0;font-size:12.5px}
+.dwAlert.ok{border-left-color:var(--leaf);background:rgba(63,125,69,.07)}.dwAlert.mid{border-left-color:#d4a017;background:rgba(212,160,23,.08)}
+.dwKpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px}
+.dwKpi{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--card)}.dwKpi b{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.dwKpi .v{font-size:18px;font-weight:700;color:var(--forest);margin:2px 0}.dwKpi .s{font-size:11px;color:var(--muted);line-height:1.35}.dwKpi .nd{font-size:13px;color:#888;font-style:italic;font-weight:400}
+.dwPix{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;font-size:12.5px}.dwPbar{height:7px;border-radius:3px;display:inline-block;vertical-align:middle;min-width:1px}
+.dwFoot{margin-top:14px}
+body.dwPicking #map{cursor:crosshair!important}body.dwPicking .leaflet-interactive{cursor:crosshair!important}
+@media (max-width:600px){.dwCharts{grid-template-columns:1fr}}
+#m-gis .tabs{flex-wrap:wrap;overflow-x:visible}#m-gis .tabs button{padding:9px 7px}   /* v6.2: 8 pestañas visibles sin desplazar */
+.dwTbl.chk th:nth-child(2),.dwTbl.chk td:nth-child(2){text-align:left}
+body.acl:not(.p-analyze) #expert,body.acl:not(.p-analyze) [data-w=exp]{display:none!important}.vbox h4{margin:0 0 4px;font-size:13px;color:var(--forest)}.vbox.act{border-color:var(--leaf);box-shadow:inset 3px 0 0 var(--leaf)}
 .btn.vm.on{background:var(--forest);color:#fff;border-color:var(--forest)}
 #cmpExit{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1060;display:none;align-items:center;gap:8px;background:var(--forest);color:#fff;padding:6px 8px 6px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:13px;white-space:nowrap}
 #cmpExit select{height:26px;border-radius:5px;border:0;font-size:12.5px;color:#1d3a29;background:#fff;max-width:190px}#cmpExit button{border:0;border-radius:14px;background:#fff;color:var(--danger);font-weight:700;height:28px;padding:0 12px;cursor:pointer}
@@ -623,7 +684,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.0.1 PLUS">v6.0.1 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.2 PLUS">v6.2 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -667,6 +728,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
       <button data-tab="dibujo">Dibujo</button>
       <button data-tab="capas">Capas</button>
       <button data-tab="sat">Imágenes satelitales</button>
+      <button data-tab="dw" title="Cobertura y uso de suelo 10 m (Google Dynamic World)">Dynamic World</button>
     </nav>
 
     <!-- RESUMEN -->
@@ -918,7 +980,171 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
       <div id="hList"></div>
     </section>
     <!-- IMÁGENES SATELITALES (v4.4): AOI, búsqueda STAC, visualización, índices y biomasa -->
+    <!-- DYNAMIC WORLD (v6.2) -->
+    <section class="panel" id="p-dw">
+      <div class="srow dwTopB"><button class="btn green" type="button" data-dwhelp="all">📘 Ayuda Dynamic World</button><button class="btn" type="button" data-dwhelp="lim">Qué puede y qué no puede hacer</button></div>
+      <div class="dwBanner small">Google <b>Dynamic World V1</b> clasifica cada imagen Sentinel-2 en 9 clases de cobertura a 10 m, con la probabilidad de cada clase. El tablero lo consulta en <b>Google Earth Engine</b> con su propia cuenta: los cálculos se hacen allí y aquí solo llegan resultados. <b>Sin conexión no se muestra ningún valor.</b></div>
+      <div id="dwProg" class="dwProg" hidden><div class="dwBar"><i></i></div><span></span><button class="btn warn" type="button" id="dwCancel">Cancelar</button></div>
+
+      <h2>0. Conexión a Google Earth Engine <button class="btn helpBtn" type="button" data-dwhelp="conn">? Ayuda</button></h2>
+      <div class="sbox" id="dwConnBox">
+        <div class="sgrid">
+          <label>ID del proyecto Google Cloud<input class="i" id="dwProj" autocomplete="off" spellcheck="false" maxlength="30" placeholder="mi-proyecto-ee"></label>
+          <label>OAuth Client ID (web)<input class="i" id="dwClient" autocomplete="off" spellcheck="false" maxlength="120" placeholder="123…-abc….apps.googleusercontent.com"></label>
+        </div>
+        <div class="srow" style="margin-top:6px"><button class="btn green" type="button" id="dwConn">Conectar con Google</button><button class="btn" type="button" id="dwLogin" hidden>Iniciar sesión con Google</button><button class="btn warn" type="button" id="dwDisc" hidden>Desconectar</button></div>
+        <div id="dwConnSt" class="dwSt off" aria-live="polite">Sin conectar. Ingrese el proyecto y el Client ID, y presione «Conectar con Google».</div>
+        <details class="dwGuide"><summary>¿No tiene proyecto o Client ID? Guía paso a paso</summary>
+          <ol class="small">
+            <li>En <b>console.cloud.google.com</b> cree (o elija) un proyecto y habilite la <b>Earth Engine API</b>.</li>
+            <li>Registre el proyecto para Earth Engine en <b>code.earthengine.google.com/register</b>. Uso en una empresa = <b>comercial</b> (tiene costo); investigación, educación u ONG = no comercial.</li>
+            <li>En «APIs y servicios → Credenciales» cree un <b>ID de cliente OAuth</b> de tipo <b>Aplicación web</b> y agregue en «Orígenes autorizados de JavaScript»: <code>https://jorgereke.github.io</code> (y, si prueba en su equipo, <code>http://localhost:8000</code>).</li>
+            <li>Configure la pantalla de consentimiento OAuth y agregue como usuarios de prueba las cuentas Google que usarán el tablero.</li>
+            <li>Copie aquí el ID del proyecto y el Client ID. Ninguno de los dos es secreto: se guardan solo en este navegador. El tablero nunca guarda contraseñas ni tokens.</li>
+          </ol>
+        </details>
+      </div>
+
+      <h2>1. Área de interés y fechas <button class="btn helpBtn" type="button" data-dwhelp="aoi">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="srow">
+          <label><input type="radio" name="dwSrc" value="view" checked> Vista actual del mapa</label>
+          <label><input type="radio" name="dwSrc" value="sel"> Predio(s) seleccionado(s)</label>
+          <label><input type="radio" name="dwSrc" value="draw"> Polígono dibujado</label>
+          <label><input type="radio" name="dwSrc" value="sat"> AOI de la pestaña Imágenes</label>
+          <label><input type="radio" name="dwSrc" value="file"> Archivo GeoJSON</label>
+        </div>
+        <div class="srow"><select class="i" id="dwDraw" aria-label="Polígono dibujado" hidden></select><input type="file" id="dwFile" accept=".geojson,.json,application/geo+json,application/json" hidden><button class="btn" type="button" id="dwFileBtn" hidden>Elegir GeoJSON…</button></div>
+        <div class="sgrid">
+          <label>Fecha inicial<input class="i" type="date" id="dwIni"></label>
+          <label>Fecha final<input class="i" type="date" id="dwFin"></label>
+          <label>Ventana de cada período (días)<input class="i" type="number" id="dwWin" min="15" max="365" step="1" value="90"></label>
+          <label>Escala de cálculo<select class="i" id="dwScale"><option value="auto">Automática (10 m si es posible)</option><option value="10">10 m</option><option value="20">20 m</option><option value="30">30 m</option></select></label>
+        </div>
+        <div class="srow" style="margin-top:6px"><button class="btn green" type="button" id="dwAoiSet">Definir área</button><button class="btn" type="button" id="dwAoiZoom">Zoom al área</button><button class="btn warn" type="button" id="dwAoiClear">Quitar área</button><button class="btn" type="button" id="dwToSat" title="Usar esta misma área en la pestaña Imágenes satelitales">Abrir en Imágenes</button></div>
+        <div id="dwAoiInfo" class="small muted">Sin área. Elija una opción y presione «Definir área».</div>
+      </div>
+
+      <h2>2. Capa Dynamic World <button class="btn helpBtn" type="button" data-dwhelp="layer">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="sgrid">
+          <label>Representación<select class="i" id="dwLMode"><option value="cls">Clase dominante</option><option value="shade">Clase dominante sombreada por probabilidad</option><option value="conf">Nivel de confianza (5 niveles)</option><option value="prob">Probabilidad de una clase</option></select></label>
+          <label>Período<select class="i" id="dwLPer"><option value="B">Período final</option><option value="A">Período inicial</option></select></label>
+          <label id="dwLClsL" hidden>Clase<select class="i" id="dwLCls"></select></label>
+          <label>Transparencia <span id="dwOpV">20 %</span><input type="range" id="dwOp" min="0" max="95" step="5" value="20"></label>
+        </div>
+        <div class="srow" style="margin-top:6px"><button class="btn green" type="button" id="dwShow">Mostrar capa</button><button class="btn warn" type="button" id="dwHide">Ocultar capa</button><button class="btn" type="button" id="dwPick" title="Haga clic en el mapa para ver la clase y las probabilidades de ese píxel">🎯 Consultar píxel</button></div>
+        <div class="srow small"><button class="linkb" type="button" id="dwAllOn">Activar todas</button> · <button class="linkb" type="button" id="dwAllOff">Desactivar todas</button> · <button class="linkb" type="button" id="dwForest">Solo forestal (árboles, matorral, suelo desnudo)</button></div>
+        <div id="dwLegend" class="dwLeg" role="group" aria-label="Clases Dynamic World"></div>
+        <div id="dwLayerInfo" class="small muted"></div>
+      </div>
+
+      <h2>3. Probabilidad de clase y confianza <button class="btn helpBtn" type="button" data-dwhelp="prob">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="srow"><button class="btn green" type="button" id="dwConf">Calcular confianza del área</button></div>
+        <div id="dwPixOut"></div>
+        <div id="dwConfOut"></div>
+      </div>
+
+      <h2>4. Estadísticas por predio <button class="btn helpBtn" type="button" data-dwhelp="stats">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="srow"><button class="btn green" type="button" id="dwStats">Calcular superficies por clase</button><button class="btn" type="button" id="dwPred" title="Una fila por predio seleccionado (hasta 300)">Tabla por predio</button></div>
+        <div id="dwStatsOut"></div>
+        <div class="dwCharts"><div class="dwCh"><canvas id="dwChPie" hidden></canvas></div><div class="dwCh"><canvas id="dwChBar" hidden></canvas></div></div>
+        <div id="dwPredOut"></div>
+      </div>
+
+      <h2>5. Evolución temporal <button class="btn helpBtn" type="button" data-dwhelp="evol">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="srow"><button class="btn green" type="button" id="dwCmp">Comparar período inicial y final</button><button class="btn" type="button" id="dwSeeA">Ver inicial</button><button class="btn" type="button" id="dwSeeB">Ver final</button><button class="btn" type="button" id="dwBlink" title="Alterna en el mapa ambos períodos cada 1,5 s">⇄ Alternar</button></div>
+        <div id="dwCmpOut"></div>
+        <div class="dwCh wide"><canvas id="dwChCmp" hidden></canvas></div>
+      </div>
+
+      <h2>6. Detección de cambios <button class="btn helpBtn" type="button" data-dwhelp="chg">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="sgrid">
+          <label>Confianza mínima en ambos períodos <span id="dwThrV">0,50</span><input type="range" id="dwThr" min="0.3" max="0.9" step="0.05" value="0.5"></label>
+          <label>Tamaño mínimo de polígono (píxeles de 10 m)<input class="i" type="number" id="dwMinPx" min="1" max="500" step="1" value="10"></label>
+        </div>
+        <div class="srow" style="margin-top:6px"><button class="btn green" type="button" id="dwChg">Detectar cambios</button><button class="btn warn" type="button" id="dwChgClr">Quitar polígonos</button></div>
+        <div id="dwChgOut"></div>
+      </div>
+
+      <h2>7. Detección de cosecha forestal <button class="btn helpBtn" type="button" data-dwhelp="harv">? Ayuda</button></h2>
+      <div class="sbox">
+        <p class="small muted">Combina Dynamic World (probabilidad de árboles) con NDVI, EVI, GCI y MSAVI mensuales de Sentinel-2 entre la fecha inicial y la final (máximo 48 meses). <span class="dwUncal">Estimación sin calibrar</span></p>
+        <div class="srow"><button class="btn green" type="button" id="dwHarv">Detectar cosecha</button></div>
+        <div id="dwHarvOut"></div>
+      </div>
+
+      <h2>8. Estado de biomasa <button class="btn helpBtn" type="button" data-dwhelp="bio">? Ayuda</button></h2>
+      <div class="sbox">
+        <p class="small muted">Indicador relativo de 0 a 1 desde la probabilidad de árboles (Dynamic World), NDVI, EVI y NDMI. No son toneladas. <span class="dwUncal">Estimación sin calibrar</span></p>
+        <div class="srow"><button class="btn green" type="button" id="dwBio">Calcular estado de biomasa</button><button class="btn" type="button" id="dwBioMap">Ver en el mapa</button></div>
+        <div id="dwBioOut"></div>
+      </div>
+
+      <h2>9. Estrés hídrico <button class="btn helpBtn" type="button" data-dwhelp="stress">? Ayuda</button></h2>
+      <div class="sbox">
+        <details class="small"><summary>Umbrales (editables)</summary>
+          <div class="sgrid">
+            <label>Leve: NDMI menor que<input class="i" type="number" id="dwTL" step="0.01" min="-1" max="1" value="0.2"></label>
+            <label>Moderado: NDMI menor que<input class="i" type="number" id="dwTM" step="0.01" min="-1" max="1" value="0.1"></label>
+            <label>Severo: NDMI menor que<input class="i" type="number" id="dwTS" step="0.01" min="-1" max="1" value="0"></label>
+            <label>… y EVI menor que<input class="i" type="number" id="dwTE" step="0.01" min="-1" max="1" value="0.25"></label>
+          </div>
+        </details>
+        <div class="srow"><button class="btn green" type="button" id="dwStress">Calcular estrés hídrico</button><button class="btn" type="button" id="dwStressMap">Ver en el mapa</button></div>
+        <div id="dwStressOut"></div>
+      </div>
+
+      <h2>10. Series temporales <button class="btn helpBtn" type="button" data-dwhelp="series">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="srow"><button class="btn green" type="button" id="dwSer">Generar series mensuales</button>
+          <label class="small"><input type="checkbox" id="dwSerPct"> Mostrar como % del área con dato</label></div>
+        <div class="dwCh wide"><canvas id="dwChSer" hidden></canvas></div>
+        <div id="dwSerOut"></div>
+        <div class="srow"><button class="btn" type="button" data-dwx="serpng">PNG</button><button class="btn" type="button" data-dwx="sercsv">CSV</button><button class="btn" type="button" data-dwx="serjson">JSON</button></div>
+      </div>
+
+      <h2>11. Panel ejecutivo forestal <button class="btn helpBtn" type="button" data-dwhelp="exec">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="srow"><button class="btn green" type="button" id="dwExecRun">Actualizar panel (calcula lo que falte)</button></div>
+        <div id="dwExec" class="dwKpis"></div>
+      </div>
+
+      <h2>12. Exportaciones <button class="btn helpBtn" type="button" data-dwhelp="exp">? Ayuda</button></h2>
+      <div class="sbox">
+        <div class="srow"><button class="btn" type="button" data-dwx="csv">CSV</button><button class="btn" type="button" data-dwx="json">JSON</button><button class="btn" type="button" data-dwx="geojson">GeoJSON (área y polígonos)</button><button class="btn" type="button" data-dwx="png">PNG del mapa Dynamic World</button><button class="btn" type="button" data-dwx="pdf">PDF (reporte)</button><button class="btn" type="button" data-dwx="tif">GeoTIFF de clases</button></div>
+        <div id="dwExpOut" class="small muted">Las exportaciones incluyen solo resultados ya calculados, con fechas, escala y avisos.</div>
+      </div>
+
+      <h2>13. Rendimiento y memoria <button class="btn helpBtn" type="button" data-dwhelp="perf">? Ayuda</button></h2>
+      <div class="sbox">
+        <div id="dwPerf" class="small"></div>
+        <div class="srow"><button class="btn warn" type="button" id="dwFree">Liberar caché y capas</button></div>
+      </div>
+      <p class="small muted dwFoot">Dynamic World V1 © Google y World Resources Institute, licencia CC-BY 4.0. Sentinel-2 © Copernicus/ESA. Cloud Score+ © Google. GIS Gestión BIOMASA · Prop. Jorge Requena R.</p>
+    </section>
+
     <section class="panel" id="p-sat">
+      <div class="wiz" id="wiz">
+        <div class="wizHead"><h2>¿Qué quiere saber?</h2><label class="small">Índice activo <select class="i" id="gIdx" aria-label="Índice activo para todo el módulo"></select></label></div>
+        <div class="small" id="wizAoi"></div>
+        <div class="wizQs" role="group" aria-label="Preguntas del asistente">
+          <button type="button" class="wq" data-q="hoy"><b>🌿 ¿Cómo está mi predio hoy?</b><span>Imagen más despejada de los últimos 30 días</span></button>
+          <button type="button" class="wq" data-q="cosecha"><b>🪓 ¿Hubo cosecha o pérdida?</b><span>Compara dos meses</span></button>
+          <button type="button" class="wq" data-q="evol"><b>📈 ¿Cómo ha evolucionado?</b><span>Últimos 12 meses, una imagen por mes</span></button>
+          <button type="button" class="wq" data-q="radar"><b>📡 Está nublado: ver con radar</b><span>Sentinel-1, últimos 30 días</span></button>
+          <button type="button" class="wq" data-q="bio"><b>🌲 ¿Cuánta biomasa estimada hay?</b><span>Aproximación desde el NDVI</span></button>
+        </div>
+        <div id="wizForm"></div>
+        <div class="wizSteps" id="wizSteps" aria-live="polite"></div>
+        <div id="wizOut" aria-live="polite"></div>
+        <p class="small muted wizVisor">Su rol (Visor) usa el asistente; el modo Experto está disponible para Analista, Editor y Administrador.</p>
+      </div>
+      <details class="xdet" id="expert"><summary>Modo Experto · búsqueda, visualización, comparación, análisis y descargas (secciones 1 a 5)</summary>
       <h2>1. Área de interés (AOI)</h2>
       <div class="sbox">
         <div class="srow">
@@ -1028,6 +1254,8 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
         <div class="srow" style="margin-top:6px"><button class="btn" id="xTif">Recorte AOI GeoTIFF</button><button class="btn" id="xPng">PNG + PGW</button><button class="btn" id="xCsv">Estadísticas CSV</button><button class="btn" id="xJson">Resultados JSON</button></div>
       </div>
 
+      </details>
+      <details class="xdet" id="moreSrc"><summary>Más fuentes · radar, Maxar, Planet y mis mosaicos (secciones 6 a 9)</summary>
       <h2>6. Radar Sentinel-1 (atraviesa nubes)</h2>
       <div class="sbox" id="s1Box">
         <p class="small" style="margin:0 0 6px">Radar de apertura sintética (banda C, 10 m) de Copernicus: ve el terreno con nubes, lluvia y de noche. Se lee desde <b>Microsoft Planetary Computer</b> (colección <i>sentinel-1-rtc</i>, corregida por terreno). Usa el AOI y las fechas y cobertura mínima de las secciones 1 y 2.</p>
@@ -1092,6 +1320,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
         <div id="mosList" style="margin-top:6px"><span class="small muted">Sin mosaicos cargados.</span></div>
       </div>
 
+      </details>
       <h2>Licencias y otros proveedores</h2>
       <div class="note"><b>Esri World Imagery</b> (mapa base satélite) es solo para visualización: no se permite su descarga ni se incluye en las exportaciones. Para descargar imágenes use Sentinel-2 (Copernicus, licencia abierta) o Landsat (USGS, dominio público) desde esta pestaña.</div>
       <div class="provs small">Proveedores externos (solo enlaces):
@@ -2882,8 +3111,10 @@ function drawSketch(preview) {
 function finishSketch(mode) {
   const pts = DRAW.pts.map(p => [p.lat, p.lng]); DRAW.pts = []; DRAW.tmp.clearLayers();
   const need = mode === 'dpoly' ? 3 : 2;
-  if (pts.length < need) { if (pts.length) toast(`Se necesitan al menos ${need} vértices.`, 'warn', 3000); return; }
+  let wd = false; try { wd = WIZ.drawing && mode === 'dpoly'; WIZ.drawing = false; } catch (e) { }   // v6.1: dibujo pedido por el asistente
+  if (pts.length < need) { if (pts.length) toast(`Se necesitan al menos ${need} vértices.`, 'warn', 3000); if (wd) wizClearOut(); return; }
   const it = addDrawItem(mode === 'dpoly' ? 'Polygon' : 'LineString', pts);
+  if (wd) { wizDrawDone(it); return; }
   setTimeout(() => openDrawPopup(it, true), 0);
 }
 // Edición de vértices
@@ -3910,6 +4141,7 @@ function setAOI(a) {
   SAT.items.forEach(it => { it.cov = coverageOf(it); }); if (SAT.items.length) renderSatResults();
 }
 function renderAoiInfo() {
+  try { wizAoiChanged(); } catch (e) { }   // v6.1
   const A = SAT.aoi; if (!A) { $('#aoiInfo').innerHTML = 'Sin AOI. Elija una opción y presione «Definir AOI».'; return; }
   const g = gridFor(GRID_MAXPX);
   $('#aoiInfo').innerHTML = `<div><b>${esc(A.src)}</b></div><div class="aoiinfo">
@@ -4127,21 +4359,23 @@ async function satSearch(opts = {}) {
   SAT.items = items.slice(0, P.max);
   renderSatResults(before - items.length);
   fillSceneSelects();
+  SAT.reco = null; SAT.clearP = scanClear(SAT.items, 5, run);   // v6.1: % despejado sobre el AOI (no bloquea)
   speak(SAT.items.length ? `Encontré ${SAT.items.length} escenas.` : 'No encontré escenas con esos filtros.');
   return SAT.items;
 }
 
 /* ---------- 5. Tarjetas de resultados ---------- */
-function renderSatResults(dropped = 0) {
+function renderSatResults(dropped) {
+  if (dropped == null) dropped = SAT.dropped || 0; SAT.dropped = dropped;   // v6.1: se conserva al redibujar
   const its = SAT.items;
-  $('#sResHead').innerHTML = its.length ? `<b>${fmt(its.length, 0)} escenas</b>${dropped > 0 ? ` · ${fmt(dropped, 0)} descartadas por cobertura del AOI, resolución o nubes` : ''}` : 'Sin escenas para los filtros indicados. Pruebe ampliar fechas, nubes o bajar la cobertura mínima' + (SAT.aoi && SAT.aoi.area > 1e10 ? ' (el AOI es más grande que una escena: acerque el mapa o baje la cobertura mínima).' : '.');
+  $('#sResHead').innerHTML = its.length ? `<b>${fmt(its.length, 0)} escenas</b>${dropped > 0 ? ` · ${fmt(dropped, 0)} descartadas por cobertura del AOI, resolución o nubes` : ''}${its.some(x => x.clearAoi != null) ? ' · «Despejado en AOI» medido con la máscara SCL/QA en las 5 primeras' : ''}` : 'Sin escenas para los filtros indicados. Pruebe ampliar fechas, nubes o bajar la cobertura mínima' + (SAT.aoi && SAT.aoi.area > 1e10 ? ' (el AOI es más grande que una escena: acerque el mapa o baje la cobertura mínima).' : '.');
   $('#sRes').innerHTML = its.map((it, k) => {
     const th = it.thumb ? `<img class="th" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Miniatura" src="${esc(it.thumb)}" data-thumb>` : `<div class="th ph">${it.demo ? 'EJEMPLO' : it.prov === 'pc' ? 'Miniatura no disponible en este catálogo' : 'Sin miniatura'}</div>`;
     return `<article class="scard${it.demo ? ' demo' : ''}${SAT.active && SAT.active.item === it ? ' act' : ''}" data-k="${k}">${th}<div>
       ${it.demo ? '<span class="demoTag">EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO</span>' : ''}
-      <h4>${esc(it.sat)} · ${fmtDate(it.date)}</h4>
+      ${SAT.reco === it ? '<span class="recoTag" title="La más despejada sobre el AOI">★ Recomendada</span>' : ''}<h4>${esc(it.sat)} · ${fmtDate(it.date)}</h4>
       <dl><dt>Nubes</dt><dd>${it.cloud == null ? '–' : fmt(it.cloud, 1) + ' %'}</dd><dt>Resolución</dt><dd>${it.res} m</dd>
-      <dt>CRS</dt><dd>${it.epsg ? 'EPSG:' + it.epsg : '–'}</dd><dt>Cobertura AOI</dt><dd>${it.cov == null ? '–' : fmt(it.cov * 100, 0) + ' %'}</dd>
+      <dt>CRS</dt><dd>${it.epsg ? 'EPSG:' + it.epsg : '–'}</dd><dt>Cobertura AOI</dt><dd>${it.cov == null ? '–' : fmt(it.cov * 100, 0) + ' %'}</dd><dt>Despejado en AOI</dt><dd>${it.clearAoi == null ? '–' : fmt(it.clearAoi * 100, 0) + ' %'}</dd>
       <dt>Tamaño est.</dt><dd>${it.demo ? '–' : '~' + fmt(it.sizeMB, 0) + ' MB (6 bandas)'}</dd><dt>Catálogo</dt><dd>${esc(it.provName)}</dd></dl></div>
       <div class="acts"><button class="btn green" data-sv="${k}">Ver</button><button class="btn" data-sf="${k}">Huella</button><button class="btn" data-sd="${k}">Descargar</button><button class="btn" data-sm="${k}">Metadatos</button></div>
       ${it.readable || it.demo ? '' : '<div class="small" style="grid-column:1/-1;color:var(--danger)">Bandas no legibles desde el navegador (enlace s3 o de acceso restringido); use Planetary Computer.</div>'}</article>`;
@@ -4436,7 +4670,7 @@ async function viewScene(it, mode) {
   SAT.active = sc;
   const k = SAT.items.indexOf(it); if (k >= 0) $('#vScene').value = k;
   $$('#sRes .scard').forEach(c => c.classList.toggle('act', +c.dataset.k === k));
-  await redrawSat();
+  await redrawSat(); try { wizSteps(); } catch (e) { }
   const vm = validMask(sc); let nv = 0, nc = 0; for (let p = 0; p < vm.length; p++) { nv += vm[p]; nc += sc.cloud[p] && sc.g.inside[p] ? 1 : 0; }
   toast(`Escena visualizada: ${esc(sceneTitle(sc))}. Píxeles válidos en el AOI: ${fmt(nv / Math.max(1, sc.g.nIn) * 100, 0)} %${nc ? ` (${fmt(nc / sc.g.nIn * 100, 0)} % con nubes o sombras)` : ''}.`, 'ok');
   const bad = ndviOutOfRange(sc); if (bad > 0.005) toast(`Atención: ${fmt(bad * 100, 1)} % de los píxeles tiene NDVI fuera de −1 a 1. La reflectancia de esta escena no es confiable (desfase o datos dañados); compare con otra fecha.`, 'warn', 12000);
@@ -4840,7 +5074,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.0.1 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.2 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -4862,7 +5096,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v6.0.1 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v6.2 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -4878,7 +5112,7 @@ function openDownloads(it) {
     ${it.demo || !it.readable ? '' : (() => { const e3 = natEstimate(it, 3, 1), e7 = natEstimate(it, 7, 2), e1 = natEstimate(it, 1, 4), big = e3.px > NAT_MAXPX;
       return `<p class="small"><b>Mosaico a resolución nativa (${it.res} m), recortado al AOI</b> · ~${fmt(e3.px / 1e6, 1)} millones de píxeles por banda${big ? ' · <span style="color:var(--danger)">AOI demasiado grande para el navegador: achíquelo</span>' : ''}</p>
       <div class="btns"><button class="btn green" data-x="nrgb" title="RGB 8 bits, se abre como foto en QGIS/ArcGIS">Color verdadero RGB (~${fmt(e3.mb, 0)} MB)</button><button class="btn" data-x="nbands" title="Azul, Verde, Rojo, NIR, SWIR1, SWIR2 y máscara SCL/QA; valores originales de 16 bits">6 bandas + máscara (~${fmt(e7.mb, 0)} MB)</button>
-      <label class="small">Índice <select class="i" id="dlIdx">${[...INDICES, 'IBI'].map(n => `<option>${n}</option>`).join('')}</select></label><button class="btn" data-x="nidx" title="Float32">Índice (~${fmt(e1.mb, 0)} MB)</button><button class="btn" data-x="nall" title="7 índices + IBI, Float32">Todos los índices (~${fmt(e1.mb * 8, 0)} MB)</button></div>`; })()}
+      <label class="small">Índice <select class="i" id="dlIdx">${[...INDICES, 'IBI'].map(n => `<option${n === gIdx() ? ' selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn" data-x="nidx" title="Float32">Índice (~${fmt(e1.mb, 0)} MB)</button><button class="btn" data-x="nall" title="7 índices + IBI, Float32">Todos los índices (~${fmt(e1.mb * 8, 0)} MB)</button></div>`; })()}
     <p class="small"><b>Desde la grilla de análisis</b> (escena visualizada):</p>
     <div class="btns"><button class="btn" data-x="meta">Metadatos JSON</button><button class="btn" data-x="tif">Recorte AOI GeoTIFF</button><button class="btn" data-x="png">PNG + PGW</button><button class="btn" data-x="csv">CSV</button><button class="btn" data-x="json">JSON</button></div>
     <p class="small muted">El recorte, el PNG y los resultados usan la escena visualizada. Si no es esta, se cargará primero.</p>
@@ -5539,6 +5773,365 @@ async function mosFromUrl() {
   $$('.tabs button').find(b => b.dataset.tab === 'sat').addEventListener('click', refreshAoiDrawList);
   refreshAoiDrawList();
 })();
+/* ---------- 16a. Asistente «¿Qué quiere saber?» (v6.1): 5 preguntas de negocio sobre el predio ---------- */
+const WIZ = { src: null, drawing: false, busy: false, last: null, lastAoi: null, dl: [], onMap: null, expT: null, chart: null, bio: null };
+const IDX_BIZ = { NDVI: 'Vigor de la plantación (NDVI)', EVI: 'Biomasa densa (EVI)', GCI: 'Clorofila (GCI)', MSAVI: 'Plantación joven (MSAVI)', NDMI: 'Humedad (NDMI)', SAVI: 'Suelo expuesto (SAVI)', NBR: 'Cosecha e incendio (NBR)', IBI: 'Indicador integrado de biomasa (IBI)' };
+const WIZ_DAYS = 30, WIZ_DAYS2 = 60, WIZ_MONTHS = 12;   // decisiones de Koke (2026-12-13): 30 días para «hoy», 12 meses para la evolución
+const gIdx = () => IDX_BIZ[$('#gIdx').value] ? $('#gIdx').value : 'NDVI';
+const sgn = (x, d) => (x >= 0 ? '+' : '') + fmt(x, d);
+const mesTxt = m => { const d = new Date(m + '-15T12:00:00Z'); return isNaN(d) ? esc(m) : d.toLocaleDateString('es-CL', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+/** Índice activo único: alimenta visualización, Δ, comparador, histograma y descargas */
+function wizSetIdx(n) {
+  if (!IDX_BIZ[n]) return;
+  $('#gIdx').value = n; $('#gIdx').title = IDX_INFO[n] ? IDX_INFO[n].f : '';
+  for (const s of ['#vIdx', '#cIdx', '#cIdx2', '#aIdx']) { const e = $(s); if (e && [...e.options].some(o => o.value === n)) e.value = n; }
+}
+/** AOI del asistente: predio(s) seleccionado(s); si no hay selección, el AOI vigente o la vista del mapa */
+function wizAoi() {
+  if (WIZ.src === 'draw' && SAT.aoi) return SAT.aoi;   // polígono dibujado en el asistente: se mantiene hasta elegir otra área
+  const want = S.sel.size ? 'sel' : SAT.aoi ? null : 'view';
+  if (!want) return SAT.aoi;
+  $$('input[name=aoiSrc]').forEach(r => { r.checked = r.value === want; }); refreshAoiDrawList();
+  const a = aoiFromChoice();
+  if (!SAT.aoi || JSON.stringify(a.geom) !== JSON.stringify(SAT.aoi.geom)) setAOI(a);
+  return SAT.aoi;
+}
+async function wizSearch(from, to, o = {}) {
+  $('#sFrom').value = isoDay(from); $('#sTo').value = isoDay(to);
+  $('#sSat').value = o.sat || 's2'; $('#sResol').value = '0';
+  $('#sCloud').value = o.cloud ?? 90; $('#sCloud').oninput(); $('#sCov').value = o.cov ?? 50; $('#sCov').oninput();
+  $('#sMax').value = o.max || 50;
+  const r = await satSearch(); return r ? [...r] : [];
+}
+/** Fracción del AOI despejada según la máscara SCL (Sentinel-2) o QA_PIXEL (Landsat): lee solo esa banda, a 20 m o más */
+async function clearFrac(it, g, signal) {
+  if (it.clearAoi != null && it._clearG === g.key) return it.clearAoi;
+  let f = null;
+  if (it.demo) {
+    const sc = await readScene(it, g, signal, null, { cache: false }); let n = 0;
+    for (let p = 0; p < sc.cloud.length; p++) if (g.inside[p] && !sc.cloud[p] && isFinite(sc.b.red[p])) n++;
+    f = n / Math.max(1, g.nIn);
+  } else if (it.readable && it.assets.mask && it.epsg) {
+    const crs = epsgDef(it.epsg), N = gridNative(g, crs); if (!isFinite(N.bbox[0])) return null;
+    const r = Math.max(g.res, 20), bb = [N.bbox[0] - r, N.bbox[1] - r, N.bbox[2] + r, N.bbox[3] + r];
+    let nw = Math.max(1, Math.round((bb[2] - bb[0]) / r)), nh = Math.max(1, Math.round((bb[3] - bb[1]) / r));
+    const k = Math.sqrt(nw * nh / 2.5e5); if (k > 1) { nw = Math.round(nw / k); nh = Math.round(nh / k); }
+    const tiff = await bandTiff(it, 'mask');
+    const m = (await tiff.readRasters({ bbox: bb, width: nw, height: nh, interleave: false, fillValue: 0, resampleMethod: 'nearest', signal }))[0];
+    const cw = (bb[2] - bb[0]) / nw, ch = (bb[3] - bb[1]) / nh; let n = 0;
+    for (let p = 0; p < g.W * g.H; p++) {
+      if (!g.inside[p]) continue;
+      const c = Math.floor((N.nx[p] - bb[0]) / cw), rr = Math.floor((bb[3] - N.ny[p]) / ch); if (c < 0 || c >= nw || rr < 0 || rr >= nh) continue;
+      const v = m[rr * nw + c]; if (v && (it.isS2 ? !SCL_BAD.has(v) : !(v & 0b11111))) n++;
+    }
+    f = n / Math.max(1, g.nIn);
+  }
+  it.clearAoi = f; it._clearG = g.key; return f;
+}
+/** «% despejado en el AOI» de las primeras escenas (máx. 3 a la vez) y escena «Recomendada» */
+async function scanClear(items, nMax = 5, run = SAT.run) {
+  if (!SAT.aoi || !items.length) return [];
+  const g = gridFor(TS_MAXPX), aoiId = SAT.aoi.id;
+  const cand = items.filter(it => it.demo || (it.readable && it.assets.mask && it.epsg)).slice(0, nMax);
+  await mxPool(cand, 3, async it => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+    try { await clearFrac(it, g, ctl.signal); } catch (e) { it.clearAoi = null; it._clearErr = String(e.message || e).slice(0, 120); } finally { clearTimeout(t); }
+  });
+  if (!SAT.aoi || SAT.aoi.id !== aoiId) return [];
+  const ok = cand.filter(it => it.clearAoi != null);
+  if (run === SAT.run) {
+    SAT.reco = ok.length ? ok.reduce((a, b) => (b.clearAoi > a.clearAoi + 0.02 || (Math.abs(b.clearAoi - a.clearAoi) <= 0.02 && new Date(b.date) > new Date(a.date))) ? b : a) : null;
+    if (SAT.items.length) renderSatResults();
+  }
+  return ok;
+}
+const bestClear = list => { const ok = list.filter(it => it.clearAoi != null); if (ok.length) return ok.reduce((a, b) => (b.clearAoi > a.clearAoi + 0.02 || (Math.abs(b.clearAoi - a.clearAoi) <= 0.02 && new Date(b.date) > new Date(a.date))) ? b : a); return list.find(it => it.readable || it.demo) || null; };
+
+/* --- Presentación: mensaje de avance, tarjeta de respuesta, pasos --- */
+function wizClearOut() { if (WIZ.chart) { WIZ.chart.destroy(); WIZ.chart = null; } WIZ.dl = []; WIZ.onMap = null; $('#wizOut').innerHTML = ''; }
+function wizMsg(html, stop) { wizClearOut(); $('#wizOut').innerHTML = `<div class="wcard run" role="status">⏳ ${html}${stop ? ' <button class="btn warn" type="button" data-w="stop">Detener</button>' : ''}</div>`; }
+function wizErr(html, acts = []) {
+  wizClearOut(); WIZ.last = null;
+  $('#wizOut').innerHTML = `<div class="wcard run warnc" role="alert">${html}${acts.length ? `<div class="btns wbtns">${acts.map(a => `<button class="btn${a[2] ? ' green' : ''}" type="button" data-w="${a[0]}">${esc(a[1])}</button>`).join('')}</div>` : ''}</div>`;
+}
+function wizNoScene(days, why) {
+  const acts = []; if (days < WIZ_DAYS2) acts.push(['h60', `Ampliar a ${WIZ_DAYS2} días`, true]); acts.push(['radar', 'Ver con radar']);
+  wizErr(`<b>Sin imagen óptica utilizable en los últimos ${days} días.</b> ${why || 'No hay escenas Sentinel-2 que cubran el área.'}`, acts);
+}
+/** Tarjeta de respuesta: frase clave, miniatura y tres botones fijos (Ver en el mapa, Descargar, Ajustar en modo Experto) */
+function wizCard(o) {
+  wizClearOut();
+  const A = SAT.aoi, big = A && A.area > 1e9 ? `<div class="heur">Área grande (${fmtHa(A.area / 1e4)}): seleccione un predio para una respuesta más precisa.</div>` : '';
+  const th = o.thumb ? `<img src="${esc(o.thumb)}" alt="Miniatura de la imagen" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  $('#wizOut').innerHTML = `<div class="wcard${th ? '' : ' noth'}">${th}<div><h3>${esc(o.title)}</h3>${o.demo ? '<span class="demoTag">EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO</span>' : ''}
+    <div class="wkey">${o.key}</div>${(o.lines || []).map(l => `<div class="small">${l}</div>`).join('')}${o.extra || ''}${o.warn ? `<div class="heur">${o.warn}</div>` : ''}${big}
+    <div class="btns wbtns"><button class="btn green" type="button" data-w="map">Ver en el mapa</button>${o.dl && o.dl.length ? `<span class="wdl"><button class="btn" type="button" data-w="dl" aria-haspopup="true">Descargar ▾</button><span class="wmenu" hidden>${o.dl.map((d, k) => `<button class="btn" type="button" data-wd="${k}">${esc(d[0])}</button>`).join('')}</span></span>` : ''}${(o.acts || []).map(a => `<button class="btn" type="button" data-w="${a[0]}">${esc(a[1])}</button>`).join('')}<button class="btn" type="button" data-w="exp">Ajustar en modo Experto</button></div></div></div>`;
+  WIZ.dl = o.dl || []; WIZ.onMap = o.onMap || null; WIZ.expT = o.expT || '#p-sat';
+  WIZ.last = o.q; WIZ.lastAoi = A ? A.id : null;
+}
+function wizSteps() {
+  const el = $('#wizSteps'); if (!el) return;
+  const A = SAT.aoi, res = !!WIZ.last && !!A && WIZ.lastAoi === A.id;
+  const st = [['Área', !!A], ['Imagen', !!SAT.active || !!SAT.delta || !!S1.sc || !!(SAT.ts && SAT.ts.rows.length)], ['Índice: ' + gIdx(), true], ['Resultado', res]];
+  el.innerHTML = st.map(([t, ok]) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</span>`).join('<i>·</i>');
+  const bt = `<div class="wizAoiB"><button class="btn" type="button" data-w="aoiSel" title="Predio(s) seleccionado(s) en el mapa (clic; Ctrl o Shift + clic para sumar)">📍 Predio seleccionado</button><button class="btn" type="button" data-w="aoiDraw" title="Dibuje un polígono en el mapa; se analiza con el índice activo">✏️ Dibujar polígono</button><button class="btn" type="button" data-w="aoiView" title="Rectángulo de la vista actual del mapa">🗺 Vista del mapa</button></div>`;
+  $('#wizAoi').innerHTML = (A ? `Área: <b>${esc(A.src)}</b> · ${fmtHa(A.area / 1e4)}`
+    : `Área: ${S.sel.size ? `se usará ${S.sel.size === 1 ? 'el predio seleccionado' : fmt(S.sel.size, 0) + ' predios seleccionados'}` : 'seleccione un predio en el mapa, dibuje un polígono o se usará la vista actual'}.`) + bt;
+}
+function wizAoiChanged() { if (WIZ.last && !WIZ.busy && (!SAT.aoi || WIZ.lastAoi !== SAT.aoi.id)) { WIZ.last = null; wizClearOut(); } wizSteps(); }
+
+/* --- Polígono dibujado desde el asistente: se analiza con el índice activo --- */
+function wizDrawStart() {
+  if (WIZ.busy) return toast('El asistente sigue trabajando en la pregunta anterior.', 'info');
+  setMode('normal'); DRAW.pts = []; WIZ.drawing = true; setMode('dpoly');
+  wizClearOut(); $('#wizForm').innerHTML = '';
+  $('#wizOut').innerHTML = `<div class="wcard run" role="status">✏️ <b>Dibuje el polígono en el mapa:</b> un clic en cada vértice; doble clic o Enter para terminar (Retroceso borra el último vértice, Esc cancela). Al terminar se analiza con el índice activo: ${esc(IDX_BIZ[gIdx()])}.
+    <div class="btns wbtns"><button class="btn green" type="button" data-w="drawEnd">Terminar polígono</button><button class="btn warn" type="button" data-w="drawCancel">Cancelar</button></div></div>`;
+}
+function wizDrawDone(it) {
+  const n = DRAW.items.filter(x => /^Área asistente/.test(x.name)).length;
+  it.name = 'Área asistente ' + (n + 1); renderDrawItem(it); saveDraw(); renderDrawList();
+  $$('input[name=aoiSrc]').forEach(r => { r.checked = r.value === 'draw'; }); refreshAoiDrawList(); $('#aoiDraw').value = String(it.id);
+  try { setAOI(aoiFromChoice()); } catch (e) { WIZ.src = null; return wizErr('El polígono no sirve como área: ' + esc(e.message) + ' Dibújelo de nuevo sin que sus lados se crucen.', [['aoiDraw', 'Dibujar de nuevo', true]]); }
+  WIZ.src = 'draw';
+  wizAsk('hoy');
+}
+
+/* --- Pregunta 1: ¿Cómo está mi predio hoy? --- */
+async function wizHoy(days = WIZ_DAYS, quiet = false) {
+  WIZ.days = days;
+  wizMsg(`Buscando imágenes Sentinel-2 de los últimos ${days} días…`);
+  const its = await wizSearch(new Date(Date.now() - days * 864e5), new Date(), { cloud: 90 });
+  if (!its.length) { wizNoScene(days); return false; }
+  wizMsg(`Midiendo las nubes sobre el área en ${fmt(Math.min(5, its.length), 0)} escenas…`);
+  await SAT.clearP;
+  const best = SAT.reco || bestClear(its);
+  if (!best) { wizNoScene(days, 'Las escenas encontradas no se pueden leer desde el navegador.'); return false; }
+  if (best.clearAoi != null && best.clearAoi < 0.1) { wizNoScene(days, `La imagen más despejada (${fmtDate(best.date)}) tiene solo ${fmt(best.clearAoi * 100, 0)} % del área sin nubes.`); return false; }
+  wizMsg(`Leyendo la imagen del ${fmtDate(best.date)}…`);
+  const sc = await viewScene(best, gIdx());
+  if (!sc) { wizErr('No se pudo leer la imagen elegida. Use «Ajustar en modo Experto» para elegir otra.', [['exp', 'Ajustar en modo Experto']]); return false; }
+  runStats();
+  if (!quiet) wizHoyCard();
+  return true;
+}
+function wizHoyCard() {
+  const st = SAT.stats, sc = SAT.active; if (!st || !sc) return;
+  const n = gIdx(), s = st.idx[n], it = sc.item, cl = it.clearAoi, ibi = st.idx.IBI, nd = st.idx.NDVI, days = WIZ.days || WIZ_DAYS;
+  const vig = !nd.n ? '' : nd.mean < 0.2 ? 'sin vegetación o suelo desnudo' : nd.mean < 0.4 ? 'vegetación escasa' : nd.mean < 0.6 ? 'vegetación moderada' : 'vegetación densa';
+  const key = s.n ? `${esc(IDX_BIZ[n])}: <b>${fmt(s.mean, 2)}</b> en promedio${n === 'NDVI' ? ` (${vig})` : ''} · vegetación en <b>${fmt(st.cover.vegetal, 0)} %</b> del área · biomasa relativa (IBI) <b>${ibi.n ? IBI_CATS[ibiCat(ibi.mean)][0].toLowerCase() : '–'}</b>`
+    : 'No hay píxeles válidos en el área (nubes o fuera de la imagen).';
+  const lines = [`Imagen ${esc(it.sat)} del ${fmtDate(it.date)}${cl != null ? ` · ${fmt(cl * 100, 0)} % del área despejada` : ''} · ${fmt(st.cover.sinDato, 0)} % del área sin dato`];
+  if (s.n) lines.push(`Rango P10–P90 de ${esc(n)}: ${fmt(s.p10, 2)} a ${fmt(s.p90, 2)} · ${fmt(s.n, 0)} píxeles de ${fmt(sc.g.res, 0)} m`);
+  const cloudy = cl != null && cl < 0.6;
+  wizCard({ q: 'hoy', title: WIZ.src === 'draw' ? '¿Cómo está el área dibujada hoy?' : '¿Cómo está mi predio hoy?', demo: it.demo, thumb: it.thumb, key, lines,
+    warn: (cloudy ? `Hay nubes sobre el área: solo ${fmt(cl * 100, 0)} % está despejado y las cifras usan solo esa parte. ` : '') + 'Las clases de vegetación y el IBI son estimaciones heurísticas con umbrales fijos, sin calibración de terreno.',
+    acts: cloudy ? [...(days < WIZ_DAYS2 ? [['h60', `Ampliar a ${WIZ_DAYS2} días`]] : []), ['radar', 'Ver con radar']] : [],
+    dl: [[`Recorte GeoTIFF (6 bandas + ${n})`, exportGeoTIFF], ['Imagen PNG + PGW', exportPNG], ['Estadísticas CSV', statsCSV], ['Resultados JSON', resultsJSON]],
+    onMap: () => { $('#vShow').checked = true; redrawSat(); map.fitBounds(sc.g.bounds, { padding: [20, 20] }); }, expT: '#vScene' });
+}
+
+/* --- Pregunta 2: ¿Hubo cosecha o pérdida? (dos meses) --- */
+function wizCosechaForm() {
+  const now = new Date(), b = now.toISOString().slice(0, 7), a = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), 15)).toISOString().slice(0, 7);
+  $('#wizForm').innerHTML = `<div class="wform"><label class="small">Antes (mes)<input class="i" type="month" id="wzA" value="${a}" max="${b}"></label><label class="small">Después (mes)<input class="i" type="month" id="wzB" value="${b}" max="${b}"></label>
+    <button class="btn green" type="button" data-w="cosechaGo">Comparar</button><span class="small muted">Se elige la imagen más despejada de cada mes.</span></div>`;
+}
+async function wizCosecha(ma, mb) {
+  if (!/^\d{4}-\d{2}$/.test(ma || '') || !/^\d{4}-\d{2}$/.test(mb || '')) throw new Error('Indique los dos meses.');
+  if (ma >= mb) throw new Error('El mes «antes» debe ser anterior al mes «después».');
+  const rng = m => { const [y, mo] = m.split('-').map(Number); return [new Date(Date.UTC(y, mo - 1, 1)), new Date(Math.min(Date.UTC(y, mo, 0), Date.now()))]; };
+  const [a0, a1] = rng(ma), [b0, b1] = rng(mb);
+  if (b0 > new Date()) throw new Error('El mes «después» está en el futuro.');
+  wizMsg(`Buscando imágenes de ${mesTxt(ma)}…`);
+  const A = await wizSearch(a0, a1, { cloud: 90 }); await SAT.clearP;
+  wizMsg(`Buscando imágenes de ${mesTxt(mb)}…`);
+  const B = await wizSearch(b0, b1, { cloud: 90 }); await SAT.clearP;
+  const ia = bestClear(A), ib = bestClear(B);
+  if (!ia || !ib) return wizErr(`<b>Falta imagen de ${!ia ? mesTxt(ma) : mesTxt(mb)}.</b> No hay escenas Sentinel-2 legibles que cubran el área en ese mes. Pruebe otro mes.`);
+  const seen = new Set(); SAT.items = [...B, ...A].filter(it => { const k = it.prov + it.id; if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => new Date(y.date) - new Date(x.date));
+  SAT.reco = null; renderSatResults(0); fillSceneSelects();
+  $('#cA').value = SAT.items.indexOf(ia); $('#cB').value = SAT.items.indexOf(ib);
+  const n = gIdx(), dIdx = [...$('#cIdx').options].some(o => o.value === n) ? n : 'NDVI'; $('#cIdx').value = dIdx;
+  wizMsg(`Comparando ${fmtDate(ia.date)} con ${fmtDate(ib.date)}…`);
+  SAT.delta = null; await generateDelta();
+  const r = SAT.delta; if (!r) return wizErr('No se pudo calcular el cambio entre las dos imágenes (lectura fallida o sin píxeles en común).', [['exp', 'Ajustar en modo Experto']]);
+  await runChange(); await runHarvest();
+  const g = r.B.g, D = r.D, th = r.idx === 'GCI' ? 1 : 0.1; let nn = 0, s = 0, lo = 0, haLo = 0, hi = 0;
+  for (let p = 0; p < D.length; p++) { if (!g.inside[p] || !isFinite(D[p])) continue; nn++; s += D[p]; if (D[p] <= -th) { lo++; haLo += g.pxArea[Math.floor(p / g.W)]; } else if (D[p] >= th) hi++; }
+  const hv = SAT.harvest ? SAT.harvest.features : [], hvHa = hv.reduce((a, f) => a + f.properties.superficie_ha, 0), demo = !!(ia.demo || ib.demo);
+  const key = nn ? `Δ ${esc(r.idx)} medio <b>${sgn(s / nn, 3)}</b> · pérdida (≤ −${fmt(th, 1)}) en <b>${fmt(lo / nn * 100, 1)} %</b> del área (${fmtHa(haLo / 1e4)}) · <b>${fmt(hv.length, 0)} áreas cosechadas estimadas</b>${hv.length ? ` (${fmtHa(hvHa)})` : ''}`
+    : 'Sin píxeles válidos en ambas fechas (nubes o imágenes que no cubren el área).';
+  wizCard({ q: 'cosecha', title: '¿Hubo cosecha o pérdida?', demo, key,
+    lines: [`Antes: ${esc(ia.sat)} del ${fmtDate(ia.date)}${ia.clearAoi != null ? ` (${fmt(ia.clearAoi * 100, 0)} % despejado)` : ''} · Después: ${esc(ib.sat)} del ${fmtDate(ib.date)}${ib.clearAoi != null ? ` (${fmt(ib.clearAoi * 100, 0)} % despejado)` : ''}`, nn ? `Ganancia (≥ +${fmt(th, 1)}) en ${fmt(hi / nn * 100, 1)} % del área · ${fmt(nn, 0)} píxeles con dato en ambas fechas` : ''].filter(Boolean),
+    warn: 'Estimación heurística: áreas con NDVI inicial ≥ 0,5 y caídas de NDVI, NBR y EVI; grupos de 0,5 ha o más. La fecha de cosecha está entre las dos imágenes.',
+    dl: [['Capa Δ GeoTIFF', exportDeltaTIF], ['Capa Δ PNG + PGW', () => $('#cDeltaPng').onclick()], ...(hv.length ? [['Áreas cosechadas GeoJSON', () => downloadText('areas_cosechadas_estimadas.geojson', JSON.stringify(SAT.harvest), 'application/geo+json')], ['Áreas cosechadas KML', () => downloadText('areas_cosechadas_estimadas.kml', geojsonToKML(SAT.harvest, 'Áreas cosechadas (estimación heurística)'), 'application/vnd.google-earth.kml+xml')]] : []), ['Cambios CSV', statsCSV]],
+    onMap: () => { $('#vShow').checked = true; if ($('#vMode').value !== 'DELTA') generateDelta(); map.fitBounds(g.bounds, { padding: [20, 20] }); }, expT: '#cA' });
+}
+
+/* --- Pregunta 3: ¿Cómo ha evolucionado? (12 meses, una imagen por mes) --- */
+async function wizEvol() {
+  wizMsg(`Buscando imágenes de los últimos ${WIZ_MONTHS} meses…`);
+  const its = await wizSearch(new Date(Date.now() - WIZ_MONTHS * 30.44 * 864e5), new Date(), { cloud: 80, max: 150 });
+  if (its.filter(it => it.readable || it.demo).length < 2) return wizErr(`<b>No hay suficientes imágenes legibles en ${WIZ_MONTHS} meses.</b> Se necesitan al menos dos con menos de 80 % de nubes en la escena.`);
+  $('#tsN').value = WIZ_MONTHS; SAT.ts = null;
+  wizMsg(`Leyendo una imagen por mes (${WIZ_MONTHS} meses). Puede tardar 1 a 2 minutos. <span id="wizProg" class="small muted"></span>`, true);
+  const iv = setInterval(() => { const e = $('#wizProg'); if (e) e.textContent = $('#tsOut').textContent; }, 500);
+  try { await runTimeSeries(); } finally { clearInterval(iv); }
+  const T = SAT.ts; if (!T) return wizErr('No se pudo calcular la serie (sin imágenes legibles en el periodo).');
+  const ok = T.rows.filter(r => !r.skip);
+  if (ok.length < 2) return wizErr(`<b>Solo ${fmt(ok.length, 0)} meses con imagen válida.</b> Las demás fechas tenían nubes sobre el área o no se pudieron leer.`, [['radar', 'Ver con radar']]);
+  const tr = T.trend.ndvi, read = tr <= -0.05 ? 'el vigor baja' : tr >= 0.05 ? 'el vigor sube' : 'el vigor se mantiene estable';
+  wizCard({ q: 'evol', title: '¿Cómo ha evolucionado?', demo: T.demo,
+    key: `Tendencia del IBI <b>${sgn(T.trend.ibi, 3)} por año</b> · NDVI <b>${sgn(tr, 3)} por año</b>: ${read}`,
+    lines: [`${fmt(ok.length, 0)} de ${fmt(T.rows.length, 0)} meses con imagen válida, entre ${fmtDate(ok[0].date)} y ${fmtDate(ok[ok.length - 1].date)}`, `Variación primera → última fecha: IBI ${sgn(T.variacion.ibi, 1)} % · NDVI ${sgn(T.variacion.ndvi, 1)} %`],
+    extra: '<div style="height:170px;position:relative;margin:6px 0"><canvas id="wizChart" aria-label="Serie temporal de NDVI e IBI"></canvas></div>',
+    warn: 'Lectura heurística: «estable» si el NDVI cambia menos de 0,05 por año. Los meses con más de 80 % de nubes sobre el área se omiten.',
+    dl: [['Serie CSV', statsCSV], ['Resultados JSON', resultsJSON]],
+    onMap: async () => { const last = ok[ok.length - 1], it = SAT.items.find(x => x.date === last.date); if (it) await viewScene(it, gIdx()); if (SAT.aoi) map.fitBounds(L.geoJSON(turf.feature(SAT.aoi.geom)).getBounds(), { padding: [20, 20] }); }, expT: '#tsN' });
+  WIZ.chart = new Chart($('#wizChart'), {
+    type: 'line', data: { labels: ok.map(r => fmtDate(r.date)), datasets: [['NDVI', '#2f7a3a'], ['IBI', '#c77d1a']].map(([k, c]) => ({ label: k, data: ok.map(r => r[k]), borderColor: c, backgroundColor: c, tension: 0.25, pointRadius: 3 })) },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 3)}` } } }, scales: { x: { ticks: { font: { size: 10 }, maxRotation: 50 } }, y: { ticks: { font: { size: 10 } } } } },
+  });
+}
+
+/* --- Pregunta 4: Está nublado: ver con radar --- */
+async function wizRadar() {
+  $('#sFrom').value = isoDay(Date.now() - WIZ_DAYS * 864e5); $('#sTo').value = isoDay(Date.now()); $('#sCov').value = 50; $('#sCov').oninput();
+  wizMsg(`Buscando escenas de radar Sentinel-1 de los últimos ${WIZ_DAYS} días en Planetary Computer…`);
+  s1Clear(false);
+  const its = (await s1Search()) || [];
+  if (!its.length) return wizErr(`<b>Sin escenas de radar en los últimos ${WIZ_DAYS} días para el área.</b> ${esc($('#s1Status').innerText)}`);
+  $('#s1Mode').value = 'rvi';
+  wizMsg(`Leyendo el radar del ${fmtDate(its[0].date)}…`);
+  await s1View(0);
+  const sc = S1.sc; if (!sc || sc.item !== its[0]) return wizErr('No se pudo leer la escena de radar desde Planetary Computer. Puede verla en Copernicus Browser (Más fuentes).', [['exp', 'Ver más fuentes']]);
+  const g = sc.g, vh = [], rv = []; let n = 0;
+  for (let p = 0; p < g.W * g.H; p++) { if (!g.inside[p] || !isFinite(sc.vv[p]) || !isFinite(sc.vh[p])) continue; n++; if (p % 2 === 0) { vh.push(dB(sc.vh[p])); rv.push(4 * sc.vh[p] / (sc.vv[p] + sc.vh[p])); } }
+  const med = a => { if (!a.length) return NaN; a.sort((x, y) => x - y); return a[a.length >> 1]; };
+  const it = sc.item;
+  wizCard({ q: 'radar', title: 'Está nublado: ver con radar',
+    key: n ? `Índice de vegetación radar (RVI) <b>${fmt(med(rv), 2)}</b> (0 suelo desnudo o agua, cerca de 1 vegetación densa) · VH <b>${fmt(med(vh), 1)} dB</b>` : 'Sin píxeles de radar sobre el área.',
+    lines: [`Sentinel-1 (${esc(it.sat)}) del ${fmtDate(it.date)}, órbita ${esc(it.orbit)} · ${fmt(n / Math.max(1, g.nIn) * 100, 0)} % del área con dato. El radar atraviesa las nubes.`],
+    warn: 'Interpretación heurística: el radar responde a la estructura y la humedad; la lluvia o el viento cambian los valores. Confirme con una imagen óptica cuando haya un día despejado.',
+    acts: [['rvh', 'Ver VH'], ['rrvi', 'Ver RVI']], dl: [],
+    onMap: () => { if (!S1.ov) s1View(); map.fitBounds(g.bounds, { padding: [20, 20] }); }, expT: '#s1Box' });
+}
+
+/* --- Pregunta 5: ¿Cuánta biomasa estimada hay? --- */
+async function wizBio(cal) {
+  if (cal) store.set('bio_cal', cal);
+  if (!SAT.active) { const ok = await wizHoy(WIZ_DAYS, true); if (!ok) return; }
+  if (!SAT.stats || SAT.stats.scene !== SAT.active.item) runStats();
+  wizBioCard();
+}
+function wizBioCard() {
+  const sc = SAT.active, st = SAT.stats; if (!sc || !st) return;
+  const g = sc.g, it = sc.item, Nd = indexArr(sc, 'NDVI'), ibi = st.idx.IBI, ha = st.ibi.ha, haDato = ha.slice(0, 5).reduce((a, b) => a + b, 0);
+  const cal = store.get('bio_cal', null), okCal = cal && isFinite(cal.a) && isFinite(cal.b);
+  let r = null;
+  if (okCal) {
+    const min = isFinite(cal.min) ? cal.min : 0.3, unc = isFinite(cal.unc) ? cal.unc / 100 : 0.3, v = [];
+    let tot = 0, area = 0;
+    for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) {
+      const p = j * g.W + i; if (!g.inside[p] || !isFinite(Nd[p])) continue;
+      const t = Nd[p] >= min ? Math.max(0, cal.a + cal.b * Nd[p]) : 0, A = g.pxArea[j] / 1e4;
+      tot += t * A; area += A; if (p % 2 === 0) v.push(t);
+    }
+    v.sort((x, y) => x - y); const q = f => v.length ? v[Math.min(v.length - 1, Math.floor(f * (v.length - 1)))] : NaN;
+    r = { a: cal.a, b: cal.b, min, unc: unc * 100, media_t_ha: area ? tot / area : NaN, total_t: tot, area_ha: area, p10: q(0.1), p90: q(0.9), total_min_t: tot * (1 - unc), total_max_t: tot * (1 + unc) };
+  }
+  WIZ.bio = { fecha: isoDay(it.date), escena: it.id, ejemplo: !!it.demo, ibi_media: ibi.mean, ibi_ha: IBI_CATS.map((c, k) => [c[0], ha[k]]), ha_con_dato: haDato, ...(r || {}) };
+  const key = r ? `Biomasa estimada <b>${fmt(r.media_t_ha, 0)} t/ha</b> en promedio · total <b>${fmt(r.total_min_t, 0)} a ${fmt(r.total_max_t, 0)} t</b> en ${fmtHa(r.area_ha)} con dato`
+    : `Biomasa relativa (IBI) <b>${ibi.n ? IBI_CATS[ibiCat(ibi.mean)][0].toLowerCase() : '–'}</b> · <b>${fmtHa(ha[3] + ha[4])}</b> en clases alta o muy alta, de ${fmtHa(haDato)} con dato`;
+  const lines = [`Imagen ${esc(it.sat)} del ${fmtDate(it.date)} · ${fmt(st.cover.sinDato, 0)} % del área sin dato (nubes): esa parte no se estima`];
+  if (r) lines.push(`Fórmula: t/ha = ${fmt(r.a, 2)} + ${fmt(r.b, 2)} × NDVI, con 0 t/ha bajo NDVI ${fmt(r.min, 2)} · P10–P90 por píxel: ${fmt(r.p10, 0)} a ${fmt(r.p90, 0)} t/ha · rango total ± ${fmt(r.unc, 0)} %`);
+  else lines.push('Para expresarla en toneladas, ingrese abajo los coeficientes de una regresión de su inventario (parcelas con biomasa medida y NDVI de fechas cercanas).');
+  const c = cal || {}, nv = (x, d) => isFinite(x) ? String(+x) : d;
+  const extra = `<div class="wform"><span class="small" style="flex-basis:100%"><b>Coeficientes de su inventario:</b> biomasa (t/ha) = a + b × NDVI</span>
+    <label class="small">a<input class="i" type="number" step="any" id="bzA" value="${nv(c.a, '')}" style="width:80px"></label><label class="small">b<input class="i" type="number" step="any" id="bzB" value="${nv(c.b, '')}" style="width:80px"></label>
+    <label class="small">NDVI mínimo<input class="i" type="number" step="0.05" min="-1" max="1" id="bzM" value="${nv(c.min, '0.3')}" style="width:70px"></label><label class="small">Incertidumbre ± %<input class="i" type="number" step="5" min="0" max="100" id="bzU" value="${nv(c.unc, '30')}" style="width:70px"></label>
+    <button class="btn green" type="button" data-w="bioCalc">Calcular t/ha</button>${okCal ? '<button class="btn warn" type="button" data-w="bioClr">Borrar coeficientes</button>' : ''}</div>`;
+  wizCard({ q: 'bio', title: '¿Cuánta biomasa estimada hay?', demo: it.demo, thumb: it.thumb, key, lines, extra,
+    warn: 'Estimación aproximada, no es una medición. El NDVI se satura en plantaciones densas y la biomasa depende de la edad y la especie del rodal; ' + (r ? 'el resultado vale lo que valgan los coeficientes ingresados, que deben venir de parcelas del mismo tipo de plantación.' : 'sin coeficientes de terreno no se informan toneladas.'),
+    dl: [['Biomasa CSV', bioCSV], ['Estadísticas CSV', statsCSV], [`Recorte GeoTIFF (6 bandas + ${gIdx()})`, exportGeoTIFF]],
+    onMap: () => { $('#vShow').checked = true; $('#vMode').value = 'IBI'; $('#vMode').onchange(); map.fitBounds(g.bounds, { padding: [20, 20] }); }, expT: '#aRun' });
+}
+function bioCSV() {
+  const b = WIZ.bio; if (!b) return toast('Calcule primero la biomasa.', 'warn');
+  const n = x => typeof x === 'number' ? (isFinite(x) ? String(+x.toFixed(4)).replace('.', ',') : '') : '"' + String(x ?? '').replace(/"/g, '""') + '"';
+  const L1 = ['parametro;valor', `aviso;${n('Estimación aproximada, no es una medición')}`, `escena;${n(b.escena)}`, `fecha;${n(b.fecha)}`, `ejemplo;${n(b.ejemplo ? 'sí' : 'no')}`, `ibi_media;${n(b.ibi_media)}`, `ha_con_dato;${n(b.ha_con_dato)}`];
+  b.ibi_ha.forEach(([k, v]) => L1.push(`ibi_ha_${n(k)};${n(v)}`));
+  if (b.media_t_ha != null) for (const k of ['a', 'b', 'min', 'unc', 'media_t_ha', 'p10', 'p90', 'area_ha', 'total_t', 'total_min_t', 'total_max_t']) L1.push(`${k};${n(b[k])}`);
+  downloadText('biomasa_estimada.csv', '﻿' + L1.join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* --- Despacho de preguntas y eventos --- */
+async function wizAsk(q, arg) {
+  if (WIZ.busy) return toast('El asistente sigue trabajando en la pregunta anterior.', 'info');
+  WIZ.busy = true; $$('#wiz .wq').forEach(b => { b.disabled = true; b.classList.toggle('on', b.dataset.q === q); });
+  try {
+    wizAoi();
+    if (q === 'hoy') await wizHoy(arg || WIZ_DAYS);
+    else if (q === 'cosecha') await wizCosecha(arg && arg.a, arg && arg.b);
+    else if (q === 'evol') await wizEvol();
+    else if (q === 'radar') await wizRadar();
+    else if (q === 'bio') await wizBio(arg);
+  } catch (e) { wizErr('No se pudo responder: ' + esc(e.message || String(e))); }
+  finally { WIZ.busy = false; $$('#wiz .wq').forEach(b => { b.disabled = false; }); wizSteps(); }
+}
+function wizOpenExpert(sel) {
+  const el = $(sel || '#p-sat'); if (!el) return;
+  const d = el.closest('details'); if (d) d.open = true;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (el.focus) el.focus({ preventScroll: true });
+}
+(() => {
+  $('#gIdx').innerHTML = Object.entries(IDX_BIZ).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  wizSetIdx(IDX_BIZ[store.get('g_idx', 'NDVI')] ? store.get('g_idx', 'NDVI') : 'NDVI');
+  $('#gIdx').onchange = () => {
+    const n = gIdx(); store.set('g_idx', n); wizSetIdx(n);
+    if (SAT.active && $('#cMode').value === 'off' && !['tc', 'fc', 'DELTA'].includes($('#vMode').value)) { $('#vIdx').value = n; $('#vIdx').onchange(); }
+    if (SAT.stats) runStats();
+    if (WIZ.last === 'hoy') wizHoyCard(); else if (WIZ.last === 'bio') wizBioCard();
+    wizSteps();
+  };
+  for (const s of ['#vIdx', '#cIdx', '#cIdx2', '#aIdx']) $(s).addEventListener('change', e => { const v = e.target.value; if (IDX_BIZ[v]) { $('#gIdx').value = v; $('#gIdx').title = IDX_INFO[v] ? IDX_INFO[v].f : ''; store.set('g_idx', v); wizSteps(); } });
+  $('#wiz').addEventListener('click', e => {
+    const q = e.target.closest('.wq');
+    if (q) { if (q.dataset.q === 'cosecha') { if (!WIZ.busy) { wizCosechaForm(); $$('#wiz .wq').forEach(b => b.classList.toggle('on', b === q)); } return; } $('#wizForm').innerHTML = ''; return wizAsk(q.dataset.q); }
+    const d = e.target.closest('[data-wd]'); if (d) { const f = WIZ.dl[+d.dataset.wd]; d.closest('.wmenu').hidden = true; if (f) f[1](); return; }
+    const b = e.target.closest('[data-w]'); if (!b) return;
+    const w = b.dataset.w;
+    if (w === 'cosechaGo') return wizAsk('cosecha', { a: $('#wzA').value, b: $('#wzB').value });
+    if (w === 'map') return WIZ.onMap && WIZ.onMap();
+    if (w === 'dl') { const m = b.parentNode.querySelector('.wmenu'); m.hidden = !m.hidden; return; }
+    if (w === 'exp') return wizOpenExpert(WIZ.expT);
+    if (w === 'h60') { $('#wizForm').innerHTML = ''; return wizAsk('hoy', WIZ_DAYS2); }
+    if (w === 'radar') { $('#wizForm').innerHTML = ''; return wizAsk('radar'); }
+    if (w === 'stop') { if (SAT.tsCtl) SAT.tsCtl.abort(); return; }
+    if (w === 'rvh' || w === 'rrvi') { $('#s1Mode').value = w === 'rvh' ? 'vh' : 'rvi'; return s1View(); }
+    if (w === 'aoiDraw') return wizDrawStart();
+    if (w === 'drawEnd') { if (DRAW.pts.length < 3) return toast('Faltan vértices: haga clic en al menos 3 puntos del mapa.', 'warn'); return setMode('normal'); }
+    if (w === 'drawCancel') { WIZ.drawing = false; DRAW.pts = []; drawSketch(); setMode('normal'); wizClearOut(); return; }
+    if (w === 'aoiSel' || w === 'aoiView') {
+      WIZ.src = null;
+      if (w === 'aoiSel' && !S.sel.size) return toast('No hay predios seleccionados. Seleccione uno en el mapa.', 'warn');
+      $$('input[name=aoiSrc]').forEach(r => { r.checked = r.value === (w === 'aoiSel' ? 'sel' : 'view'); }); refreshAoiDrawList();
+      try { setAOI(aoiFromChoice()); } catch (er) { toast(esc(er.message), 'warn'); } return;
+    }
+    if (w === 'bioCalc') {
+      const a = parseFloat($('#bzA').value), bb = parseFloat($('#bzB').value), mi = parseFloat($('#bzM').value), un = parseFloat($('#bzU').value);
+      if (!isFinite(a) || !isFinite(bb) || Math.abs(a) > 1e4 || Math.abs(bb) > 1e4) return toast('Ingrese a y b numéricos (de su regresión de inventario).', 'warn');
+      if (!(mi >= -1 && mi <= 1)) return toast('El NDVI mínimo debe estar entre −1 y 1.', 'warn');
+      if (!(un >= 0 && un <= 100)) return toast('La incertidumbre debe estar entre 0 y 100 %.', 'warn');
+      return wizAsk('bio', { a, b: bb, min: mi, unc: un });
+    }
+    if (w === 'bioClr') { store.set('bio_cal', null); return wizBioCard(); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.wdl')) $$('#wizOut .wmenu').forEach(m => { m.hidden = true; }); });
+  const ex = $('#expert'); ex.open = !!store.get('img_expert', false); ex.addEventListener('toggle', () => store.set('img_expert', ex.open));
+  wizSteps();
+})();
 /* ---------- 16b. Escenas a resolución nativa: despliegue por teselas, descarga del mosaico e índices por escena (v5.01) ---------- */
 map.createPane('satPaneB'); map.getPane('satPaneB').style.zIndex = 351; map.getPane('satPaneB').style.pointerEvents = 'none';
 const NAT_MAXPX = 25e6;
@@ -5806,7 +6399,7 @@ async function pngOf(sc, mode, name) {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.0.1 PLUS.\r\n`);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.2 PLUS.\r\n`);
   downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
 }
 
@@ -6627,7 +7220,7 @@ function execReport(C = opsCalc()) {
   const r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`, nd = '<i style="color:#888">sin datos</i>';
   const st = SAT.stats;
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte ejecutivo · GIS Gestión BIOMASA</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#1e2a22;max-width:860px;margin:24px auto;padding:0 18px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:2px solid #dcd4c2;padding-bottom:3px;margin-top:22px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e3ddd0;padding:5px 6px;text-align:left;vertical-align:top}th{width:42%;font-weight:600}.m{color:#66705f;font-size:12px}</style></head><body>
-<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.0.1 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
+<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.2 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
 <h2>Cobertura</h2><table>${r('Archivo', S.feats.length ? esc(S.src.name) : nd)}${r('Predios activos', S.feats.length ? fmt(C.n, 0) + ' de ' + fmt(S.feats.length, 0) + (anyFilter() ? ' (con filtros)' : '') : nd)}${r('Superficie', S.feats.length ? fmtHa(C.ha) : nd)}</table>
 <h2>Oferta y demanda</h2><table>${r('Oferta de biomasa', C.sup ? fmt(C.sup.tot, 0) + ' ton (' + esc(C.sup.src) + (C.sup.uf < 1 ? ', ' + fmt(C.sup.uf * 100, 0) + '% aprovechamiento' : '') + '; parámetros del usuario)' : nd)}${r('Demanda', C.dem != null ? fmt(C.dem, 0) + ' ton/mes (' + fmt(OPSD.demanda.rows.length, 0) + ' puntos, CSV ' + esc(OPSD.demanda.name) + ')' : nd)}${r('Meses de demanda cubiertos', C.months != null ? fmt(C.months, 1) : nd)}${r('Stock', C.st != null ? fmt(C.st, 0) + ' ton' : nd)}${r('Contratos vigentes', C.ct ? fmt(C.ct.n, 0) + ' (' + fmt(C.ct.vol, 0) + ' ton)' : nd)}</table>
 <h2>Industria y logística</h2><table>${r(`Plantas INFOR ≤ ${fmt(C.R, 0)} km`, S.feats.length ? fmt(C.near.length, 0) : nd)}${r('Producción declarada (suma de rangos INFOR)', C.near.length ? fmt(C.prod.min, 0) + ' – ' + (C.prod.open ? 'más de ' : '') + fmt(C.prod.max, 0) + ' ton' : nd)}${r('Planta más cercana', C.near.length ? esc(C.near[0].r[3][0]) + ' (' + fmt(C.near[0].d, 1) + ' km recta)' : nd)}${r('Distancia media a destino', C.dMean != null ? fmt(C.dMean, 1) + ' km recta (' + esc(C.nd.kind) + ')' : nd)}${r('Costo de transporte', C.cost ? '$ ' + fmt(C.cost.cost, 0) + ' (' + fmt(C.cost.tkm, 0) + ' ton·km)' : nd)}${r('Viajes', C.trips ? fmt(C.trips.v, 0) + ' de ' + fmt(C.trips.cap, 0) + ' ton' : nd)}</table>
@@ -6769,7 +7362,7 @@ setInterval(() => { if (ACL.on) applyACL(); }, 60000);   // vencimientos durante
 const AI = { url: store.get('ai_url', ''), busy: false };
 function aiContext() {
   const C = V6.lastCalc || opsCalc();
-  return { app: 'GIS Gestión BIOMASA v6.0.1 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
+  return { app: 'GIS Gestión BIOMASA v6.2 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
     plantas_por_tipo: Object.fromEntries(IND_CATS.map((c, k) => [c.name, C.near.filter(x => x.r[0] === k).length])), distancia_media_km: C.dMean, costo_transporte: C.cost ? Math.round(C.cost.cost) : null,
     escena: SAT.stats ? { fecha: isoDay(SAT.stats.date), ndvi_medio: SAT.stats.idx?.NDVI?.mean ?? null, ejemplo: !!SAT.stats.demo } : null };
 }
@@ -6873,8 +7466,985 @@ if (window.innerWidth <= 600 && !indCtl.getContainer().classList.contains('min')
 applyACL();
 
 
+/* =====================================================================================
+   20. DYNAMIC WORLD (v6.2): cobertura y uso de suelo a 10 m vía Google Earth Engine
+   Todo cálculo se ejecuta en Earth Engine con la cuenta Google del usuario (OAuth). Sin
+   conexión no se muestra ningún valor. Las combinaciones con índices son heurísticas
+   y se rotulan «Estimación sin calibrar».
+   ===================================================================================== */
+const DW_LIB = 'https://cdn.jsdelivr.net/npm/@google/earthengine@1.7.56/build/ee_api_js.js';
+LIB_SRI[DW_LIB] = 'sha384-fLxWJjAZuPqEZgAfkIAc0z+k3DXtikygGlgubXS+n8QrG/TEbW0VgyESwCRMi92b';
+const DW_START = '2015-06-27';             // primera imagen de Dynamic World
+const DW_CLS = [
+  { b: 'water', es: 'Agua', en: 'Water', c: '#419bdf' },
+  { b: 'trees', es: 'Árboles', en: 'Trees', c: '#397d49' },
+  { b: 'grass', es: 'Pastizal', en: 'Grass', c: '#88b053' },
+  { b: 'flooded_vegetation', es: 'Vegetación inundada', en: 'Flooded Vegetation', c: '#7a87c6' },
+  { b: 'crops', es: 'Cultivos', en: 'Crops', c: '#e49635' },
+  { b: 'shrub_and_scrub', es: 'Matorral', en: 'Shrub & Scrub', c: '#dfc35a' },
+  { b: 'built', es: 'Construido', en: 'Built Area', c: '#c4281b' },
+  { b: 'bare', es: 'Suelo desnudo', en: 'Bare Ground', c: '#a59b8f' },
+  { b: 'snow_and_ice', es: 'Nieve y hielo', en: 'Snow & Ice', c: '#b39fe1' },
+];
+const DW_BANDS = DW_CLS.map(c => c.b);
+const DW_MAIN = [1, 4, 5, 7, 6, 0];          // clases pedidas en las estadísticas: árboles, cultivos, matorral, suelo, construido, agua
+const DW_LV = [{ es: 'Muy baja', c: '#d73027' }, { es: 'Baja', c: '#fc8d59' }, { es: 'Media', c: '#fee08b' }, { es: 'Alta', c: '#91cf60' }, { es: 'Muy alta', c: '#1a9850' }];
+const DW_CHG = [
+  { k: 'loss', es: 'Pérdida de cobertura arbórea', c: '#d7191c' },
+  { k: 'gain', es: 'Ganancia de cobertura arbórea', c: '#1a9641' },
+  { k: 'crop', es: 'Expansión agrícola', c: '#e49635' },
+  { k: 'built', es: 'Nuevas superficies construidas', c: '#7b0c84' },
+  { k: 'bare', es: 'Suelo expuesto', c: '#8c510a' },
+  { k: 'rec', es: 'Áreas recuperadas', c: '#40c4ff' },
+  { k: 'road', es: 'Posibles caminos nuevos', c: '#111111' },
+];
+const DW_HV = [{ es: 'Cosecha probable', c: '#fdae61' }, { es: 'Cosecha confirmada', c: '#d7191c' }, { es: 'Recuperación postcosecha', c: '#66bd63' }];
+const DW_INT = ['Leve (ΔNDVI 0,20–0,30)', 'Moderada (0,30–0,45)', 'Fuerte (≥ 0,45)'];
+const DW_ST = [{ es: 'Estrés leve', c: '#fee08b' }, { es: 'Estrés moderado', c: '#f46d43' }, { es: 'Estrés severo', c: '#a50026' }];
+const DW_TILE_KM2 = 400, DW_MAX_KM2 = 20000, DW_MAX_IDX_KM2 = 2000, DW_MAX_MONTHS = 48, DW_TIMEOUT = 180000, DW_MAX_PRED = 300, DW_MAX_VEC = 1500;
+const DW_UNCAL = '<span class="dwUncal">Estimación sin calibrar</span>';
+const DW_SCOPE = 'https://www.googleapis.com/auth/earthengine.readonly';
+map.createPane('dwPane'); map.getPane('dwPane').style.zIndex = 355; map.getPane('dwPane').style.pointerEvents = 'none';
+const DW = {
+  st: 'off', project: '', aoi: null, aoiSeq: 0, run: 0, lyr: null, lyrB: null, blink: null, vis: new Set(DW_CLS.map((_, i) => i)),
+  aoiLyr: L.layerGroup().addTo(map), vecLyr: L.layerGroup().addTo(map), vecOff: new Set(), res: {}, charts: {}, mem: new Map(), pick: false, mock: null,
+  fileGeom: null, fileName: '', loginRes: null, loginRej: null, lastLayer: null,
+};
+
+/* ---------- 20.1 Validación de entradas (seguridad) ---------- */
+const DWV = {
+  project: s => /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(s),
+  client: s => /^\d{5,25}-[a-z0-9]{8,64}\.apps\.googleusercontent\.com$/.test(s),
+  date: s => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false; const t = Date.parse(s + 'T00:00:00Z'); return !isNaN(t) && isoDay(t) === s && s >= DW_START && t <= Date.now(); },
+  url: u => { try { const x = new URL(String(u).replace(/\{[xyz]\}/g, '0')); return x.protocol === 'https:' && x.hostname === 'earthengine.googleapis.com' && !x.username && !x.password && !x.port; } catch (e) { return false; } },
+  num: (v, lo, hi, def) => { const n = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : +v; return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; },
+};
+/** GeoJSON → geometría (Multi)Polygon validada: tipos, rangos lon/lat, anillos cerrados, límites de tamaño */
+function dwGeoFromJSON(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('El archivo no es un objeto GeoJSON.');
+  const polys = [];
+  const add = (g, d = 0) => {
+    if (!g || typeof g !== 'object' || d > 3) return;
+    if (g.type === 'Polygon' && Array.isArray(g.coordinates)) polys.push(g.coordinates);
+    else if (g.type === 'MultiPolygon' && Array.isArray(g.coordinates)) g.coordinates.forEach(c => polys.push(c));
+    else if (g.type === 'GeometryCollection' && Array.isArray(g.geometries)) g.geometries.forEach(x => add(x, d + 1));
+  };
+  if (o.type === 'FeatureCollection') {
+    if (!Array.isArray(o.features)) throw new Error('FeatureCollection sin lista «features».');
+    if (o.features.length > 5000) throw new Error('Demasiados elementos (más de 5.000).');
+    o.features.forEach(f => f && f.type === 'Feature' && add(f.geometry));
+  } else if (o.type === 'Feature') add(o.geometry); else add(o);
+  if (!polys.length) throw new Error('El GeoJSON no contiene polígonos.');
+  if (polys.length > 5000) throw new Error('Demasiados polígonos (más de 5.000).');
+  let nv = 0;
+  const clean = polys.map(p => {
+    if (!Array.isArray(p) || !p.length) throw new Error('Hay un polígono sin anillos.');
+    return p.map(r => {
+      if (!Array.isArray(r) || r.length < 4) throw new Error('Hay un anillo con menos de 4 vértices.');
+      const rr = r.map(c => {
+        if (!Array.isArray(c) || c.length < 2 || typeof c[0] !== 'number' || typeof c[1] !== 'number' || !isFinite(c[0]) || !isFinite(c[1]) || Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90)
+          throw new Error('Coordenadas no numéricas o fuera de rango. Se esperan grados WGS84 (longitud, latitud).');
+        return [c[0], c[1]];
+      });
+      const a = rr[0], b = rr[rr.length - 1]; if (a[0] !== b[0] || a[1] !== b[1]) throw new Error('Hay un anillo que no está cerrado.');
+      nv += rr.length; if (nv > 100000) throw new Error('Demasiados vértices (más de 100.000). Simplifique la geometría.');
+      return rr;
+    });
+  });
+  const geom = clean.length === 1 ? { type: 'Polygon', coordinates: clean[0] } : { type: 'MultiPolygon', coordinates: clean };
+  if (!validPolyGeom(geom)) throw new Error('La geometría de polígono no es válida.');
+  return geom;
+}
+
+/* ---------- 20.2 Utilidades ---------- */
+const dwEnd = s => isoDay(Date.parse(s + 'T00:00:00Z') + 864e5);    // filterDate excluye el extremo final
+const dwPct = (a, b) => b > 0 ? a / b * 100 : 0;
+const dwHa = v => v == null || !isFinite(v) ? '–' : fmt(v, v >= 100 ? 0 : v >= 10 ? 1 : 2);
+const dwYM = (ini, m) => { const d = new Date(ini + 'T00:00:00Z'); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m); return d.toISOString().slice(0, 7); };
+const dwErr = e => String((e && e.message) || e || 'error desconocido').slice(0, 400);
+function dwErrHint(m) {
+  if (/not registered|not been used|PERMISSION_DENIED|403|permission/i.test(m)) return ' Revise que el proyecto esté registrado para Earth Engine, que la Earth Engine API esté habilitada y que su cuenta tenga acceso al proyecto.';
+  if (/origin|redirect_uri|idpiframe|invalid_client|unregistered/i.test(m)) return ` Agregue el origen ${esc(location.origin)} en «Orígenes autorizados de JavaScript» del Client ID.`;
+  if (/access_denied|consent|interaction_required/i.test(m)) return ' Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en la pantalla de consentimiento OAuth del proyecto.';
+  if (/popup|closed/i.test(m)) return ' Permita ventanas emergentes para este sitio y vuelva a intentar.';
+  if (/quota|429|Too many/i.test(m)) return ' Earth Engine limitó las solicitudes: espere un minuto o reduzca el área.';
+  if (/memory|timed out|Computation timed out|too many pixels/i.test(m)) return ' El cálculo es muy pesado: reduzca el área, acorte las fechas o use una escala mayor.';
+  return '';
+}
+function dwStatus(kind, html) { const b = $('#dwConnSt'); b.className = 'dwSt ' + kind; b.innerHTML = html; $('#dwLogin').hidden = kind !== 'login'; $('#dwDisc').hidden = DW.st !== 'on'; }
+function dwProg(frac, msg) {
+  const p = $('#dwProg'); if (frac == null) { p.hidden = true; return; }
+  p.hidden = false; p.querySelector('i').style.width = Math.round(Math.max(0.03, Math.min(1, frac)) * 100) + '%'; p.querySelector('span').textContent = msg || '';
+}
+function dwNeed(idx) {
+  if (DW.st !== 'on') throw new Error('Conecte primero Google Earth Engine (sección 0).');
+  if (!DW.aoi) { dwSetAoi(dwAoiFromChoice()); }
+  if (idx && DW.aoi.area > DW_MAX_IDX_KM2 * 1e6) throw new Error(`Este análisis usa Sentinel-2 mensual y admite hasta ${fmt(DW_MAX_IDX_KM2, 0)} km². El área tiene ${fmt(DW.aoi.area / 1e6, 0)} km².`);
+}
+function dwScale(idx) {
+  const v = $('#dwScale').value; if (v !== 'auto') return +v;
+  const km2 = DW.aoi.area / 1e6;
+  if (!idx) return km2 <= 5000 ? 10 : 20;
+  return km2 <= 200 ? 10 : km2 <= 800 ? 20 : 30;
+}
+function dwDlBlob(name, blob) {
+  if (window.__v6 && aclDeny('export', 'descargar archivos')) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function dwPool(tasks, n) {
+  let i = 0; const err = [];
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => { while (i < tasks.length) { const k = i++; try { await tasks[k](); } catch (e) { err.push(e); } } }));
+  if (err.length) throw err[0];
+}
+
+/* ---------- 20.3 Caché local (memoria + localStorage, 7 días, solo resultados numéricos) ---------- */
+const dwHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
+function dwCKey(kind, extra) { return kind + '_' + dwHash(JSON.stringify([DW.project, DW.aoi.geom, extra])); }
+function dwCGet(k) {
+  if (DW.mem.has(k)) return DW.mem.get(k);
+  const v = store.get('dwc_' + k, null);
+  if (v && v.t && Date.now() - v.t < 7 * 864e5) { DW.mem.set(k, v.v); return v.v; }
+  return null;
+}
+function dwCSet(k, v) {
+  DW.mem.set(k, v); while (DW.mem.size > 60) DW.mem.delete(DW.mem.keys().next().value);
+  try {
+    if (JSON.stringify(v).length > 300000) return;
+    store.set('dwc_' + k, { t: Date.now(), v });
+    const ks = Object.keys(localStorage).filter(x => x.startsWith('tp4_dwc_'));
+    if (ks.length > 60) ks.map(x => { let t = 0; try { t = JSON.parse(localStorage.getItem(x)).t || 0; } catch (e) { } return [x, t]; })
+      .sort((a, b) => a[1] - b[1]).slice(0, ks.length - 60).forEach(([x]) => localStorage.removeItem(x));
+  } catch (e) { }
+}
+async function dwCached(kind, extra, fn) {
+  const k = dwCKey(kind, extra), c = dwCGet(k);
+  if (c) return Object.assign({}, c, { cache: true });
+  const v = await fn(); dwCSet(k, v); return Object.assign({}, v, { cache: false });
+}
+
+/* ---------- 20.4 Conexión a Earth Engine (OAuth del usuario; carga diferida de la librería) ---------- */
+const eeL = () => window.ee;
+function dwEval(obj, tag, run) {
+  if (DW.mock) return Promise.resolve().then(() => DW.mock(tag, obj)).then(r => { if (run != null && run !== DW.run) throw new Error('cancelado'); return r; });
+  return new Promise((res, rej) => {
+    const to = setTimeout(() => rej(new Error('Earth Engine no respondió en 3 minutos. Reduzca el área o el rango de fechas.')), DW_TIMEOUT);
+    obj.evaluate((r, e) => { clearTimeout(to); if (run != null && run !== DW.run) return rej(new Error('cancelado')); e ? rej(new Error(dwErr(e))) : res(r); });
+  });
+}
+async function dwMapUrl(img, vis) {
+  const m = DW.mock ? await DW.mock('map', img) : await new Promise((res, rej) => img.getMapId(vis, (r, e) => e ? rej(new Error(dwErr(e))) : res(r)));
+  const u = m && m.urlFormat;
+  if (!u || !DWV.url(u)) throw new Error('Earth Engine devolvió una URL de teselas no válida.');
+  return u;
+}
+async function dwConnect() {
+  const project = $('#dwProj').value.trim(), client = $('#dwClient').value.trim();
+  if (!DWV.project(project)) return dwStatus('err', 'ID de proyecto no válido: 6 a 30 caracteres, minúsculas, números y guiones, y debe empezar con una letra.');
+  if (!DWV.client(client)) return dwStatus('err', 'OAuth Client ID no válido: tiene la forma <code>123456-abc….apps.googleusercontent.com</code>.');
+  if (location.protocol === 'file:' && !DW.mock) return dwStatus('err', 'El inicio de sesión de Google no funciona con el archivo abierto desde el disco. Abra el tablero desde <b>https://jorgereke.github.io/Publico/</b> o desde un servidor local (http://localhost).');
+  store.set('dw_cfg', { project, client });
+  $('#dwConn').disabled = true;
+  try {
+    if (DW.mock) await DW.mock('auth', { project, client });
+    else {
+      dwStatus('run', 'Cargando la librería de Earth Engine (≈350 KB, solo la primera vez)…');
+      const ee = await loadLib(DW_LIB, 'ee');
+      dwStatus('run', 'Abriendo el inicio de sesión de Google…');
+      await new Promise((res, rej) => {
+        DW.loginRes = res; DW.loginRej = rej;
+        ee.data.authenticateViaOauth(client, res, e => rej(new Error(dwErr(e))), [DW_SCOPE],
+          () => dwStatus('login', 'Presione «Iniciar sesión con Google» y elija su cuenta registrada en Earth Engine.'), true);
+      });
+      dwStatus('run', 'Inicializando Earth Engine en el proyecto ' + esc(project) + '…');
+      await new Promise((res, rej) => ee.initialize(null, null, res, e => rej(new Error(dwErr(e))), null, project));
+    }
+    DW.project = project;
+    const ee = eeL(), t1 = isoDay(Date.now()), t0 = isoDay(Date.now() - 60 * 864e5);
+    const n = await dwEval(ee.ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(ee.Geometry.Point([-72.35, -37.47])).filterDate(t0, dwEnd(t1)).size(), 'diag');
+    DW.st = 'on';
+    dwStatus('ok', `Conectado a Earth Engine · proyecto <b>${esc(project)}</b>. Prueba: ${fmt(+n || 0, 0)} imágenes Dynamic World entre ${t0} y ${t1} sobre Los Ángeles (Biobío).`);
+    audit && audit('Dynamic World', 'Conexión a Earth Engine (' + project + ')');
+  } catch (e) {
+    DW.st = 'off'; dwStatus('err', 'No se pudo conectar: ' + esc(dwErr(e)) + dwErrHint(dwErr(e)));
+  } finally { $('#dwConn').disabled = false; dwPerf(); }
+}
+function dwDisconnect() {
+  try { if (!DW.mock && window.ee && ee.data && ee.data.clearAuthToken) ee.data.clearAuthToken(); } catch (e) { }
+  DW.st = 'off'; DW.run++; dwStopBlink(); dwRemoveLayer(); dwProg(null);
+  dwStatus('off', 'Desconectado. El token de acceso se borró de la memoria; el proyecto y el Client ID quedan guardados en este navegador.');
+}
+
+/* ---------- 20.5 Área de interés ---------- */
+function dwRefreshDraw() {
+  const polys = DRAW.items.filter(it => it.type === 'Polygon'), cur = $('#dwDraw').value;
+  $('#dwDraw').innerHTML = polys.length ? polys.map(it => `<option value="${it.id}">${esc(it.name)}</option>`).join('') : '<option value="">(no hay polígonos dibujados)</option>';
+  if (polys.some(p => String(p.id) === cur)) $('#dwDraw').value = cur;
+  const src = $('input[name=dwSrc]:checked').value;
+  $('#dwDraw').hidden = src !== 'draw'; $('#dwFileBtn').hidden = src !== 'file';
+}
+function dwAoiFromChoice() {
+  const src = $('input[name=dwSrc]:checked').value;
+  if (src === 'view') {
+    const b = map.getBounds();
+    const w = Math.max(b.getWest(), -180), e = Math.min(b.getEast(), 180), s = Math.max(b.getSouth(), -85), n = Math.min(b.getNorth(), 85);
+    return { src: 'Vista actual del mapa', geom: turf.bboxPolygon([w, s, e, n]).geometry };
+  }
+  if (src === 'draw') {
+    const it = DRAW.items.find(x => String(x.id) === $('#dwDraw').value && x.type === 'Polygon');
+    if (!it) throw new Error('No hay un polígono dibujado. Dibuje uno en la pestaña Dibujo.');
+    return { src: 'Polígono dibujado: ' + it.name, geom: dGeo(it).geometry };
+  }
+  if (src === 'sat') { if (!SAT.aoi) throw new Error('No hay un área definida en la pestaña Imágenes satelitales.'); return { src: 'Área de Imágenes: ' + SAT.aoi.src, geom: SAT.aoi.geom }; }
+  if (src === 'file') { if (!DW.fileGeom) throw new Error('Elija primero un archivo GeoJSON.'); return { src: 'GeoJSON: ' + DW.fileName, geom: DW.fileGeom }; }
+  if (!S.sel.size) throw new Error('No hay predios seleccionados. Seleccione uno o más predios en el mapa.');
+  const idx = [...S.sel].slice(0, 2000);
+  const ok = idx.filter(i => S.feats[i] && validPolyGeom(S.feats[i].geometry));
+  if (!ok.length) throw new Error('Los predios seleccionados no tienen geometría de polígono válida.');
+  const feats = ok.map(i => S.feats[i]);
+  let geom = feats[0].geometry;
+  if (feats.length > 1) {
+    try { geom = turf.union(turf.featureCollection(feats.map(f => turf.feature(f.geometry)))).geometry; }
+    catch (e) { geom = { type: 'MultiPolygon', coordinates: feats.flatMap(f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) }; }
+  }
+  return { src: ok.length === 1 ? 'Predio ' + fullLabel(ok[0]) : `${fmt(ok.length, 0)} predios seleccionados`, geom, preds: ok.slice(0, DW_MAX_PRED).map(i => ({ i, name: fullLabel(i), geom: S.feats[i].geometry })), nSel: idx.length };
+}
+function dwSetAoi(a) {
+  if (!a || !validPolyGeom(a.geom)) throw new Error('La geometría del área no es válida.');
+  const f = turf.feature(a.geom), area = turf.area(f);
+  if (!(area >= 1000)) throw new Error('El área es demasiado pequeña (menos de 0,1 ha).');
+  if (area > DW_MAX_KM2 * 1e6) throw new Error(`El área supera ${fmt(DW_MAX_KM2, 0)} km² (${fmt(area / 1e6, 0)} km²). Acerque el mapa o use un polígono.`);
+  let nv = 0; ringsOf(a.geom).forEach(r => { nv += r.length; });
+  let geom = a.geom, simp = false;
+  if (nv > 3000) { try { const g2 = turf.simplify(f, { tolerance: 0.00003, highQuality: false }).geometry; if (validPolyGeom(g2)) { geom = g2; simp = true; } } catch (e) { } }   // solicitudes livianas a Earth Engine
+  DW.run++; dwStopBlink();
+  DW.aoi = { ...a, geom, id: ++DW.aoiSeq, area, bbox: turf.bbox(f), c: turf.centroid(f).geometry.coordinates, nv, simp };
+  DW.res = {}; dwRemoveLayer(); DW.vecLyr.clearLayers(); dwRenderAll();
+  DW.aoiLyr.clearLayers();
+  L.geoJSON(f, { style: { color: '#ff00c8', weight: 2.5, dashArray: '6 4', fill: false }, interactive: false }).addTo(DW.aoiLyr);
+  dwRenderAoi();
+}
+function dwPeriods() {
+  const ini = $('#dwIni').value, fin = $('#dwFin').value, win = Math.round(DWV.num($('#dwWin').value, 15, 365, 90));
+  if (!DWV.date(ini) || !DWV.date(fin)) throw new Error(`Fechas no válidas: use fechas entre ${DW_START} (inicio de Dynamic World) y hoy.`);
+  const D = 864e5, t0 = Date.parse(ini + 'T00:00:00Z'), t1 = Date.parse(fin + 'T00:00:00Z');
+  if (t1 - t0 < (2 * win - 1) * D) throw new Error(`La fecha final debe estar al menos ${2 * win} días después de la inicial (dos ventanas de ${win} días sin traslape).`);
+  const d0 = new Date(t0), d1 = new Date(t1), months = (d1.getUTCFullYear() - d0.getUTCFullYear()) * 12 + d1.getUTCMonth() - d0.getUTCMonth() + 1;
+  return { ini, fin, win, months, A: { from: ini, to: isoDay(t0 + (win - 1) * D) }, B: { from: isoDay(t1 - (win - 1) * D), to: fin } };
+}
+function dwRenderAoi() {
+  const A = DW.aoi; if (!A) { $('#dwAoiInfo').innerHTML = 'Sin área. Elija una opción y presione «Definir área».'; return; }
+  let per = ''; try { const P = dwPeriods(); per = `<b>Período inicial</b><span>${P.A.from} a ${P.A.to}</span><b>Período final</b><span>${P.B.from} a ${P.B.to}</span><b>Meses en el rango</b><span>${fmt(P.months, 0)}</span>`; } catch (e) { per = `<b>Fechas</b><span class="neg">${esc(e.message)}</span>`; }
+  const mt = DW.res.meta;
+  $('#dwAoiInfo').innerHTML = `<div><b>${esc(A.src)}</b></div><div class="aoiinfo">
+    <b>Superficie total</b><span>${fmtHa(A.area / 1e4)}${A.preds && A.preds.length > 1 ? ` · ${fmt(A.preds.length, 0)} predios` : ''}</span>
+    <b>Bounding box</b><span>O ${fmt(A.bbox[0], 5)} · S ${fmt(A.bbox[1], 5)} · E ${fmt(A.bbox[2], 5)} · N ${fmt(A.bbox[3], 5)}</span>
+    <b>Coordenadas (centroide)</b><span>${fmt(A.c[1], 5)}, ${fmt(A.c[0], 5)} (lat, lon WGS84)</span>
+    ${per}
+    <b>Fecha de análisis</b><span>${mt ? `${fmt(mt.B.n, 0)} imágenes en el período final (${esc(mt.B.d0 || '–')} a ${esc(mt.B.d1 || '–')}) · ${fmt(mt.A.n, 0)} en el inicial (${esc(mt.A.d0 || '–')} a ${esc(mt.A.d1 || '–')})` : 'se informa al calcular (fechas reales de las imágenes usadas)'}</span>
+    ${A.simp ? `<b>Geometría</b><span>simplificada (±3 m) para Earth Engine: ${fmt(A.nv, 0)} vértices originales</span>` : ''}
+    ${A.nSel > DW_MAX_PRED ? `<b>Aviso</b><span>${fmt(A.nSel, 0)} predios seleccionados: la tabla por predio usa los primeros ${DW_MAX_PRED}.</span>` : ''}</div>`;
+}
+function dwRenderAll() { ['#dwPixOut', '#dwConfOut', '#dwStatsOut', '#dwPredOut', '#dwCmpOut', '#dwChgOut', '#dwHarvOut', '#dwBioOut', '#dwStressOut', '#dwSerOut'].forEach(id => { $(id).innerHTML = ''; }); Object.keys(DW.charts).forEach(k => { DW.charts[k].destroy(); delete DW.charts[k]; $('#' + k).hidden = true; }); dwLegend(); dwExec(); dwPerf(); }
+
+/* ---------- 20.6 Expresiones Earth Engine ---------- */
+const eeG = g => eeL().Geometry(g, null, false);
+function dwCol(g, p) { return eeL().ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(p.from, dwEnd(p.to)); }
+function dwComp(g, p) { const c = dwCol(g, p); return { col: c, label: c.select('label').mode().rename('label').toInt(), probs: c.select(DW_BANDS).mean() }; }
+function dwMeta(g, p) {
+  const ee = eeL(), c = dwCol(g, p);
+  return ee.Dictionary({ n: c.size(), t0: c.aggregate_min('system:time_start'), t1: c.aggregate_max('system:time_start') });
+}
+/** Índices Sentinel-2 L2A armonizado con máscara Cloud Score+ (cs_cdf ≥ 0,6) */
+function dwS2(g, from, to) {
+  const ee = eeL();
+  const cs = ee.ImageCollection('GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED');
+  return ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED').filterBounds(g).filterDate(from, to).filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 85))
+    .linkCollection(cs, ['cs_cdf']).map(function (im) {
+      const s = im.select(['B2', 'B3', 'B4', 'B8', 'B11']).divide(10000);
+      const v = { N: s.select('B8'), R: s.select('B4'), G: s.select('B3'), B: s.select('B2') };
+      const ndvi = s.normalizedDifference(['B8', 'B4']).rename('NDVI');
+      const evi = s.expression('2.5 * (N - R) / (N + 6 * R - 7.5 * B + 1)', v).clamp(-1, 1).rename('EVI');
+      const gci = s.expression('N / G - 1', v).clamp(-1, 20).rename('GCI');
+      const msavi = s.expression('(2 * N + 1 - sqrt((2 * N + 1) ** 2 - 8 * (N - R))) / 2', v).rename('MSAVI');
+      const ndmi = s.normalizedDifference(['B8', 'B11']).rename('NDMI');
+      return ee.Image.cat([ndvi, evi, gci, msavi, ndmi]).updateMask(im.select('cs_cdf').gte(0.6)).copyProperties(im, ['system:time_start']);
+    });
+}
+const dwAreaImg = band => eeL().Image.pixelArea().divide(10000).rename('ha').addBands(band.rename('g').toInt());
+function dwGroupSum(img, g, scale) {
+  const ee = eeL();
+  return img.reduceRegion({ reducer: ee.Reducer.sum().group({ groupField: 1, groupName: 'g' }), geometry: g, scale, maxPixels: 1e10, tileScale: 4 });
+}
+const dwMerge = rs => { const o = {}; rs.forEach(r => ((r && r.groups) || []).forEach(x => { o[x.g] = (o[x.g] || 0) + (+x.sum || 0); })); return o; };
+/** Procesamiento por teselas: divide el área en celdas de ≤ 400 km² y consulta 3 a la vez, con avance progresivo */
+function dwParts(geom) {
+  const f = turf.feature(geom), km2 = turf.area(f) / 1e6;
+  if (km2 <= DW_TILE_KM2) return [geom];
+  const bb = turf.bbox(f), n = Math.min(8, Math.ceil(Math.sqrt(km2 / DW_TILE_KM2))), dx = (bb[2] - bb[0]) / n, dy = (bb[3] - bb[1]) / n, out = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const cell = turf.bboxPolygon([bb[0] + i * dx, bb[1] + j * dy, bb[0] + (i + 1) * dx, bb[1] + (j + 1) * dy]);
+    let g = null; try { const x = turf.intersect(turf.featureCollection([cell, f])); g = x && x.geometry; } catch (e) { g = null; }
+    if (g && validPolyGeom(g) && turf.area(g) > 100) out.push(g);
+  }
+  return out.length ? out : [geom];
+}
+async function dwByParts(label, tag, mk, run, onPart) {
+  const parts = dwParts(DW.aoi.geom), out = []; let done = 0;
+  dwProg(0, `${label}: ${parts.length > 1 ? `procesando ${parts.length} teselas…` : 'calculando en Earth Engine…'}`);
+  await dwPool(parts.map((g, i) => async () => {
+    out[i] = await dwEval(mk(eeG(g)), tag, run); done++;
+    dwProg(done / parts.length, `${label}: ${parts.length > 1 ? `tesela ${done} de ${parts.length}` : 'listo'}`);
+    if (onPart && parts.length > 1) onPart(out.filter(Boolean), done, parts.length);
+  }), 3);
+  return { out, n: parts.length };
+}
+/** Ejecuta una acción con avance, cancelación y errores legibles */
+async function dwTask(name, fn) {
+  try { await fn(); }
+  catch (e) { const m = dwErr(e); if (m !== 'cancelado') toast(esc(name + ': ' + m) + dwErrHint(m), 'warn', 9000); }
+  finally { dwProg(null); dwExec(); dwPerf(); }
+}
+async function dwMeta2(P, run) {
+  if (DW.res.meta && DW.res.meta.key === JSON.stringify([P.A, P.B])) return DW.res.meta;
+  const ee = eeL(), g = eeG(DW.aoi.geom);
+  const r = await dwEval(ee.Dictionary({ A: dwMeta(g, P.A), B: dwMeta(g, P.B) }), 'meta', run);
+  const fx = o => ({ n: +o.n || 0, d0: o.t0 ? isoDay(o.t0) : null, d1: o.t1 ? isoDay(o.t1) : null });
+  DW.res.meta = { key: JSON.stringify([P.A, P.B]), A: fx(r.A || {}), B: fx(r.B || {}) };
+  dwRenderAoi();
+  return DW.res.meta;
+}
+function dwNeedImgs(meta, pk) { if (!meta[pk].n) throw new Error(`No hay imágenes Dynamic World en el período ${pk === 'A' ? 'inicial' : 'final'} sobre el área. Amplíe la ventana o cambie las fechas.`); }
+
+/* ---------- 20.7 Capa Dynamic World y leyenda dinámica ---------- */
+function dwLegend() {
+  const st = DW.res.statsB, tot = st ? Object.values(st.ha).reduce((a, b) => a + b, 0) : 0;
+  $('#dwLegend').innerHTML = DW_CLS.map((c, i) => `<label class="${DW.vis.has(i) ? '' : 'off'}"><input type="checkbox" data-dwc="${i}" ${DW.vis.has(i) ? 'checked' : ''}><span class="dwSw" style="background:${c.c}"></span><span>${c.es} <i class="muted">(${c.en})</i></span><em>${st ? dwHa(st.ha[i] || 0) + ' ha · ' + fmt(dwPct(st.ha[i] || 0, tot), 1) + ' %' : ''}</em></label>`).join('')
+    + (st ? `<div class="dwNote">Superficies del período final (${st.p.from} a ${st.p.to}).</div>` : '');
+}
+function dwRemoveLayer() { if (DW.lyr) { map.removeLayer(DW.lyr); DW.lyr = null; } if (DW.lyrB) { map.removeLayer(DW.lyrB); DW.lyrB = null; } $('#dwLayerInfo').innerHTML = ''; }
+const dwOpacity = () => 1 - DWV.num($('#dwOp').value, 0, 95, 20) / 100;
+function dwTile(url) { return L.tileLayer(url, { pane: 'dwPane', opacity: dwOpacity(), maxZoom: 22, maxNativeZoom: 17, attribution: 'Dynamic World V1 © Google/WRI (CC-BY 4.0)' }); }
+/** Imagen visualizada (RGB 8 bits) según la representación elegida */
+function dwVisImg(mode, pk, kCls) {
+  const ee = eeL(), P = dwPeriods(), g = eeG(DW.aoi.geom), c = dwComp(g, P[pk]), pal = DW_CLS.map(x => x.c.slice(1));
+  const on = [...DW.vis].sort((a, b) => a - b);
+  const mask = on.length === DW_CLS.length ? null : c.label.remap(on, on.map(() => 1), 0);
+  const mp = () => c.probs.reduce(ee.Reducer.max());
+  let img;
+  if (mode === 'shade') img = c.label.visualize({ min: 0, max: 8, palette: pal }).multiply(mp().unitScale(0.2, 1).clamp(0, 1).multiply(0.65).add(0.35)).toByte();
+  else if (mode === 'conf') img = mp().multiply(5).floor().clamp(0, 4).visualize({ min: 0, max: 4, palette: DW_LV.map(x => x.c.slice(1)) });
+  else if (mode === 'prob') img = c.probs.select(DW_CLS[kCls].b).visualize({ min: 0, max: 1, palette: ['ffffff', DW_CLS[kCls].c.slice(1)] });
+  else img = c.label.visualize({ min: 0, max: 8, palette: pal });
+  if (mask && mode !== 'prob') img = img.updateMask(mask);
+  return { img: img.clip(g), p: P[pk] };
+}
+async function dwShowLayer(pk) {
+  await dwTask('Capa Dynamic World', async () => {
+    dwNeed(); const run = DW.run, P = dwPeriods(); pk = pk || $('#dwLPer').value; $('#dwLPer').value = pk;
+    if (!DW.vis.size) { dwRemoveLayer(); throw new Error('No hay clases activas en la leyenda.'); }
+    const meta = await dwMeta2(P, run); dwNeedImgs(meta, pk);
+    const mode = $('#dwLMode').value, k = +$('#dwLCls').value || 0;
+    dwProg(0.3, 'Preparando teselas en Earth Engine…');
+    const { img, p } = dwVisImg(mode, pk, k);
+    const url = await dwMapUrl(img, { min: 0, max: 255 });
+    if (run !== DW.run) return;
+    dwStopBlink(); dwRemoveLayer(); DW.lyr = dwTile(url).addTo(map);
+    DW.lastLayer = { mode, pk, k, p };
+    const what = { cls: 'Clase dominante (moda de las imágenes del período)', shade: 'Clase dominante, más oscura cuanto menor la probabilidad', conf: 'Nivel de confianza de la clase dominante', prob: 'Probabilidad de ' + DW_CLS[k].es }[mode];
+    $('#dwLayerInfo').innerHTML = `${esc(what)} · ${pk === 'A' ? 'período inicial' : 'período final'} ${p.from} a ${p.to} · ${fmt(meta[pk].n, 0)} imágenes. Las teselas se generan en Earth Engine solo para la zona visible.`
+      + (mode === 'conf' ? '<div class="dwLeg">' + DW_LV.map((l, i) => `<label><span></span><span class="dwSw" style="background:${l.c}"></span><span>${l.es} (${fmt(i * 0.2, 1)}–${fmt(i * 0.2 + 0.2, 1)})</span><em></em></label>`).join('') + '</div>' : '');
+  });
+}
+function dwStopBlink() { if (DW.blink) { clearInterval(DW.blink); DW.blink = null; $('#dwBlink').classList.remove('on'); } if (DW.lyrB) { map.removeLayer(DW.lyrB); DW.lyrB = null; } }
+async function dwStartBlink() {
+  if (DW.blink) { dwStopBlink(); return; }
+  await dwTask('Alternar períodos', async () => {
+    dwNeed(); const run = DW.run, P = dwPeriods(), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'A'); dwNeedImgs(meta, 'B');
+    const mode = $('#dwLMode').value, k = +$('#dwLCls').value || 0;
+    dwProg(0.3, 'Preparando teselas de ambos períodos…');
+    const [ua, ub] = await Promise.all(['A', 'B'].map(pk => dwMapUrl(dwVisImg(mode, pk, k).img, { min: 0, max: 255 })));
+    if (run !== DW.run) return;
+    dwRemoveLayer(); DW.lyr = dwTile(ua).addTo(map); DW.lyrB = dwTile(ub).addTo(map);
+    let showB = true; const op = dwOpacity();
+    const set = () => { DW.lyr.setOpacity(showB ? 0 : op); DW.lyrB.setOpacity(showB ? op : 0); $('#dwLayerInfo').innerHTML = `Alternando: <b>${showB ? 'período final ' + P.B.from + ' a ' + P.B.to : 'período inicial ' + P.A.from + ' a ' + P.A.to}</b>. Presione «⇄ Alternar» para detener.`; };
+    set(); DW.blink = setInterval(() => { showB = !showB; set(); }, 1500); $('#dwBlink').classList.add('on');
+  });
+}
+
+/* ---------- 20.8 Probabilidad, confianza y consulta de píxel ---------- */
+async function dwPixel(ll) {
+  DW.pick = false; document.body.classList.remove('dwPicking'); $('#dwPick').classList.remove('on');
+  await dwTask('Consulta de píxel', async () => {
+    dwNeed(); const run = DW.run, ee = eeL(), P = dwPeriods(), p = P[$('#dwLPer').value];
+    if (!isFinite(ll.lat) || !isFinite(ll.lng) || Math.abs(ll.lat) > 90 || Math.abs(ll.lng) > 180) throw new Error('Coordenada no válida.');
+    const pt = ee.Geometry.Point([ll.lng, ll.lat]), c = dwComp(pt, p);
+    dwProg(0.4, 'Consultando el píxel en Earth Engine…');
+    const r = await dwEval(ee.Dictionary({ n: c.col.size(), v: c.probs.addBands(c.label).reduceRegion({ reducer: ee.Reducer.first(), geometry: pt, scale: 10 }) }), 'pix', run);
+    const v = (r && r.v) || {};
+    if (!r || !r.n || v.label == null) { $('#dwPixOut').innerHTML = `<div class="dwPix">Sin dato Dynamic World en ${fmt(ll.lat, 5)}, ${fmt(ll.lng, 5)} entre ${p.from} y ${p.to} (nubes o fuera de cobertura).</div>`; return; }
+    const pr = DW_CLS.map((c2, i) => ({ i, p: +v[c2.b] || 0 })).sort((a, b) => b.p - a.p), top = pr[0], lv = Math.min(4, Math.floor(top.p * 5));
+    const dom = DW_CLS[+v.label];
+    $('#dwPixOut').innerHTML = `<div class="dwPix"><b>Píxel ${fmt(ll.lat, 5)}, ${fmt(ll.lng, 5)}</b> · ${p.from} a ${p.to} · ${fmt(r.n, 0)} imágenes<br>
+      Clase dominante (moda): <b style="color:${dom.c}">${dom.es}</b> · Mayor probabilidad media: <b>${DW_CLS[top.i].es} ${fmt(top.p * 100, 0)} %</b> · Confianza: <b>${DW_LV[lv].es}</b>
+      <table class="dwTbl">${pr.map(x => `<tr><td>${DW_CLS[x.i].es}</td><td style="width:55%"><span class="dwPbar" style="width:${Math.round(x.p * 100)}%;background:${DW_CLS[x.i].c}"></span></td><td>${fmt(x.p * 100, 1)} %</td></tr>`).join('')}</table>
+      <div class="dwNote">La moda (clase más frecuente) puede diferir de la clase con mayor probabilidad media cuando el píxel cambia dentro del período.</div></div>`;
+  });
+}
+async function dwConfidence() {
+  await dwTask('Confianza', async () => {
+    dwNeed(); const run = DW.run, ee = eeL(), P = dwPeriods(), sc = dwScale(); const meta = await dwMeta2(P, run); dwNeedImgs(meta, 'B');
+    const r = await dwCached('conf', [P.B, sc], async () => {
+      const { out } = await dwByParts('Confianza', 'conf', g => {
+        const c = dwComp(g, P.B), mp = c.probs.reduce(ee.Reducer.max()).rename('p');
+        return ee.Dictionary({ grp: dwGroupSum(dwAreaImg(mp.multiply(5).floor().clamp(0, 4)), g, sc), m: mp.reduceRegion({ reducer: ee.Reducer.mean(), geometry: g, scale: sc, maxPixels: 1e10, tileScale: 4 }).get('p') });
+      }, run);
+      const ha = dwMerge(out.map(o => o && o.grp)); let w = 0, s = 0;
+      out.forEach(o => { if (!o || o.m == null) return; const h = ((o.grp && o.grp.groups) || []).reduce((a, x) => a + (+x.sum || 0), 0); w += h; s += o.m * h; });
+      return { p: P.B, ha, mean: w ? s / w : null, scale: sc };
+    });
+    DW.res.conf = r;
+    const tot = Object.values(r.ha).reduce((a, b) => a + b, 0);
+    $('#dwConfOut').innerHTML = `<table class="dwTbl"><thead><tr><th>Nivel de confianza</th><th>Probabilidad</th><th>ha</th><th>%</th></tr></thead><tbody>${DW_LV.map((l, i) => `<tr><td><span class="dwSw" style="display:inline-block;background:${l.c}"></span> ${l.es}</td><td>${fmt(i * 0.2, 1)}–${fmt(i * 0.2 + 0.2, 1)}</td><td>${dwHa(r.ha[i] || 0)}</td><td>${fmt(dwPct(r.ha[i] || 0, tot), 1)}</td></tr>`).join('')}</tbody></table>
+      <div class="dwNote">Probabilidad media de la clase dominante: <b>${r.mean == null ? '–' : fmt(r.mean * 100, 1) + ' %'}</b> · período ${r.p.from} a ${r.p.to} · escala ${r.scale} m${r.cache ? ' · desde caché local' : ''}. La confianza es la probabilidad media (del modelo Dynamic World) de la clase más probable; no es una exactitud validada en terreno.</div>`;
+  });
+}
+
+/* ---------- 20.9 Estadísticas por clase y por predio ---------- */
+async function dwClassStats(p, sc, run, label) {
+  return dwCached('cls', [p, sc], async () => {
+    const { out, n } = await dwByParts(label || 'Superficies por clase', 'cls', g => dwGroupSum(dwAreaImg(dwComp(g, p).label), g, sc), run,
+      parts => { if (label === 'Superficies por clase') dwStatsRender({ p, ha: dwMerge(parts), scale: sc, partial: true }); });
+    return { p, ha: dwMerge(out), scale: sc, parts: n };
+  });
+}
+function dwChart(id, cfg) { if (DW.charts[id]) DW.charts[id].destroy(); const cv = $('#' + id); cv.hidden = false; DW.charts[id] = new Chart(cv, cfg); return DW.charts[id]; }
+function dwStatsRender(r) {
+  const totAoi = DW.aoi.area / 1e4, tot = Object.values(r.ha).reduce((a, b) => a + b, 0), order = [...DW_MAIN, 2, 3, 8];
+  $('#dwStatsOut').innerHTML = `<table class="dwTbl"><thead><tr><th>Clase</th><th>ha</th><th>% del área con dato</th></tr></thead><tbody>${order.map(i => `<tr class="${DW_MAIN.includes(i) ? 'hl' : ''}"><td><span class="dwSw" style="display:inline-block;background:${DW_CLS[i].c}"></span> ${i === 1 ? 'Superficie árboles' : i === 4 ? 'Superficie cultivos' : i === 5 ? 'Superficie matorral' : i === 7 ? 'Superficie suelo desnudo' : i === 6 ? 'Superficie construida' : i === 0 ? 'Superficie agua' : DW_CLS[i].es}</td><td>${dwHa(r.ha[i] || 0)}</td><td>${fmt(dwPct(r.ha[i] || 0, tot), 1)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Con dato</td><td>${dwHa(tot)}</td><td>${fmt(dwPct(tot, totAoi), 1)} % del área</td></tr></tfoot></table>
+    <div class="dwNote">${r.partial ? '<b>Cálculo en curso (resultado parcial por teselas)…</b> ' : ''}Período final ${r.p.from} a ${r.p.to} · clase = moda de las imágenes · escala ${r.scale} m${r.cache ? ' · desde caché local' : ''}. «Sin dato» (${dwHa(Math.max(0, totAoi - tot))} ha) = píxeles sin imagen válida en el período.</div>`;
+  const lab = order.map(i => DW_CLS[i].es), dat = order.map(i => +(r.ha[i] || 0).toFixed(2)), col = order.map(i => DW_CLS[i].c);
+  dwChart('dwChPie', { type: 'doughnut', data: { labels: lab, datasets: [{ data: dat, backgroundColor: col }] }, options: { animation: false, plugins: { legend: { display: false }, title: { display: true, text: 'Distribución (ha)' } } } });
+  dwChart('dwChBar', { type: 'bar', data: { labels: lab, datasets: [{ data: order.map(i => +dwPct(r.ha[i] || 0, tot).toFixed(2)), backgroundColor: col }] }, options: { animation: false, indexAxis: 'y', plugins: { legend: { display: false }, title: { display: true, text: '% del área con dato' } } } });
+}
+async function dwStats() {
+  await dwTask('Superficies', async () => {
+    dwNeed(); const run = DW.run, P = dwPeriods(), sc = dwScale(), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'B');
+    const r = await dwClassStats(P.B, sc, run, 'Superficies por clase');
+    DW.res.statsB = r; dwStatsRender(r); dwLegend();
+  });
+}
+async function dwPredStats() {
+  await dwTask('Tabla por predio', async () => {
+    dwNeed(); const preds = DW.aoi.preds;
+    if (!preds || !preds.length) throw new Error('El área no viene de predios seleccionados. Elija «Predio(s) seleccionado(s)» y presione «Definir área».');
+    const run = DW.run, ee = eeL(), P = dwPeriods(), sc = dwScale(), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'B');
+    const r = await dwCached('pred', [P.B, sc, preds.map(x => x.i)], async () => {
+      const rows = [], B = 50;
+      for (let k = 0; k < preds.length; k += B) {
+        const chunk = preds.slice(k, k + B);
+        const fc = ee.FeatureCollection(chunk.map(x => ee.Feature(eeG(x.geom), { i: x.i })));
+        const c = dwComp(fc.geometry(), P.B), pa = ee.Image.pixelArea().divide(10000);
+        const img = ee.Image.cat(DW_CLS.map((cl, j) => pa.updateMask(c.label.eq(j)).rename(cl.b)));
+        const res = await dwEval(img.reduceRegions({ collection: fc, reducer: ee.Reducer.sum(), scale: sc, tileScale: 4 }).select(['i'].concat(DW_BANDS), null, false), 'pred', run);
+        ((res && res.features) || []).forEach(f => rows.push(f.properties));
+        dwProg(Math.min(1, (k + B) / preds.length), `Tabla por predio: ${fmt(Math.min(k + B, preds.length), 0)} de ${fmt(preds.length, 0)}`);
+      }
+      return { p: P.B, rows, scale: sc };
+    });
+    DW.res.pred = r;
+    const nm = new Map(preds.map(x => [x.i, x.name]));
+    $('#dwPredOut').innerHTML = `<h3 class="small" style="margin:8px 0 2px">Superficie por predio (ha) · ${r.p.from} a ${r.p.to}</h3><div style="max-height:320px;overflow:auto"><table class="dwTbl"><thead><tr><th>Predio</th>${DW_MAIN.map(i => `<th>${DW_CLS[i].es}</th>`).join('')}<th>% árboles</th></tr></thead><tbody>${r.rows.map(x => {
+      const tot = DW_BANDS.reduce((a, b) => a + (+x[b] || 0), 0);
+      return `<tr><td>${esc(nm.get(x.i) || ('#' + x.i))}</td>${DW_MAIN.map(i => `<td>${dwHa(+x[DW_CLS[i].b] || 0)}</td>`).join('')}<td>${fmt(dwPct(+x.trees || 0, tot), 1)}</td></tr>`;
+    }).join('')}</tbody></table></div><div class="dwNote">Escala ${r.scale} m${r.cache ? ' · desde caché local' : ''}. Un píxel que toca dos predios vecinos se cuenta en ambos.</div>`;
+  });
+}
+
+/* ---------- 20.10 Evolución temporal (período inicial vs final) ---------- */
+async function dwCompare() {
+  await dwTask('Evolución temporal', async () => {
+    dwNeed(); const run = DW.run, P = dwPeriods(), sc = dwScale(), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'A'); dwNeedImgs(meta, 'B');
+    const a = await dwClassStats(P.A, sc, run, 'Período inicial'), b = await dwClassStats(P.B, sc, run, 'Período final');
+    DW.res.statsA = a; DW.res.statsB = b; dwLegend(); dwStatsRender(b);
+    const ta = Object.values(a.ha).reduce((x, y) => x + y, 0), tb = Object.values(b.ha).reduce((x, y) => x + y, 0), order = [...DW_MAIN, 2, 3, 8];
+    DW.res.cmp = order.map(i => ({ i, a: a.ha[i] || 0, b: b.ha[i] || 0 }));
+    $('#dwCmpOut').innerHTML = `<table class="dwTbl"><thead><tr><th>Clase</th><th>Inicial ha</th><th>Final ha</th><th>Δ ha</th><th>Δ %</th></tr></thead><tbody>${DW.res.cmp.map(x => { const d = x.b - x.a; return `<tr class="${DW_MAIN.includes(x.i) ? 'hl' : ''}"><td>${DW_CLS[x.i].es}</td><td>${dwHa(x.a)}</td><td>${dwHa(x.b)}</td><td class="${d < 0 ? 'neg' : d > 0 ? 'pos' : ''}">${d > 0 ? '+' : ''}${dwHa(d)}</td><td>${x.a > 0 ? (d > 0 ? '+' : '') + fmt(d / x.a * 100, 1) : '–'}</td></tr>`; }).join('')}</tbody></table>
+      <div class="dwNote">Inicial ${P.A.from} a ${P.A.to} (${fmt(meta.A.n, 0)} imágenes, ${dwHa(ta)} ha con dato) · Final ${P.B.from} a ${P.B.to} (${fmt(meta.B.n, 0)} imágenes, ${dwHa(tb)} ha con dato). Si la superficie con dato difiere mucho entre períodos, compare los porcentajes y no las hectáreas.</div>`;
+    dwChart('dwChCmp', { type: 'bar', data: { labels: order.map(i => DW_CLS[i].es), datasets: [{ label: 'Inicial ' + P.A.from, data: order.map(i => +(a.ha[i] || 0).toFixed(2)), backgroundColor: 'rgba(120,120,120,.55)' }, { label: 'Final ' + P.B.to, data: order.map(i => +(b.ha[i] || 0).toFixed(2)), backgroundColor: order.map(i => DW_CLS[i].c) }] }, options: { animation: false, plugins: { title: { display: true, text: 'Evolución por categoría (ha)' } } } });
+  });
+}
+
+/* ---------- 20.11 Detección de cambios ---------- */
+function dwChgImages(g, P, thr) {
+  const ee = eeL(), ca = dwComp(g, P.A), cb = dwComp(g, P.B), a = ca.label, b = cb.label;
+  const ok = ca.probs.reduce(ee.Reducer.max()).gte(thr).and(cb.probs.reduce(ee.Reducer.max()).gte(thr));
+  const veg = x => x.eq(1).or(x.eq(2)).or(x.eq(3)).or(x.eq(4)).or(x.eq(5));
+  const m = {
+    loss: a.eq(1).and(b.neq(1)), gain: a.neq(1).and(b.eq(1)), crop: a.neq(4).and(b.eq(4)),
+    built: a.neq(6).and(b.eq(6)), bare: a.neq(7).and(b.eq(7)), rec: a.eq(7).or(a.eq(6)).and(veg(b)),
+  };
+  const bands = ee.Image.cat(DW_CHG.slice(0, 6).map(x => m[x.k].rename(x.k))).and(ok);
+  // código de polígono (prioridad: pérdida > construido > suelo > agrícola > ganancia > recuperada)
+  const code = ee.Image(0).where(m.rec, 6).where(m.gain, 2).where(m.crop, 3).where(m.bare, 5).where(m.built, 4).where(m.loss, 1).updateMask(ok).selfMask().toInt();
+  return { bands, code };
+}
+const dwRoadLike = f => {   // forma alargada y angosta: ancho medio = 2·A/P < 25 m y compacidad 4πA/P² < 0,12
+  try { const a = turf.area(f), pr = turf.length(turf.polygonToLine(f), { units: 'kilometers' }) * 1000; return pr > 0 && 2 * a / pr < 25 && 4 * Math.PI * a / (pr * pr) < 0.12 && a >= 500; } catch (e) { return false; }
+};
+async function dwChanges() {
+  await dwTask('Detección de cambios', async () => {
+    dwNeed(); const run = DW.run, ee = eeL(), P = dwPeriods(), sc = dwScale(), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'A'); dwNeedImgs(meta, 'B');
+    const thr = DWV.num($('#dwThr').value, 0.3, 0.9, 0.5), minPx = Math.round(DWV.num($('#dwMinPx').value, 1, 500, 10));
+    const r = await dwCached('chg', [P.A, P.B, sc, thr, minPx], async () => {
+      const ar = await dwByParts('Cambios: superficies', 'chg', g => dwChgImages(g, P, thr).bands.multiply(ee.Image.pixelArea().divide(10000))
+        .reduceRegion({ reducer: ee.Reducer.sum(), geometry: g, scale: sc, maxPixels: 1e10, tileScale: 4 }), run);
+      const ha = {}; ar.out.forEach(o => DW_CHG.slice(0, 6).forEach(x => { ha[x.k] = (ha[x.k] || 0) + (+((o || {})[x.k]) || 0); }));
+      const per = Math.max(50, Math.floor(DW_MAX_VEC / ar.n));
+      const vr = await dwByParts('Cambios: polígonos', 'chgv', g => { const { code } = dwChgImages(g, P, thr); return code.updateMask(code.connectedPixelCount(256, true).gte(minPx))
+        .reduceToVectors({ geometry: g, scale: sc, geometryType: 'polygon', eightConnected: true, labelProperty: 'code', maxPixels: 1e10, tileScale: 4 })
+        .limit(per, 'count', false).map(function (f) { return f.simplify(sc / 2); }); }, run);
+      const feats = []; vr.out.forEach(fc => ((fc && fc.features) || []).forEach(f => { if (f && f.geometry && /Polygon$/.test(f.geometry.type)) feats.push({ type: 'Feature', geometry: f.geometry, properties: { code: +f.properties.code } }); }));
+      let road = 0;
+      feats.forEach(f => { const k = DW_CHG[f.properties.code - 1]; f.properties.categoria = k ? k.es : '?'; f.properties.ha = +(turf.area(f) / 1e4).toFixed(3); f.properties.camino = (f.properties.code === 4 || f.properties.code === 5) && dwRoadLike(f); if (f.properties.camino) road += f.properties.ha; });
+      ha.road = road;
+      return { P: { A: P.A, B: P.B }, ha, feats, thr, minPx, scale: sc, trunc: feats.length >= per * ar.n * 0.98 };
+    });
+    DW.res.chg = r; dwDrawVec(); dwChgRender();
+  });
+}
+function dwChgRender() {
+  const r = DW.res.chg; if (!r) return; const tot = DW.aoi.area / 1e4;
+  $('#dwChgOut').innerHTML = `<table class="dwTbl chk"><thead><tr><th></th><th>Cambio</th><th>ha</th><th>% del área</th><th>Polígonos</th></tr></thead><tbody>${DW_CHG.map((x, i) => {
+    const np = r.feats.filter(f => x.k === 'road' ? f.properties.camino : f.properties.code === i + 1).length;
+    return `<tr><td><input type="checkbox" data-dwv="${x.k}" ${DW.vecOff.has(x.k) ? '' : 'checked'} title="Mostrar u ocultar en el mapa"></td><td><span class="dwSw" style="display:inline-block;background:${x.c}"></span> ${x.es}${x.k === 'road' ? ' <i class="muted">(aprox.)</i>' : ''}</td><td>${dwHa(r.ha[x.k] || 0)}</td><td>${fmt(dwPct(r.ha[x.k] || 0, tot), 2)}</td><td>${fmt(np, 0)}</td></tr>`;
+  }).join('')}</tbody></table>
+  <div class="dwNote">Período inicial ${r.P.A.from} a ${r.P.A.to} comparado con el final ${r.P.B.from} a ${r.P.B.to}. Hectáreas = todos los píxeles de 10 m con confianza ≥ ${fmt(r.thr, 2)} en ambos períodos (las categorías pueden superponerse; p. ej. árboles → cultivo cuenta como pérdida y como expansión agrícola). Polígonos = manchas de ${r.minPx} píxeles o más${r.trunc ? `, <b>limitados a los ${fmt(r.feats.length, 0)} más grandes</b>` : ''}. «Posibles caminos nuevos» = polígonos nuevos de suelo desnudo o construido con forma alargada y angosta (ancho medio &lt; 25 m); a 10 m un camino angosto puede no verse: verifique en la imagen. ${DW_UNCAL}${r.cache ? ' · desde caché local' : ''}</div>`;
+}
+function dwDrawVec() {
+  DW.vecLyr.clearLayers(); const fs = [];
+  const add = (fc, style, pop) => { if (fc.length) L.geoJSON({ type: 'FeatureCollection', features: fc }, { style, onEachFeature: (f, l) => l.bindPopup(pop(f)) }).addTo(DW.vecLyr); };
+  const r = DW.res.chg;
+  if (r) {
+    const on = r.feats.filter(f => { const k = DW_CHG[f.properties.code - 1]; return k && !DW.vecOff.has(k.k) && !(f.properties.camino && DW.vecOff.has('road')); });
+    add(on, f => ({ color: f.properties.camino && !DW.vecOff.has('road') ? DW_CHG[6].c : DW_CHG[f.properties.code - 1].c, weight: f.properties.camino ? 3 : 1.5, fillOpacity: 0.35 }),
+      f => `<b>${esc(f.properties.categoria)}</b>${f.properties.camino ? '<br>Posible camino nuevo (forma alargada)' : ''}<br>${dwHa(f.properties.ha)} ha<br><small>${r.P.A.from} → ${r.P.B.to} · ${DW_UNCAL}</small>`);
+    fs.push(on.length);
+  }
+  const h = DW.res.harv;
+  if (h) add(h.feats, f => ({ color: DW_HV[f.properties.code - 1].c, weight: 1.5, fillOpacity: 0.45 }),
+    f => `<b>${esc(f.properties.categoria)}</b><br>${dwHa(f.properties.ha)} ha<br>Fecha estimada: ${esc(f.properties.fecha || '–')}<br><small>${DW_UNCAL}</small>`);
+}
+
+/* ---------- 20.12 Serie mensual de índices (base de cosecha) ---------- */
+async function dwMonthsMeta(P, run) {
+  if (P.months > DW_MAX_MONTHS) throw new Error(`El rango tiene ${P.months} meses; el máximo para este análisis es ${DW_MAX_MONTHS}. Acerque las fechas.`);
+  const ee = eeL(), g = eeG(DW.aoi.geom), from = P.ini.slice(0, 8) + '01', to = dwEnd(P.fin);
+  const s2 = dwS2(g, from, to), dw = eeL().ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(from, to);
+  const list = ee.List.sequence(0, P.months - 1).map(function (m) {
+    const d0 = ee.Date(from).advance(m, 'month'), d1 = d0.advance(1, 'month');
+    return ee.Dictionary({ m: m, s2: s2.filterDate(d0, d1).size(), dw: dw.filterDate(d0, d1).size() });
+  });
+  return dwCached('mmeta', [P.ini, P.fin], async () => ({ list: await dwEval(list, 'mmeta', run) }));
+}
+function dwMonthly(g, P, months) {
+  const ee = eeL(), from = P.ini.slice(0, 8) + '01', to = dwEnd(P.fin), s2 = dwS2(g, from, to);
+  const dw = ee.ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(from, to).select('trees');
+  return ee.ImageCollection.fromImages(ee.List(months).map(function (m) {
+    const d0 = ee.Date(from).advance(m, 'month'), d1 = d0.advance(1, 'month');
+    return s2.filterDate(d0, d1).median().addBands(dw.filterDate(d0, d1).mean().rename('TREES')).addBands(ee.Image.constant(m).toFloat().rename('M')).set('m', m);
+  }));
+}
+
+/* ---------- 20.13 Cosecha forestal ---------- */
+async function dwHarvest() {
+  await dwTask('Detección de cosecha', async () => {
+    dwNeed(true); const run = DW.run, ee = eeL(), P = dwPeriods(), sc = dwScale(true);
+    const mm = await dwMonthsMeta(P, run), ok = ((mm && mm.list) || []).filter(x => x.s2 > 0 && x.dw > 0).map(x => +x.m);
+    if (ok.length < 6) throw new Error(`Solo ${ok.length} meses tienen imágenes Sentinel-2 y Dynamic World a la vez; se necesitan al menos 6. Amplíe el rango de fechas.`);
+    const base = ok.slice(0, 3), end = ok.slice(-3), last = ok[ok.length - 1];
+    const r = await dwCached('harv', [P.ini, P.fin, sc, ok], async () => {
+      const build = g => {
+        const mon = dwMonthly(g, P, ok), bs = mon.filter(ee.Filter.inList('m', base)).median(), en = mon.filter(ee.Filter.inList('m', end)).median();
+        const mn = mon.map(function (im) { return im.addBands(im.select('NDVI').multiply(-1).rename('Q')); }).qualityMosaic('Q');
+        const drop = bs.select('NDVI').subtract(mn.select('NDVI')).rename('DROP');
+        const rel = b => bs.select(b).subtract(mn.select(b)).divide(bs.select(b).abs().max(0.01)).gte(0.25);
+        const agree = rel('EVI').add(rel('GCI')).add(rel('MSAVI'));
+        const forest = bs.select('TREES').gte(0.5);
+        const hp = forest.and(drop.gte(0.2)).and(agree.gte(2)).and(mn.select('M').gt(base[base.length - 1]));
+        const hc = hp.and(mn.select('TREES').lt(0.3));
+        const hr = hp.and(en.select('NDVI').subtract(mn.select('NDVI')).gte(drop.multiply(0.5))).and(mn.select('M').lt(end[0]));
+        const code = ee.Image(0).where(hp, 1).where(hc, 2).where(hr, 3).selfMask().toInt();
+        const inten = ee.Image(1).where(drop.gte(0.3), 2).where(drop.gte(0.45), 3).updateMask(hp).toInt();
+        return { code, inten, M: mn.select('M').updateMask(hp).toInt(), drop: drop.updateMask(hp), forest };
+      };
+      const st = await dwByParts('Cosecha: superficies', 'harv', g => { const x = build(g); return ee.Dictionary({
+        code: dwGroupSum(dwAreaImg(x.code), g, sc), inten: dwGroupSum(dwAreaImg(x.inten), g, sc), month: dwGroupSum(dwAreaImg(x.M), g, sc),
+        drop: x.drop.reduceRegion({ reducer: ee.Reducer.mean(), geometry: g, scale: sc, maxPixels: 1e10, tileScale: 4 }).get('DROP'),
+        forest: dwGroupSum(dwAreaImg(x.forest), g, sc) }); }, run);
+      const code = dwMerge(st.out.map(o => o && o.code)), inten = dwMerge(st.out.map(o => o && o.inten)), month = dwMerge(st.out.map(o => o && o.month)), forest = dwMerge(st.out.map(o => o && o.forest));
+      let w = 0, s = 0; st.out.forEach(o => { if (!o || o.drop == null) return; const h = ((o.code && o.code.groups) || []).reduce((a, x) => a + (+x.sum || 0), 0); w += h; s += o.drop * h; });
+      const per = Math.max(50, Math.floor(DW_MAX_VEC / st.n));
+      const vr = await dwByParts('Cosecha: polígonos', 'harvv', g => { const x = build(g); return x.code.updateMask(x.code.connectedPixelCount(256, true).gte(5)).addBands(x.M.unmask(0))
+        .reduceToVectors({ geometry: g, scale: sc, geometryType: 'polygon', eightConnected: true, labelProperty: 'code', reducer: ee.Reducer.mode(), maxPixels: 1e10, tileScale: 4 })
+        .limit(per, 'count', false).map(function (f) { return f.simplify(sc / 2); }); }, run);
+      const feats = []; vr.out.forEach(fc => ((fc && fc.features) || []).forEach(f => { if (f && f.geometry && /Polygon$/.test(f.geometry.type)) {
+        const c = +f.properties.code, m = f.properties.mode;
+        feats.push({ type: 'Feature', geometry: f.geometry, properties: { code: c, categoria: (DW_HV[c - 1] || {}).es || '?', fecha: m == null ? null : dwYM(P.ini, Math.round(+m)), ha: +(turf.area({ type: 'Feature', geometry: f.geometry }) / 1e4).toFixed(3) } }); } }));
+      return { P: { ini: P.ini, fin: P.fin }, code, inten, month, forest: forest[1] || 0, dropMean: w ? s / w : null, feats, base, end, nOk: ok.length, months: P.months, scale: sc, last };
+    });
+    DW.res.harv = r; dwDrawVec(); dwHarvRender();
+  });
+}
+function dwHarvRender() {
+  const r = DW.res.harv; if (!r) return;
+  const hp = r.code[1] || 0, hc = r.code[2] || 0, hr = r.code[3] || 0, tot = hp + hc + hr;
+  const ms = Object.entries(r.month).map(([m, h]) => [+m, h]).sort((a, b) => b[1] - a[1]), top = ms[0];
+  const range = ms.length ? [Math.min(...ms.map(x => x[0])), Math.max(...ms.map(x => x[0]))] : null;
+  $('#dwHarvOut').innerHTML = `<table class="dwTbl"><thead><tr><th>Resultado</th><th>ha</th><th>% del bosque inicial</th></tr></thead><tbody>
+    ${DW_HV.map((x, i) => `<tr><td><span class="dwSw" style="display:inline-block;background:${x.c}"></span> ${x.es}</td><td>${dwHa(r.code[i + 1] || 0)}</td><td>${fmt(dwPct(r.code[i + 1] || 0, r.forest), 1)}</td></tr>`).join('')}
+    <tr class="hl"><td>Superficie afectada (total)</td><td>${dwHa(tot)}</td><td>${fmt(dwPct(tot, r.forest), 1)}</td></tr></tbody></table>
+    <table class="dwTbl"><thead><tr><th>Intensidad del cambio</th><th>ha</th></tr></thead><tbody>${DW_INT.map((x, i) => `<tr><td>${x}</td><td>${dwHa(r.inten[i + 1] || 0)}</td></tr>`).join('')}<tr><td>Caída media de NDVI</td><td>${r.dropMean == null ? '–' : fmt(r.dropMean, 2)}</td></tr></tbody></table>
+    <div class="dwNote"><b>Fecha estimada:</b> ${top ? `mes más frecuente ${dwYM(r.P.ini, top[0])} (${dwHa(top[1])} ha); detecciones entre ${dwYM(r.P.ini, range[0])} y ${dwYM(r.P.ini, range[1])}` : 'sin detecciones'}. Precisión: mes del NDVI mínimo con imagen despejada (puede atrasarse si hubo nubes).</div>
+    <div class="dwNote">Bosque inicial (probabilidad de árboles ≥ 0,5 en los meses ${r.base.map(m => dwYM(r.P.ini, m)).join(', ')}): ${dwHa(r.forest)} ha. <b>Probable</b>: NDVI cae ≥ 0,20 y al menos 2 de EVI, GCI y MSAVI caen ≥ 25 %. <b>Confirmada</b>: además Dynamic World baja la probabilidad de árboles a menos de 0,3. <b>Recuperación</b>: el NDVI de los últimos meses recuperó al menos la mitad de la caída. ${fmt(r.nOk, 0)} de ${fmt(r.months, 0)} meses con imágenes · escala ${r.scale} m · ${fmt(r.feats.length, 0)} polígonos (≥ 5 píxeles). ${DW_UNCAL}${r.cache ? ' · desde caché local' : ''}</div>`;
+}
+
+/* ---------- 20.14 Estado de biomasa ---------- */
+function dwScoreImgs(g, P) {
+  const ee = eeL();
+  const one = p => {
+    const c = dwComp(g, p), ix = dwS2(g, p.from, dwEnd(p.to)).median(), u = (b, lo, hi) => ix.select(b).unitScale(lo, hi).clamp(0, 1);
+    const sc = c.probs.select('trees').multiply(0.4).add(u('NDVI', 0.2, 0.9).multiply(0.25)).add(u('EVI', 0.1, 0.7).multiply(0.2)).add(u('NDMI', -0.1, 0.5).multiply(0.15)).rename('score');
+    return { sc, forest: c.label.eq(1).or(c.probs.select('trees').gte(0.3)) };
+  };
+  const a = one(P.A), b = one(P.B), mask = a.forest.or(b.forest);
+  return { A: a.sc.updateMask(mask), B: b.sc.updateMask(mask), cls: b.sc.updateMask(mask).multiply(5).floor().clamp(0, 4).toInt() };
+}
+async function dwBiomass() {
+  await dwTask('Estado de biomasa', async () => {
+    dwNeed(true); const run = DW.run, ee = eeL(), P = dwPeriods(), sc = dwScale(true), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'A'); dwNeedImgs(meta, 'B');
+    const r = await dwCached('bio', [P.A, P.B, sc], async () => {
+      const st = await dwByParts('Estado de biomasa', 'bio', g => { const x = dwScoreImgs(g, P); return ee.Dictionary({
+        cls: dwGroupSum(dwAreaImg(x.cls), g, sc),
+        m: x.A.rename('a').addBands(x.B.rename('b')).reduceRegion({ reducer: ee.Reducer.mean(), geometry: g, scale: sc, maxPixels: 1e10, tileScale: 4 }) }); }, run);
+      const cls = dwMerge(st.out.map(o => o && o.cls)); let w = 0, sa = 0, sb = 0;
+      st.out.forEach(o => { if (!o || !o.m || o.m.a == null || o.m.b == null) return; const h = ((o.cls && o.cls.groups) || []).reduce((s, x) => s + (+x.sum || 0), 0); w += h; sa += o.m.a * h; sb += o.m.b * h; });
+      return { P: { A: P.A, B: P.B }, cls, a: w ? sa / w : null, b: w ? sb / w : null, scale: sc };
+    });
+    DW.res.bio = r; dwBioRender();
+  });
+}
+function dwBioAlerts() {
+  const r = DW.res.bio, al = []; if (!r) return al;
+  const tot = Object.values(r.cls).reduce((a, b) => a + b, 0), low = (r.cls[0] || 0) + (r.cls[1] || 0), d = r.a != null && r.b != null ? r.b - r.a : null;
+  if (d != null && d <= -0.05) al.push(['', `El estado de biomasa bajó ${fmt(Math.abs(d), 2)} puntos entre períodos (posible cosecha, daño o estacionalidad).`]);
+  if (tot && low / tot >= 0.4) al.push(['', `${fmt(low / tot * 100, 0)} % de la superficie arbolada está en estado Bajo o Muy bajo.`]);
+  const h = DW.res.harv; if (h) { const hh = (h.code[1] || 0) + (h.code[2] || 0); if (hh > 0) al.push(['mid', `Se detectaron ${dwHa(hh)} ha con cosecha probable o confirmada (sección 7).`]); }
+  const s = DW.res.stress; if (s && s.veg && (s.code[3] || 0) / s.veg >= 0.05) al.push(['', `${fmt((s.code[3] || 0) / s.veg * 100, 1)} % de la vegetación con estrés hídrico severo (sección 9).`]);
+  if (!al.length) al.push(['ok', 'Sin alertas con los umbrales actuales.']);
+  return al;
+}
+function dwBioRender() {
+  const r = DW.res.bio; if (!r) return;
+  const tot = Object.values(r.cls).reduce((a, b) => a + b, 0), d = r.a != null && r.b != null ? r.b - r.a : null, mi = r.b == null ? null : Math.min(4, Math.floor(r.b * 5));
+  const tr = d == null ? '–' : d > 0.05 ? '▲ Aumenta' : d < -0.05 ? '▼ Disminuye' : '► Estable';
+  $('#dwBioOut').innerHTML = `<table class="dwTbl"><thead><tr><th>Estado de biomasa</th><th>Índice</th><th>ha</th><th>%</th></tr></thead><tbody>${DW_LV.map((l, i) => `<tr><td><span class="dwSw" style="display:inline-block;background:${l.c}"></span> ${l.es}</td><td>${fmt(i * 0.2, 1)}–${fmt(i * 0.2 + 0.2, 1)}</td><td>${dwHa(r.cls[i] || 0)}</td><td>${fmt(dwPct(r.cls[i] || 0, tot), 1)}</td></tr>`).join('')}</tbody></table>
+    <div class="dwNote">Índice medio: inicial <b>${r.a == null ? '–' : fmt(r.a, 2)}</b> → final <b>${r.b == null ? '–' : fmt(r.b, 2)}</b>${mi == null ? '' : ` (${DW_LV[mi].es})`} · variación ${d == null ? '–' : (d > 0 ? '+' : '') + fmt(d, 2)} · tendencia <b>${tr}</b> (umbral ±0,05). Superficie evaluada: ${dwHa(tot)} ha arboladas en algún período.</div>
+    ${dwBioAlerts().map(([k, t]) => `<div class="dwAlert ${k}">${k === 'ok' ? '✓' : '⚠'} ${t}</div>`).join('')}
+    <div class="dwNote">Índice = 0,40 × probabilidad de árboles + 0,25 × NDVI + 0,20 × EVI + 0,15 × NDMI (cada índice escalado a 0–1). Es relativo, no estima toneladas ni volumen; para eso hace falta calibrar con parcelas de inventario. Para la serie mes a mes use la sección 10. ${DW_UNCAL}${r.cache ? ' · desde caché local' : ''}</div>`;
+}
+async function dwBioMap() {
+  await dwTask('Mapa de biomasa', async () => {
+    dwNeed(true); const run = DW.run, P = dwPeriods(), g = eeG(DW.aoi.geom);
+    dwProg(0.3, 'Preparando teselas…');
+    const url = await dwMapUrl(dwScoreImgs(g, P).cls.visualize({ min: 0, max: 4, palette: DW_LV.map(x => x.c.slice(1)) }).clip(g), { min: 0, max: 255 });
+    if (run !== DW.run) return; dwStopBlink(); dwRemoveLayer(); DW.lyr = dwTile(url).addTo(map);
+    $('#dwLayerInfo').innerHTML = `Estado de biomasa del período final ${P.B.from} a ${P.B.to} (Muy baja → Muy alta). ${DW_UNCAL}`;
+  });
+}
+
+/* ---------- 20.15 Estrés hídrico ---------- */
+function dwStressImg(g, P, t) {
+  const ee = eeL(), c = dwComp(g, P.B), ix = dwS2(g, P.B.from, dwEnd(P.B.to)).median(), l = c.label;
+  const veg = l.eq(1).or(l.eq(2)).or(l.eq(3)).or(l.eq(4)).or(l.eq(5)), nd = ix.select('NDMI'), ev = ix.select('EVI');
+  const code = ee.Image(0).where(nd.lt(t.L), 1).where(nd.lt(t.M), 2).where(nd.lt(t.S).and(ev.lt(t.E)), 3).updateMask(veg).updateMask(nd.mask()).toInt();   // sin dato Sentinel-2 (nubes) = fuera del cálculo
+  return { code, veg };
+}
+function dwStressT() {
+  const t = { L: DWV.num($('#dwTL').value, -1, 1, 0.2), M: DWV.num($('#dwTM').value, -1, 1, 0.1), S: DWV.num($('#dwTS').value, -1, 1, 0), E: DWV.num($('#dwTE').value, -1, 1, 0.25) };
+  if (!(t.L > t.M && t.M > t.S)) throw new Error('Umbrales de NDMI inválidos: deben cumplir leve > moderado > severo.');
+  return t;
+}
+async function dwStress() {
+  await dwTask('Estrés hídrico', async () => {
+    dwNeed(true); const run = DW.run, P = dwPeriods(), sc = dwScale(true), t = dwStressT(), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'B');
+    const r = await dwCached('stress', [P.B, sc, t], async () => {
+      const st = await dwByParts('Estrés hídrico', 'stress', g => dwGroupSum(dwAreaImg(dwStressImg(g, P, t).code), g, sc), run);
+      const code = dwMerge(st.out); return { p: P.B, code, veg: Object.values(code).reduce((a, b) => a + b, 0), t, scale: sc };
+    });
+    DW.res.stress = r;
+    $('#dwStressOut').innerHTML = `<table class="dwTbl"><thead><tr><th>Nivel</th><th>Criterio</th><th>ha</th><th>% de la vegetación</th></tr></thead><tbody>
+      <tr><td>Sin estrés</td><td>NDMI ≥ ${fmt(r.t.L, 2)}</td><td>${dwHa(r.code[0] || 0)}</td><td>${fmt(dwPct(r.code[0] || 0, r.veg), 1)}</td></tr>
+      ${DW_ST.map((x, i) => `<tr><td><span class="dwSw" style="display:inline-block;background:${x.c}"></span> ${x.es}</td><td>${['NDMI < ' + fmt(r.t.L, 2), 'NDMI < ' + fmt(r.t.M, 2), 'NDMI < ' + fmt(r.t.S, 2) + ' y EVI < ' + fmt(r.t.E, 2)][i]}</td><td>${dwHa(r.code[i + 1] || 0)}</td><td>${fmt(dwPct(r.code[i + 1] || 0, r.veg), 1)}</td></tr>`).join('')}
+      <tr class="hl"><td>Superficie afectada</td><td></td><td>${dwHa((r.code[1] || 0) + (r.code[2] || 0) + (r.code[3] || 0))}</td><td>${fmt(dwPct((r.code[1] || 0) + (r.code[2] || 0) + (r.code[3] || 0), r.veg), 1)}</td></tr></tbody></table>
+      <div class="dwNote">Vegetación según Dynamic World (árboles, pastizal, vegetación inundada, cultivos, matorral) en el período final ${r.p.from} a ${r.p.to}: ${dwHa(r.veg)} ha con dato · mediana Sentinel-2 sin nubes · escala ${r.scale} m. El NDMI cambia con la estación y la especie: compare el mismo mes entre años. ${DW_UNCAL}${r.cache ? ' · desde caché local' : ''}</div>`;
+  });
+}
+async function dwStressMap() {
+  await dwTask('Mapa de estrés', async () => {
+    dwNeed(true); const run = DW.run, P = dwPeriods(), t = dwStressT(), g = eeG(DW.aoi.geom);
+    dwProg(0.3, 'Preparando teselas…');
+    const url = await dwMapUrl(dwStressImg(g, P, t).code.selfMask().visualize({ min: 1, max: 3, palette: DW_ST.map(x => x.c.slice(1)) }).clip(g), { min: 0, max: 255 });
+    if (run !== DW.run) return; dwStopBlink(); dwRemoveLayer(); DW.lyr = dwTile(url).addTo(map);
+    $('#dwLayerInfo').innerHTML = `Estrés hídrico (leve, moderado, severo) del período final ${P.B.from} a ${P.B.to}. ${DW_UNCAL}`;
+  });
+}
+
+/* ---------- 20.16 Series temporales mensuales ---------- */
+async function dwSeries() {
+  await dwTask('Series temporales', async () => {
+    dwNeed(); const run = DW.run, ee = eeL(), P = dwPeriods(), sc = Math.max(dwScale(), DW.aoi.area > 1e8 ? 20 : 10);
+    if (P.months > DW_MAX_MONTHS) throw new Error(`El rango tiene ${P.months} meses; el máximo es ${DW_MAX_MONTHS}.`);
+    const from = P.ini.slice(0, 8) + '01', to = dwEnd(P.fin);
+    const r = await dwCached('ser', [P.ini, P.fin, sc], async () => {
+      const st = await dwByParts('Series mensuales', 'ser', g => {
+        const col = ee.ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(from, to);
+        return ee.List.sequence(0, P.months - 1).map(function (m) {
+          const d0 = ee.Date(from).advance(m, 'month'), c = col.filterDate(d0, d0.advance(1, 'month'));
+          return ee.Algorithms.If(c.size().gt(0), ee.Dictionary({ m: m, n: c.size(), r: dwGroupSum(dwAreaImg(c.select('label').mode()), g, sc) }), ee.Dictionary({ m: m, n: 0 }));
+        });
+      }, run);
+      const rows = Array.from({ length: P.months }, (_, m) => ({ ym: dwYM(P.ini, m), n: 0, ha: {} }));
+      st.out.forEach(list => (list || []).forEach(x => { const row = rows[+x.m]; if (!row) return; row.n = Math.max(row.n, +x.n || 0); ((x.r && x.r.groups) || []).forEach(gq => { row.ha[gq.g] = (row.ha[gq.g] || 0) + (+gq.sum || 0); }); }));
+      rows.forEach(r2 => { r2.tot = Object.values(r2.ha).reduce((a, b) => a + b, 0); });
+      return { rows, scale: sc, P: { ini: P.ini, fin: P.fin } };
+    });
+    DW.res.ser = r; dwSerRender();
+  });
+}
+function dwSerRender() {
+  const r = DW.res.ser; if (!r) return; const pct = $('#dwSerPct').checked, cls = [1, 4, 0, 5, 7], aoiHa = DW.aoi.area / 1e4;
+  const val = (row, i) => row.n ? +(pct ? dwPct(row.ha[i] || 0, row.tot) : (row.ha[i] || 0)).toFixed(2) : null;
+  dwChart('dwChSer', { type: 'line', data: { labels: r.rows.map(x => x.ym), datasets: cls.map(i => ({ label: DW_CLS[i].es, data: r.rows.map(x => val(x, i)), borderColor: DW_CLS[i].c, backgroundColor: DW_CLS[i].c, spanGaps: false, tension: 0.2, pointRadius: 2 })) },
+    options: { animation: false, plugins: { title: { display: true, text: pct ? '% del área con dato por mes' : 'Superficie por mes (ha)' } }, scales: { y: { beginAtZero: true } } } });
+  const low = r.rows.filter(x => x.n && x.tot < aoiHa * 0.6).length, empty = r.rows.filter(x => !x.n).length;
+  $('#dwSerOut').innerHTML = `<div class="dwNote">${fmt(r.rows.length, 0)} meses (${r.rows[0].ym} a ${r.rows[r.rows.length - 1].ym}) · clase = moda mensual · escala ${r.scale} m. ${empty ? `${empty} meses sin imágenes (huecos en la línea). ` : ''}${low ? `${low} meses con dato en menos del 60 % del área (nubes): use la vista en %. ` : ''}${r.cache ? 'Desde caché local.' : ''}</div>`;
+}
+function dwSerRows() { const r = DW.res.ser; if (!r) return null; return r.rows.map(x => [x.ym, x.n, ...DW_CLS.map((_, i) => x.n ? +(x.ha[i] || 0).toFixed(3) : ''), x.n ? +x.tot.toFixed(3) : '']); }
+
+/* ---------- 20.17 Panel ejecutivo ---------- */
+function dwKpi(t, v, s) { return `<div class="dwKpi"><b>${t}</b><div class="v">${v == null ? '<span class="nd">sin datos</span>' : v}</div><div class="s">${s || ''}</div></div>`; }
+function dwExec() {
+  const R = DW.res, b = R.statsB, y = R.statsY, tb = b ? Object.values(b.ha).reduce((a, c) => a + c, 0) : 0;
+  const trees = b ? b.ha[1] || 0 : null, ty = y ? y.ha[1] || 0 : null;
+  const h = R.harv, c = R.chg, bio = R.bio, s = R.stress;
+  let risk = null, riskS = 'requiere cambios, cosecha o estrés';
+  if (trees && (c || h || s)) {
+    const pr = ((c ? c.ha.loss || 0 : 0) + (h ? (h.code[1] || 0) : 0) + (s ? (s.code[3] || 0) : 0)) / trees * 100;
+    risk = pr < 2 ? 'Bajo' : pr < 8 ? 'Medio' : 'Alto'; riskS = `${fmt(pr, 1)} % del bosque con pérdida, cosecha probable o estrés severo · heurístico`;
+  }
+  const bi = bio && bio.b != null ? Math.min(4, Math.floor(bio.b * 5)) : null;
+  $('#dwExec').innerHTML = [
+    dwKpi('Cobertura forestal actual', trees == null ? null : dwHa(trees) + ' ha', b ? `${fmt(dwPct(trees, tb), 1)} % del área con dato · ${b.p.from} a ${b.p.to}` : 'Sección 4'),
+    dwKpi('Variación anual', trees == null || ty == null ? null : (trees - ty > 0 ? '+' : '') + dwHa(trees - ty) + ' ha', y ? `vs. ${y.p.from} a ${y.p.to}${ty ? ' (' + (trees - ty > 0 ? '+' : '') + fmt((trees - ty) / ty * 100, 1) + ' %)' : ''}` : 'se calcula con «Actualizar panel»'),
+    dwKpi('Hectáreas cosechadas', h ? dwHa((h.code[1] || 0) + (h.code[2] || 0) + (h.code[3] || 0)) + ' ha' : null, h ? `confirmadas ${dwHa(h.code[2] || 0)} ha · ${h.P.ini} a ${h.P.fin} · sin calibrar` : 'Sección 7'),
+    dwKpi('Hectáreas recuperadas', h ? dwHa(h.code[3] || 0) + ' ha' : null, h ? 'recuperación postcosecha (NDVI) · sin calibrar' : 'Sección 7'),
+    dwKpi('Hectáreas plantadas', c ? dwHa(c.ha.gain || 0) + ' ha' : null, c ? 'ganancia de cobertura arbórea: plantación o regeneración (Dynamic World no las distingue)' : 'Sección 6'),
+    dwKpi('Riesgo de pérdida de cobertura', risk, riskS),
+    dwKpi('Estado de biomasa', bi == null ? null : DW_LV[bi].es, bio ? `índice ${fmt(bio.b, 2)} (${bio.a != null && bio.b - bio.a > 0.05 ? 'aumenta' : bio.a != null && bio.b - bio.a < -0.05 ? 'disminuye' : 'estable'}) · sin calibrar` : 'Sección 8'),
+  ].join('') + '<div class="dwNote" style="grid-column:1/-1">«Sin datos» = aún no calculado. Ningún valor se inventa: todos vienen de Earth Engine con el área y las fechas actuales.</div>';
+}
+async function dwExecRun() {
+  await dwTask('Panel ejecutivo', async () => {
+    dwNeed(); const run = DW.run, P = dwPeriods(), sc = dwScale(), meta = await dwMeta2(P, run); dwNeedImgs(meta, 'B');
+    if (!DW.res.statsB) { DW.res.statsB = await dwClassStats(P.B, sc, run, 'Panel: cobertura actual'); dwStatsRender(DW.res.statsB); dwLegend(); dwExec(); }
+    const D = 864e5, py = { from: isoDay(Date.parse(P.B.from + 'T00:00:00Z') - 365 * D), to: isoDay(Date.parse(P.B.to + 'T00:00:00Z') - 365 * D) };
+    if (py.from >= DW_START && !DW.res.statsY) { DW.res.statsY = await dwClassStats(py, sc, run, 'Panel: hace un año'); dwExec(); }
+  });
+  if (!DW.res.chg) await dwChanges();
+  if (DW.aoi && DW.aoi.area <= DW_MAX_IDX_KM2 * 1e6) {
+    if (!DW.res.harv) await dwHarvest();
+    if (!DW.res.stress) await dwStress();
+    if (!DW.res.bio) await dwBiomass();
+  } else if (DW.aoi) toast(`Cosecha, biomasa y estrés admiten hasta ${fmt(DW_MAX_IDX_KM2, 0)} km²: el panel muestra solo coberturas y cambios.`, 'warn');
+  dwExec();
+}
+
+/* ---------- 20.18 Exportaciones ---------- */
+const DW_AVISO = 'Dynamic World V1 (Google/WRI, CC-BY 4.0) calculado en Google Earth Engine. Superficies en hectáreas sobre píxeles de la escala indicada. Cosecha, estado de biomasa y estrés hídrico son estimaciones heurísticas sin calibrar en terreno.';
+function dwJSON() {
+  const R = DW.res, strip = o => o ? Object.assign({}, o, { feats: undefined, cache: undefined }) : null;
+  return { generador: 'GIS Gestión BIOMASA v6.2 PLUS · Prop. Jorge Requena R.', fecha: new Date().toISOString(), aviso: DW_AVISO, proyecto_ee: DW.project || null,
+    area: DW.aoi ? { origen: DW.aoi.src, ha: +(DW.aoi.area / 1e4).toFixed(3), bbox: DW.aoi.bbox, centroide: DW.aoi.c } : null,
+    clases: DW_CLS.map((c, i) => ({ indice: i, banda: c.b, nombre: c.es, oficial: c.en })), meta: R.meta || null,
+    superficies_final: strip(R.statsB), superficies_inicial: strip(R.statsA), superficies_hace_un_anio: strip(R.statsY), confianza: strip(R.conf), por_predio: strip(R.pred),
+    cambios: strip(R.chg), cosecha: strip(R.harv), estado_biomasa: R.bio ? Object.assign(strip(R.bio), { alertas: dwBioAlerts().map(x => x[1]) }) : null, estres_hidrico: strip(R.stress), series: strip(R.ser) };
+}
+function dwCSV() {
+  const R = DW.res, rows = [], add = (sec, item, ha, pct, extra) => rows.push([sec, item, ha == null ? '' : +(+ha).toFixed(3), pct == null ? '' : +(+pct).toFixed(2), extra || '']);
+  const cls = (sec, r) => { if (!r) return; const t = Object.values(r.ha).reduce((a, b) => a + b, 0); DW_CLS.forEach((c, i) => add(sec, c.es, r.ha[i] || 0, dwPct(r.ha[i] || 0, t), `${r.p.from} a ${r.p.to}; escala ${r.scale} m`)); };
+  cls('Superficie final', R.statsB); cls('Superficie inicial', R.statsA); cls('Superficie hace un año', R.statsY);
+  if (R.conf) DW_LV.forEach((l, i) => add('Confianza', l.es, R.conf.ha[i] || 0, null, 'probabilidad media ' + (R.conf.mean == null ? '' : fmt(R.conf.mean, 3))));
+  if (R.chg) DW_CHG.forEach(x => add('Cambios', x.es, R.chg.ha[x.k] || 0, dwPct(R.chg.ha[x.k] || 0, DW.aoi.area / 1e4), 'sin calibrar'));
+  if (R.harv) { DW_HV.forEach((x, i) => add('Cosecha', x.es, R.harv.code[i + 1] || 0, dwPct(R.harv.code[i + 1] || 0, R.harv.forest), 'sin calibrar')); DW_INT.forEach((x, i) => add('Intensidad cosecha', x, R.harv.inten[i + 1] || 0, null, '')); Object.entries(R.harv.month).forEach(([m, h]) => add('Cosecha por mes estimado', dwYM(R.harv.P.ini, +m), h, null, '')); }
+  if (R.bio) DW_LV.forEach((l, i) => add('Estado de biomasa', l.es, R.bio.cls[i] || 0, null, `índice inicial ${R.bio.a == null ? '' : fmt(R.bio.a, 3)}; final ${R.bio.b == null ? '' : fmt(R.bio.b, 3)}; sin calibrar`));
+  if (R.stress) DW_ST.forEach((x, i) => add('Estrés hídrico', x.es, R.stress.code[i + 1] || 0, dwPct(R.stress.code[i + 1] || 0, R.stress.veg), 'sin calibrar'));
+  if (R.pred) R.pred.rows.forEach(x => DW_MAIN.forEach(i => add('Por predio #' + x.i, DW_CLS[i].es, +x[DW_CLS[i].b] || 0, null, '')));
+  return rows;
+}
+async function dwExport(k) {
+  const day = isoDay(Date.now());
+  if (k === 'serpng' || k === 'serjson' || k === 'sercsv') {
+    if (!DW.res.ser) return toast('Primero genere las series (sección 10).', 'warn');
+    if (k === 'serpng') return dwChartPng('dwChSer', 'series_dynamic_world_' + day + '.png');
+    if (k === 'serjson') return downloadText('series_dynamic_world_' + day + '.json', JSON.stringify({ aviso: DW_AVISO, clases: DW_CLS.map(c => c.es), ...DW.res.ser, cache: undefined }, null, 1), 'application/json');
+    return downloadText('series_dynamic_world_' + day + '.csv', toCSV(['mes', 'imagenes', ...DW_CLS.map(c => c.es + '_ha'), 'con_dato_ha'], dwSerRows()), 'text/csv;charset=utf-8');
+  }
+  if (!DW.aoi) return toast('Defina primero el área (sección 1).', 'warn');
+  if (k === 'json') return downloadText('dynamic_world_' + day + '.json', JSON.stringify(dwJSON(), null, 1), 'application/json');
+  if (k === 'csv') { const rows = dwCSV(); if (!rows.length) return toast('Aún no hay resultados calculados para exportar.', 'warn'); return downloadText('dynamic_world_' + day + '.csv', toCSV(['seccion', 'item', 'ha', 'porcentaje', 'detalle'], rows), 'text/csv;charset=utf-8'); }
+  if (k === 'geojson') {
+    const fs = [{ type: 'Feature', geometry: DW.aoi.geom, properties: { capa: 'area_de_interes', origen: DW.aoi.src, ha: +(DW.aoi.area / 1e4).toFixed(3) } }];
+    (DW.res.chg ? DW.res.chg.feats : []).forEach(f => fs.push({ type: 'Feature', geometry: f.geometry, properties: { capa: 'cambio', ...f.properties, periodo_inicial: DW.res.chg.P.A.from + '/' + DW.res.chg.P.A.to, periodo_final: DW.res.chg.P.B.from + '/' + DW.res.chg.P.B.to, aviso: 'sin calibrar' } }));
+    (DW.res.harv ? DW.res.harv.feats : []).forEach(f => fs.push({ type: 'Feature', geometry: f.geometry, properties: { capa: 'cosecha', ...f.properties, aviso: 'sin calibrar' } }));
+    return downloadText('dynamic_world_' + day + '.geojson', JSON.stringify({ type: 'FeatureCollection', name: 'GIS Gestión BIOMASA · Dynamic World', features: fs }), 'application/geo+json');
+  }
+  if (k === 'pdf') return dwReport();
+  if (DW.st !== 'on') return toast('Conecte primero Google Earth Engine (sección 0).', 'warn');
+  if (k === 'png' || k === 'tif') {
+    await dwTask(k === 'png' ? 'PNG del mapa' : 'GeoTIFF', async () => {
+      const run = DW.run, ee = eeL(), P = dwPeriods(), g = eeG(DW.aoi.geom), L0 = DW.lastLayer || { mode: 'cls', pk: 'B', k: 0 };
+      dwProg(0.3, 'Generando el archivo en Earth Engine…');
+      let url;
+      if (k === 'png') {
+        const img = dwVisImg(L0.mode, L0.pk, L0.k).img;
+        url = DW.mock ? await DW.mock('thumb', img) : await new Promise((res, rej) => img.getThumbURL({ region: g, dimensions: 1600, format: 'png' }, (u, e) => e ? rej(new Error(dwErr(e))) : res(u)));
+      } else {
+        const img = dwComp(g, P.B).label.clip(g);
+        url = DW.mock ? await DW.mock('dl', img) : await new Promise((res, rej) => img.getDownloadURL({ name: 'dynamic_world_clases_' + P.B.to, region: g, scale: 10, format: 'GEO_TIFF', filePerBand: false }, (u, e) => e ? rej(new Error(dwErr(e))) : res(u)));
+      }
+      if (run !== DW.run) return;
+      if (!DWV.url(url)) throw new Error('Earth Engine devolvió una URL de descarga no válida.');
+      if (window.__v6 && aclDeny('export', 'descargar archivos')) return;
+      if (k === 'png') {
+        try { const rsp = await fetch(url); if (!rsp.ok) throw new Error('HTTP ' + rsp.status); dwDlBlob('dynamic_world_' + L0.mode + '_' + (L0.pk === 'A' ? P.A.to : P.B.to) + '.png', await rsp.blob()); return; }
+        catch (e) { /* si el navegador bloquea la lectura, se ofrece el enlace */ }
+      }
+      $('#dwExpOut').innerHTML = `<a class="btn green" href="${esc(url)}" target="_blank" rel="noopener noreferrer">⬇ Descargar ${k === 'png' ? 'PNG' : 'GeoTIFF'} desde Earth Engine</a> <span class="muted">El enlace vence en unas horas. ${k === 'tif' ? 'GeoTIFF de una banda (0 = agua … 8 = nieve), 10 m, recortado al área; Earth Engine limita la descarga directa a unos 32 MB.' : ''}</span>`;
+    });
+  }
+}
+function dwChartPng(id, name) {
+  const ch = DW.charts[id]; if (!ch) return toast('Primero genere el gráfico.', 'warn');
+  const c = ch.canvas, o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+  const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0);
+  o.toBlob(b => b && dwDlBlob(name, b), 'image/png');
+}
+function dwChartImg(id) { const ch = DW.charts[id]; if (!ch) return ''; const c = ch.canvas, o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0); return `<img src="${o.toDataURL('image/png')}" style="max-width:100%">`; }
+function dwReport() {
+  if (window.__v6 && aclDeny('export', 'descargar archivos')) return;
+  const A = DW.aoi, P = (() => { try { return dwPeriods(); } catch (e) { return null; } })();
+  const sec = (t, id) => { const el = $(id); return el && el.innerHTML.trim() ? `<h2>${t}</h2>${el.innerHTML}` : ''; };
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte Dynamic World · GIS Gestión BIOMASA</title><style>body{font:13px/1.45 system-ui,sans-serif;color:#1e2a22;max-width:900px;margin:20px auto;padding:0 16px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:1px solid #cfd8cf;padding-bottom:2px;margin-top:18px;font-size:15px}.m{color:#666}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border-bottom:1px solid #ddd;padding:3px 5px;text-align:right}th:first-child,td:first-child{text-align:left}.dwSw{width:11px;height:11px;border-radius:2px;margin-right:3px}.dwNote{color:#555;font-size:11.5px}.dwUncal{background:#fff3cd;border:1px solid #e0c36a;border-radius:9px;padding:0 6px;font-size:10.5px;font-weight:600}.dwKpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dwKpi{border:1px solid #ccc;border-radius:6px;padding:6px}.dwKpi b{display:block;color:#666;font-size:11px}.dwKpi .v{font-size:16px;font-weight:700}.dwKpi .s{font-size:10.5px;color:#666}.dwAlert{border-left:4px solid #b3261e;padding:3px 6px;margin:3px 0}input,button{display:none}img{page-break-inside:avoid}@media print{h2{page-break-after:avoid}}</style></head><body>
+<h1>Monitoreo Dynamic World</h1><div class="m">GIS Gestión BIOMASA v6.2 PLUS · Prop. Jorge Requena R. · ${esc(new Date().toLocaleString('es-CL'))}</div>
+<h2>Área y fechas</h2><table><tr><th>Área</th><td>${A ? esc(A.src) : 'sin área'}</td></tr><tr><th>Superficie</th><td>${A ? fmtHa(A.area / 1e4) : '–'}</td></tr><tr><th>Bounding box</th><td>${A ? A.bbox.map(v => fmt(v, 5)).join(' · ') : '–'}</td></tr><tr><th>Período inicial</th><td>${P ? P.A.from + ' a ' + P.A.to : '–'}</td></tr><tr><th>Período final</th><td>${P ? P.B.from + ' a ' + P.B.to : '–'}</td></tr><tr><th>Proyecto Earth Engine</th><td>${esc(DW.project || '–')}</td></tr></table>
+<h2>Panel ejecutivo</h2>${$('#dwExec').innerHTML}
+${sec('Superficies por clase', '#dwStatsOut')}${dwChartImg('dwChPie')}${sec('Confianza', '#dwConfOut')}${sec('Evolución temporal', '#dwCmpOut')}${dwChartImg('dwChCmp')}${sec('Detección de cambios', '#dwChgOut')}${sec('Cosecha forestal', '#dwHarvOut')}${sec('Estado de biomasa', '#dwBioOut')}${sec('Estrés hídrico', '#dwStressOut')}${DW.charts.dwChSer ? '<h2>Series temporales</h2>' + dwChartImg('dwChSer') + $('#dwSerOut').innerHTML : ''}
+<p class="dwNote">${esc(DW_AVISO)} «Sin datos» indica que no se calculó; ningún valor es inventado.</p></body></html>`;
+  const w = window.open('', '_blank');
+  if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) { } }, 400); toast('Reporte abierto: en el cuadro de impresión elija «Guardar como PDF».', 'ok'); }
+  else { downloadText('reporte_dynamic_world_' + isoDay(Date.now()) + '.html', html, 'text/html;charset=utf-8'); toast('El navegador bloqueó la ventana: se descargó el reporte en HTML. Ábralo e imprima como PDF.', 'warn'); }
+  audit && audit('Reporte', 'Reporte Dynamic World');
+}
+
+/* ---------- 20.19 Rendimiento y memoria ---------- */
+function dwPerf() {
+  let n = 0, bytes = 0; try { Object.keys(localStorage).forEach(k => { if (k.startsWith('tp4_dwc_')) { n++; bytes += (localStorage.getItem(k) || '').length * 2; } }); } catch (e) { }
+  const nv = (DW.res.chg ? DW.res.chg.feats.length : 0) + (DW.res.harv ? DW.res.harv.feats.length : 0);
+  $('#dwPerf').innerHTML = `Librería Earth Engine: ${window.ee ? 'cargada' : 'sin cargar (se descarga al conectar)'} · caché local: ${fmt(n, 0)} resultados (${fmt(bytes / 1024, 0)} KB, vencen a los 7 días) · en memoria: ${fmt(DW.mem.size, 0)} · polígonos en el mapa: ${fmt(nv, 0)} · gráficos: ${fmt(Object.keys(DW.charts).length, 0)}.
+    <div class="dwNote">Teselas: Earth Engine solo genera las de la zona visible (carga diferida). Estadísticas: las áreas mayores a ${DW_TILE_KM2} km² se dividen en teselas que se procesan de a 3, con avance parcial. Los polígonos se limitan a ${fmt(DW_MAX_VEC, 0)} y se simplifican.</div>`;
+}
+function dwFree() {
+  DW.run++; dwStopBlink(); dwRemoveLayer(); DW.vecLyr.clearLayers(); DW.mem.clear();
+  try { Object.keys(localStorage).filter(k => k.startsWith('tp4_dwc_')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+  DW.res = {}; dwRenderAll(); dwProg(null); toast('Caché, capas y resultados de Dynamic World liberados.', 'ok');
+}
+
+/* ---------- 20.20 Ayuda contextual ---------- */
+const DW_HELP = {
+  conn: ['Conexión a Google Earth Engine', `<p>Dynamic World solo se distribuye por Google Earth Engine; no existen teselas ni archivos públicos que un sitio web pueda leer sin cuenta. Por eso el tablero pide: un <b>proyecto Google Cloud registrado en Earth Engine</b> y un <b>OAuth Client ID</b> de tipo «Aplicación web» con el origen del sitio autorizado.</p><ul><li>Cada usuario inicia sesión con <b>su propia cuenta Google</b>, que debe tener acceso a Earth Engine y al proyecto.</li><li>El tablero pide permiso de <b>solo lectura</b> (earthengine.readonly).</li><li>El token queda solo en la memoria de la pestaña; «Desconectar» lo borra. El ID del proyecto y el Client ID no son secretos y se guardan en este navegador.</li><li>Uso empresarial = proyecto <b>comercial</b> de Earth Engine (con costo). Los proyectos no comerciales tienen cuotas limitadas.</li><li>No funciona abriendo el archivo desde el disco (file://): use GitHub Pages o http://localhost.</li></ul>`],
+  aoi: ['1. Área de interés y fechas', `<p>Puede usar la vista del mapa, uno o varios predios seleccionados, un polígono dibujado, el área de la pestaña Imágenes o un archivo GeoJSON (WGS84; se valida tipo, rangos, anillos cerrados y tamaño). Se muestran superficie, bounding box, coordenadas del centroide y las fechas reales de las imágenes usadas.</p><p>Las fechas definen dos <b>períodos</b>: el inicial (desde la fecha inicial, N días) y el final (N días hasta la fecha final). Cada período combina todas las imágenes Dynamic World disponibles (moda de la clase y promedio de probabilidades), porque una imagen sola suele tener nubes.</p>`],
+  layer: ['2. Capa Dynamic World', `<p>Clases oficiales: Water, Trees, Grass, Flooded Vegetation, Crops, Shrub &amp; Scrub, Built Area, Bare Ground y Snow &amp; Ice. Active o desactive clases en la leyenda; luego presione «Mostrar capa». Representaciones: clase dominante; clase sombreada (más oscura = menos probable); nivel de confianza en 5 niveles; probabilidad de una clase específica. «Consultar píxel» muestra las 9 probabilidades de un punto.</p>`],
+  prob: ['3. Probabilidad y confianza', `<p>Dynamic World entrega, para cada píxel, la probabilidad de cada clase. La <b>confianza</b> es la probabilidad media de la clase más probable del período: Muy baja (0–0,2), Baja (0,2–0,4), Media (0,4–0,6), Alta (0,6–0,8), Muy alta (0,8–1). Es la confianza del modelo, no una exactitud validada en terreno (la exactitud global publicada de Dynamic World es cercana al 73 % frente a anotaciones expertas).</p>`],
+  stats: ['4. Estadísticas por predio', `<p>Superficie en hectáreas y porcentaje por clase, calculadas en Earth Engine sumando el área real de cada píxel de 10 m. Si el área viene de varios predios seleccionados, «Tabla por predio» entrega una fila por predio (hasta 300). «Sin dato» = píxeles sin imagen válida en el período.</p>`],
+  evol: ['5. Evolución temporal', `<p>Compara las superficies por clase del período inicial y del final (tabla y gráfico) y permite verlos en el mapa por separado o alternados cada 1,5 s.</p>`],
+  chg: ['6. Detección de cambios', `<p>Compara la clase dominante de ambos períodos en píxeles con confianza mínima en los dos. Pérdida y ganancia arbórea, expansión agrícola, nuevas superficies construidas, suelo expuesto y áreas recuperadas (suelo desnudo o construido que pasa a vegetación). «Posibles caminos nuevos» son polígonos nuevos de suelo o construido con forma alargada y angosta: a 10 m un camino forestal angosto puede no detectarse. Los polígonos se pueden ocultar por categoría y exportar en GeoJSON.</p>`],
+  harv: ['7. Detección de cosecha forestal', `<p>Usa una serie mensual de Sentinel-2 (máscara de nubes Cloud Score+) y la probabilidad de árboles de Dynamic World: <b>probable</b> si un píxel que era bosque (probabilidad ≥ 0,5 en los primeros meses) pierde ≥ 0,20 de NDVI y al menos dos de EVI, GCI y MSAVI caen 25 % o más; <b>confirmada</b> si además Dynamic World baja la probabilidad de árboles a menos de 0,3; <b>recuperación</b> si el NDVI de los últimos meses recupera la mitad de la caída. La fecha estimada es el mes del NDVI mínimo. Umbrales fijos, sin calibrar: valide con registros de faena.</p>`],
+  bio: ['8. Estado de biomasa', `<p>Índice relativo 0–1 = 0,40 × probabilidad de árboles + 0,25 × NDVI + 0,20 × EVI + 0,15 × NDMI (escalados). Se clasifica en 5 niveles, se compara entre períodos (tendencia y variación) y genera alertas. <b>No son toneladas</b>: para biomasa en t/ha se necesita calibrar con parcelas de inventario o LiDAR.</p>`],
+  stress: ['9. Estrés hídrico', `<p>Sobre la vegetación de Dynamic World, clasifica el NDMI (humedad) y el EVI del período final: leve, moderado y severo, con umbrales editables. El NDMI varía con la estación y la especie; compare el mismo mes entre años.</p>`],
+  series: ['10. Series temporales', `<p>Superficie mensual de árboles, cultivos, agua, matorral y suelo desnudo (moda mensual). Los meses nublados tienen menos superficie con dato: use la vista en % para compararlos. Exporte en PNG, CSV o JSON.</p>`],
+  exec: ['11. Panel ejecutivo', `<p>Resume cobertura forestal actual, variación anual (mismo período del año anterior), hectáreas cosechadas y recuperadas, ganancia arbórea (Dynamic World no distingue plantación de regeneración), riesgo de pérdida (heurístico) y estado de biomasa. Lo que no se ha calculado dice «sin datos».</p>`],
+  exp: ['12. Exportaciones', `<p>CSV y JSON con todos los resultados calculados (con fechas, escala y avisos); GeoJSON con el área y los polígonos de cambio y cosecha; PNG del mapa Dynamic World generado por Earth Engine; PDF mediante el cuadro de impresión del navegador; GeoTIFF de clases a 10 m (límite de Earth Engine de unos 32 MB por descarga directa).</p>`],
+  perf: ['13. Rendimiento y seguridad', `<p><b>Rendimiento</b>: la librería de Earth Engine se descarga solo al conectar; las teselas solo para la zona visible; las áreas grandes se procesan por teselas de ≤ 400 km² con avance parcial; los resultados se guardan en caché local 7 días; los polígonos se limitan y simplifican.</p><p><b>Seguridad</b>: se validan el ID del proyecto, el Client ID, las fechas, los parámetros numéricos, el GeoJSON y las URL (solo se aceptan https://earthengine.googleapis.com). La librería se carga con verificación de integridad (SRI). No se guardan tokens ni contraseñas.</p>`],
+  lim: ['Qué puede y qué no puede hacer', `<ul><li>Sin conexión a Earth Engine no se calcula ni se muestra ningún valor: no hay datos de ejemplo.</li><li>Dynamic World tiene unos 2 a 5 días de retraso y huecos por nubes; el período combina varias imágenes.</li><li>No distingue plantación de bosque nativo ni especies.</li><li>Cosecha, estado de biomasa y estrés hídrico son <b>estimaciones sin calibrar</b>; no reemplazan el inventario.</li><li>Los caminos angostos (menos de 10 m) pueden no verse.</li><li>Cada usuario necesita una cuenta Google con acceso a Earth Engine; el uso comercial tiene costo.</li></ul>`],
+};
+function dwHelp(k) {
+  const keys = Object.keys(DW_HELP), all = k === 'all';
+  const body = (all ? keys : [k]).map(x => `<h3 id="dwh-${x}">${DW_HELP[x][0]}</h3>${DW_HELP[x][1]}`).join(all ? '<hr>' : '');
+  $('#modalBox').innerHTML = `<div class="helpbox"><div class="helphead"><b>Ayuda · Dynamic World</b><span><button class="btn" data-dwhall>Ayuda completa</button><button class="btn" data-dwhclose>Cerrar ✕</button></span></div><div class="helpbody">${body}</div></div>`;
+  $('#modalBox').classList.add('wide'); $('#modal').style.display = 'flex';
+  $('#modalBox').onclick = ev => { if (ev.target.closest('[data-dwhall]')) return dwHelp('all'); if (ev.target.closest('[data-dwhclose]')) { $('#modal').style.display = 'none'; $('#modalBox').classList.remove('wide'); $('#modalBox').onclick = null; } };
+}
+
+/* ---------- 20.21 Eventos ---------- */
+(function initDW() {
+  const cfg = store.get('dw_cfg', null); if (cfg && typeof cfg === 'object') { if (DWV.project(cfg.project || '')) $('#dwProj').value = cfg.project; if (DWV.client(cfg.client || '')) $('#dwClient').value = cfg.client; }
+  const D = 864e5, today = isoDay(Date.now()); $('#dwFin').value = today; $('#dwIni').value = isoDay(Date.now() - 730 * D);
+  $('#dwFin').max = $('#dwIni').max = today; $('#dwFin').min = $('#dwIni').min = DW_START;
+  $('#dwLCls').innerHTML = DW_CLS.map((c, i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${c.es} (${c.en})</option>`).join('');
+  dwLegend(); dwExec(); dwPerf();
+  $('#dwConn').onclick = dwConnect; $('#dwDisc').onclick = dwDisconnect;
+  $('#dwLogin').onclick = () => { try { eeL().data.authenticateViaPopup(DW.loginRes, e => DW.loginRej && DW.loginRej(new Error(dwErr(e)))); } catch (e) { dwStatus('err', esc(dwErr(e))); } };
+  $$('input[name=dwSrc]').forEach(r => r.onchange = dwRefreshDraw);
+  $('#dwFileBtn').onclick = () => $('#dwFile').click();
+  $('#dwFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.size > 10 * 1024 * 1024) return toast('El GeoJSON supera 10 MB.', 'warn');
+    try { const g = dwGeoFromJSON(JSON.parse(await f.text())); DW.fileGeom = g; DW.fileName = f.name.slice(0, 80); dwSetAoi({ src: 'GeoJSON: ' + DW.fileName, geom: g }); dwZoom(); toast('GeoJSON válido: área definida.', 'ok'); }
+    catch (err) { toast('GeoJSON rechazado: ' + esc(err instanceof SyntaxError ? 'no es JSON válido' : err.message), 'warn', 8000); }
+  };
+  const dwZoom = () => { if (DW.aoi) map.fitBounds(L.geoJSON(turf.feature(DW.aoi.geom)).getBounds(), { padding: [20, 20] }); };
+  $('#dwAoiSet').onclick = () => { try { dwSetAoi(dwAoiFromChoice()); toast('Área definida.', 'ok'); } catch (e) { toast(esc(e.message), 'warn'); } };
+  $('#dwAoiZoom').onclick = dwZoom;
+  $('#dwAoiClear').onclick = () => { DW.run++; DW.aoi = null; DW.aoiLyr.clearLayers(); DW.vecLyr.clearLayers(); dwStopBlink(); dwRemoveLayer(); DW.res = {}; dwRenderAll(); dwRenderAoi(); };
+  $('#dwToSat').onclick = () => { if (!DW.aoi) return toast('Defina primero el área.', 'warn'); try { setAOI({ src: 'Desde Dynamic World: ' + DW.aoi.src, geom: DW.aoi.geom }); $$('.tabs button').find(b => b.dataset.tab === 'sat').click(); toast('Área enviada a Imágenes satelitales.', 'ok'); } catch (e) { toast(esc(e.message), 'warn'); } };
+  ['#dwIni', '#dwFin', '#dwWin'].forEach(id => $(id).addEventListener('change', () => { if (DW.aoi) { DW.run++; DW.res = {}; dwRenderAll(); dwRenderAoi(); DW.vecLyr.clearLayers(); } }));
+  $('#dwLMode').onchange = () => { $('#dwLClsL').hidden = $('#dwLMode').value !== 'prob'; };
+  $('#dwOp').oninput = () => { $('#dwOpV').textContent = $('#dwOp').value + ' %'; if (DW.lyr && !DW.blink) DW.lyr.setOpacity(dwOpacity()); };
+  $('#dwThr').oninput = () => { $('#dwThrV').textContent = fmt(+$('#dwThr').value, 2); };
+  $('#dwLegend').addEventListener('change', e => { const c = e.target.closest('[data-dwc]'); if (!c) return; const i = +c.dataset.dwc; c.checked ? DW.vis.add(i) : DW.vis.delete(i); dwLegend(); if (DW.lyr && DW.st === 'on' && !DW.blink) dwShowLayer(); });
+  const setVis = a => { DW.vis = new Set(a); dwLegend(); if (DW.lyr && DW.st === 'on' && !DW.blink) dwShowLayer(); };
+  $('#dwAllOn').onclick = () => setVis(DW_CLS.map((_, i) => i)); $('#dwAllOff').onclick = () => { setVis([]); dwRemoveLayer(); }; $('#dwForest').onclick = () => setVis([1, 5, 7]);
+  $('#dwShow').onclick = () => dwShowLayer(); $('#dwHide').onclick = () => { dwStopBlink(); dwRemoveLayer(); };
+  $('#dwSeeA').onclick = () => dwShowLayer('A'); $('#dwSeeB').onclick = () => dwShowLayer('B'); $('#dwBlink').onclick = dwStartBlink;
+  $('#dwPick').onclick = () => { DW.pick = !DW.pick; document.body.classList.toggle('dwPicking', DW.pick); $('#dwPick').classList.toggle('on', DW.pick); if (DW.pick) toast('Haga clic en el mapa para consultar un píxel (Esc para cancelar).', 'info', 4000); };
+  map.on('click', e => { if (DW.pick) dwPixel(e.latlng); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && DW.pick) { DW.pick = false; document.body.classList.remove('dwPicking'); $('#dwPick').classList.remove('on'); } });
+  $('#dwConf').onclick = dwConfidence; $('#dwStats').onclick = dwStats; $('#dwPred').onclick = dwPredStats; $('#dwCmp').onclick = dwCompare;
+  $('#dwChg').onclick = dwChanges; $('#dwChgClr').onclick = () => { DW.vecLyr.clearLayers(); };
+  $('#dwChgOut').addEventListener('change', e => { const c = e.target.closest('[data-dwv]'); if (!c) return; c.checked ? DW.vecOff.delete(c.dataset.dwv) : DW.vecOff.add(c.dataset.dwv); dwDrawVec(); });
+  $('#dwHarv').onclick = dwHarvest; $('#dwBio').onclick = dwBiomass; $('#dwBioMap').onclick = dwBioMap; $('#dwStress').onclick = dwStress; $('#dwStressMap').onclick = dwStressMap;
+  $('#dwSer').onclick = dwSeries; $('#dwSerPct').onchange = dwSerRender; $('#dwExecRun').onclick = dwExecRun;
+  $('#dwCancel').onclick = () => { DW.run++; dwProg(null); toast('Cálculo cancelado.', 'info'); };
+  $('#dwFree').onclick = dwFree;
+  $('#p-dw').addEventListener('click', e => { const x = e.target.closest('[data-dwx]'); if (x) return dwExport(x.dataset.dwx); const h = e.target.closest('[data-dwhelp]'); if (h) dwHelp(h.dataset.dwhelp); });
+  $$('.tabs button').find(b => b.dataset.tab === 'dw').addEventListener('click', () => { dwRefreshDraw(); dwPerf(); });
+  dwRefreshDraw();
+})();
+
 // Gancho solo para pruebas automatizadas (se activa abriendo la página con #test); no expone datos del usuario
-if (location.hash === '#test') window.GISB_TEST = { map, store, showMod, opsCalc, parseCSV, validateRows, licState, prodRange, plantsNear, ACL, OPS, OPSD, cmdSearch, placeCmpExit, aclCan, loadCSV, natMemCheck, natGrid, maskNative, CMP, SceneLayer, DTM, dtmElev, dtmTile, V3D, open3D, close3D, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
+if (location.hash === '#test') window.GISB_TEST = { DW, DWV, dwGeoFromJSON, dwParts, dwSetAoi, dwPeriods, dwJSON, dwCSV, map, store, showMod, opsCalc, parseCSV, validateRows, licState, prodRange, plantsNear, ACL, OPS, OPSD, cmdSearch, placeCmpExit, aclCan, loadCSV, natMemCheck, natGrid, maskNative, CMP, SceneLayer, DTM, dtmElev, dtmTile, V3D, open3D, close3D, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
 
 }
 </script>
