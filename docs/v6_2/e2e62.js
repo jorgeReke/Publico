@@ -278,6 +278,7 @@ const MOCK = () => {
   ok('U2 ayuda completa con «Qué puede y qué no puede hacer»', /Qué puede y qué no puede hacer/.test(await txt('#modalBox')));
   await shot('05_ayuda'); await page.evaluate(() => document.querySelector('[data-dwhclose]').click());
   // --- Expresiones dentro de .map sin errores de JavaScript ---
+  ok('M0 IDs del catálogo oficial: GOOGLE/DYNAMICWORLD/V1, COPERNICUS/S2_SR_HARMONIZED, GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED', await page.evaluate(() => { const ids = new Set(window.__eeLog.filter(x => x[0] === 'ImageCollection').map(x => x[1][0])); return [...ids].sort().join() === ['COPERNICUS/S2_SR_HARMONIZED', 'GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED', 'GOOGLE/DYNAMICWORLD/V1'].join(); }), await page.evaluate(() => [...new Set(window.__eeLog.filter(x => x[0] === 'ImageCollection').map(x => x[1][0]))].join(' ')));
   ok('M1 funciones dentro de .map de Earth Engine ejecutan sin errores', await page.evaluate(() => window.__eeErrs.length === 0), await page.evaluate(() => window.__eeErrs.join(' | ')));
   ok('M2 sin errores de página ni de consola (CSP/SRI)', errs.length === 0 && cons.length === 0, errs.concat(cons).join(' | '));
   await page.evaluate(() => { document.querySelector('[data-dwhelp=all]'); }); await shot('06_final');

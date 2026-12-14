@@ -3,9 +3,10 @@
 <head>
 <!--
 ==========================================================================================
-  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.2.1 PLUS  ·  Prop. Jorge Requena R.
+  GIS GESTIÓN BIOMASA  ·  Tablero de predios  ·  VERSIÓN 6.2.2 PLUS  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 6.2.2 PLUS: ID correcto de Dynamic World en Earth Engine (GOOGLE/DYNAMICWORLD/V1).
   VERSIÓN 6.2.1 PLUS: inicio de sesión de Google directo (Google Identity Services con aviso si la ventana se cierra o se
   bloquea, tiempo máximo y reintento), en vez del envoltorio de Earth Engine que podía quedar esperando sin fin.
   VERSIÓN 6.2 PLUS: nueva pestaña «Dynamic World» (Google Dynamic World V1, 10 m) consultada en Google Earth Engine con el
@@ -156,7 +157,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
-<title>GIS Gestión BIOMASA v6.2.1 PLUS</title>
+<title>GIS Gestión BIOMASA v6.2.2 PLUS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -686,7 +687,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.2.1 PLUS">v6.2.1 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <div class="brand" title="Tablero de predios · Biobío"><h1>GIS Gestión BIOMASA <span class="ver" title="Versión 6.2.1 PLUS">v6.2.2 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -5076,7 +5077,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.2.1 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por GIS Gestión BIOMASA v6.2.2 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -5098,7 +5099,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'GIS Gestión BIOMASA v6.2.1 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'GIS Gestión BIOMASA v6.2.2 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -6401,7 +6402,7 @@ async function pngOf(sc, mode, name) {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.2.1 PLUS.\r\n`);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por GIS Gestión BIOMASA v6.2.2 PLUS.\r\n`);
   downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
 }
 
@@ -7222,7 +7223,7 @@ function execReport(C = opsCalc()) {
   const r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`, nd = '<i style="color:#888">sin datos</i>';
   const st = SAT.stats;
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte ejecutivo · GIS Gestión BIOMASA</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#1e2a22;max-width:860px;margin:24px auto;padding:0 18px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:2px solid #dcd4c2;padding-bottom:3px;margin-top:22px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e3ddd0;padding:5px 6px;text-align:left;vertical-align:top}th{width:42%;font-weight:600}.m{color:#66705f;font-size:12px}</style></head><body>
-<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.2.1 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
+<h1>Reporte ejecutivo</h1><div class="m">GIS Gestión BIOMASA v6.2.2 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
 <h2>Cobertura</h2><table>${r('Archivo', S.feats.length ? esc(S.src.name) : nd)}${r('Predios activos', S.feats.length ? fmt(C.n, 0) + ' de ' + fmt(S.feats.length, 0) + (anyFilter() ? ' (con filtros)' : '') : nd)}${r('Superficie', S.feats.length ? fmtHa(C.ha) : nd)}</table>
 <h2>Oferta y demanda</h2><table>${r('Oferta de biomasa', C.sup ? fmt(C.sup.tot, 0) + ' ton (' + esc(C.sup.src) + (C.sup.uf < 1 ? ', ' + fmt(C.sup.uf * 100, 0) + '% aprovechamiento' : '') + '; parámetros del usuario)' : nd)}${r('Demanda', C.dem != null ? fmt(C.dem, 0) + ' ton/mes (' + fmt(OPSD.demanda.rows.length, 0) + ' puntos, CSV ' + esc(OPSD.demanda.name) + ')' : nd)}${r('Meses de demanda cubiertos', C.months != null ? fmt(C.months, 1) : nd)}${r('Stock', C.st != null ? fmt(C.st, 0) + ' ton' : nd)}${r('Contratos vigentes', C.ct ? fmt(C.ct.n, 0) + ' (' + fmt(C.ct.vol, 0) + ' ton)' : nd)}</table>
 <h2>Industria y logística</h2><table>${r(`Plantas INFOR ≤ ${fmt(C.R, 0)} km`, S.feats.length ? fmt(C.near.length, 0) : nd)}${r('Producción declarada (suma de rangos INFOR)', C.near.length ? fmt(C.prod.min, 0) + ' – ' + (C.prod.open ? 'más de ' : '') + fmt(C.prod.max, 0) + ' ton' : nd)}${r('Planta más cercana', C.near.length ? esc(C.near[0].r[3][0]) + ' (' + fmt(C.near[0].d, 1) + ' km recta)' : nd)}${r('Distancia media a destino', C.dMean != null ? fmt(C.dMean, 1) + ' km recta (' + esc(C.nd.kind) + ')' : nd)}${r('Costo de transporte', C.cost ? '$ ' + fmt(C.cost.cost, 0) + ' (' + fmt(C.cost.tkm, 0) + ' ton·km)' : nd)}${r('Viajes', C.trips ? fmt(C.trips.v, 0) + ' de ' + fmt(C.trips.cap, 0) + ' ton' : nd)}</table>
@@ -7364,7 +7365,7 @@ setInterval(() => { if (ACL.on) applyACL(); }, 60000);   // vencimientos durante
 const AI = { url: store.get('ai_url', ''), busy: false };
 function aiContext() {
   const C = V6.lastCalc || opsCalc();
-  return { app: 'GIS Gestión BIOMASA v6.2.1 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
+  return { app: 'GIS Gestión BIOMASA v6.2.2 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
     plantas_por_tipo: Object.fromEntries(IND_CATS.map((c, k) => [c.name, C.near.filter(x => x.r[0] === k).length])), distancia_media_km: C.dMean, costo_transporte: C.cost ? Math.round(C.cost.cost) : null,
     escena: SAT.stats ? { fecha: isoDay(SAT.stats.date), ndvi_medio: SAT.stats.idx?.NDVI?.mean ?? null, ejemplo: !!SAT.stats.demo } : null };
 }
@@ -7476,6 +7477,7 @@ applyACL();
    ===================================================================================== */
 const DW_LIB = 'https://cdn.jsdelivr.net/npm/@google/earthengine@1.7.56/build/ee_api_js.js';
 LIB_SRI[DW_LIB] = 'sha384-fLxWJjAZuPqEZgAfkIAc0z+k3DXtikygGlgubXS+n8QrG/TEbW0VgyESwCRMi92b';
+const DW_ID = 'GOOGLE/DYNAMICWORLD/V1';   // ID oficial del catálogo (v6.2.2: antes se usaba GOOGLE/DYNAMICWORLD_V1, que no existe)
 const DW_START = '2015-06-27';             // primera imagen de Dynamic World
 const DW_CLS = [
   { b: 'water', es: 'Agua', en: 'Water', c: '#419bdf' },
@@ -7703,7 +7705,7 @@ async function dwAfterToken(client, project, r) {
 async function dwFinishConnect(project) {
   DW.project = project;
   const ee = eeL(), t1 = isoDay(Date.now()), t0 = isoDay(Date.now() - 60 * 864e5);
-  const n = await dwEval(ee.ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(ee.Geometry.Point([-72.35, -37.47])).filterDate(t0, dwEnd(t1)).size(), 'diag');
+  const n = await dwEval(ee.ImageCollection(DW_ID).filterBounds(ee.Geometry.Point([-72.35, -37.47])).filterDate(t0, dwEnd(t1)).size(), 'diag');
   DW.st = 'on';
   dwStatus('ok', `Conectado a Earth Engine · proyecto <b>${esc(project)}</b>. Prueba: ${fmt(+n || 0, 0)} imágenes Dynamic World entre ${t0} y ${t1} sobre Los Ángeles (Biobío).`);
   audit && audit('Dynamic World', 'Conexión a Earth Engine (' + project + ')');
@@ -7823,7 +7825,7 @@ function dwRenderAll() { ['#dwPixOut', '#dwConfOut', '#dwStatsOut', '#dwPredOut'
 
 /* ---------- 20.6 Expresiones Earth Engine ---------- */
 const eeG = g => eeL().Geometry(g, null, false);
-function dwCol(g, p) { return eeL().ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(p.from, dwEnd(p.to)); }
+function dwCol(g, p) { return eeL().ImageCollection(DW_ID).filterBounds(g).filterDate(p.from, dwEnd(p.to)); }
 function dwComp(g, p) { const c = dwCol(g, p); return { col: c, label: c.select('label').mode().rename('label').toInt(), probs: c.select(DW_BANDS).mean() }; }
 function dwMeta(g, p) {
   const ee = eeL(), c = dwCol(g, p);
@@ -8115,7 +8117,7 @@ function dwDrawVec() {
 async function dwMonthsMeta(P, run) {
   if (P.months > DW_MAX_MONTHS) throw new Error(`El rango tiene ${P.months} meses; el máximo para este análisis es ${DW_MAX_MONTHS}. Acerque las fechas.`);
   const ee = eeL(), g = eeG(DW.aoi.geom), from = P.ini.slice(0, 8) + '01', to = dwEnd(P.fin);
-  const s2 = dwS2(g, from, to), dw = eeL().ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(from, to);
+  const s2 = dwS2(g, from, to), dw = eeL().ImageCollection(DW_ID).filterBounds(g).filterDate(from, to);
   const list = ee.List.sequence(0, P.months - 1).map(function (m) {
     const d0 = ee.Date(from).advance(m, 'month'), d1 = d0.advance(1, 'month');
     return ee.Dictionary({ m: m, s2: s2.filterDate(d0, d1).size(), dw: dw.filterDate(d0, d1).size() });
@@ -8124,7 +8126,7 @@ async function dwMonthsMeta(P, run) {
 }
 function dwMonthly(g, P, months) {
   const ee = eeL(), from = P.ini.slice(0, 8) + '01', to = dwEnd(P.fin), s2 = dwS2(g, from, to);
-  const dw = ee.ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(from, to).select('trees');
+  const dw = ee.ImageCollection(DW_ID).filterBounds(g).filterDate(from, to).select('trees');
   return ee.ImageCollection.fromImages(ee.List(months).map(function (m) {
     const d0 = ee.Date(from).advance(m, 'month'), d1 = d0.advance(1, 'month');
     return s2.filterDate(d0, d1).median().addBands(dw.filterDate(d0, d1).mean().rename('TREES')).addBands(ee.Image.constant(m).toFloat().rename('M')).set('m', m);
@@ -8283,7 +8285,7 @@ async function dwSeries() {
     const from = P.ini.slice(0, 8) + '01', to = dwEnd(P.fin);
     const r = await dwCached('ser', [P.ini, P.fin, sc], async () => {
       const st = await dwByParts('Series mensuales', 'ser', g => {
-        const col = ee.ImageCollection('GOOGLE/DYNAMICWORLD_V1').filterBounds(g).filterDate(from, to);
+        const col = ee.ImageCollection(DW_ID).filterBounds(g).filterDate(from, to);
         return ee.List.sequence(0, P.months - 1).map(function (m) {
           const d0 = ee.Date(from).advance(m, 'month'), c = col.filterDate(d0, d0.advance(1, 'month'));
           return ee.Algorithms.If(c.size().gt(0), ee.Dictionary({ m: m, n: c.size(), r: dwGroupSum(dwAreaImg(c.select('label').mode()), g, sc) }), ee.Dictionary({ m: m, n: 0 }));
@@ -8349,7 +8351,7 @@ async function dwExecRun() {
 const DW_AVISO = 'Dynamic World V1 (Google/WRI, CC-BY 4.0) calculado en Google Earth Engine. Superficies en hectáreas sobre píxeles de la escala indicada. Cosecha, estado de biomasa y estrés hídrico son estimaciones heurísticas sin calibrar en terreno.';
 function dwJSON() {
   const R = DW.res, strip = o => o ? Object.assign({}, o, { feats: undefined, cache: undefined }) : null;
-  return { generador: 'GIS Gestión BIOMASA v6.2.1 PLUS · Prop. Jorge Requena R.', fecha: new Date().toISOString(), aviso: DW_AVISO, proyecto_ee: DW.project || null,
+  return { generador: 'GIS Gestión BIOMASA v6.2.2 PLUS · Prop. Jorge Requena R.', fecha: new Date().toISOString(), aviso: DW_AVISO, proyecto_ee: DW.project || null,
     area: DW.aoi ? { origen: DW.aoi.src, ha: +(DW.aoi.area / 1e4).toFixed(3), bbox: DW.aoi.bbox, centroide: DW.aoi.c } : null,
     clases: DW_CLS.map((c, i) => ({ indice: i, banda: c.b, nombre: c.es, oficial: c.en })), meta: R.meta || null,
     superficies_final: strip(R.statsB), superficies_inicial: strip(R.statsA), superficies_hace_un_anio: strip(R.statsY), confianza: strip(R.conf), por_predio: strip(R.pred),
@@ -8421,7 +8423,7 @@ function dwReport() {
   const A = DW.aoi, P = (() => { try { return dwPeriods(); } catch (e) { return null; } })();
   const sec = (t, id) => { const el = $(id); return el && el.innerHTML.trim() ? `<h2>${t}</h2>${el.innerHTML}` : ''; };
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte Dynamic World · GIS Gestión BIOMASA</title><style>body{font:13px/1.45 system-ui,sans-serif;color:#1e2a22;max-width:900px;margin:20px auto;padding:0 16px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:1px solid #cfd8cf;padding-bottom:2px;margin-top:18px;font-size:15px}.m{color:#666}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border-bottom:1px solid #ddd;padding:3px 5px;text-align:right}th:first-child,td:first-child{text-align:left}.dwSw{width:11px;height:11px;border-radius:2px;margin-right:3px}.dwNote{color:#555;font-size:11.5px}.dwUncal{background:#fff3cd;border:1px solid #e0c36a;border-radius:9px;padding:0 6px;font-size:10.5px;font-weight:600}.dwKpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dwKpi{border:1px solid #ccc;border-radius:6px;padding:6px}.dwKpi b{display:block;color:#666;font-size:11px}.dwKpi .v{font-size:16px;font-weight:700}.dwKpi .s{font-size:10.5px;color:#666}.dwAlert{border-left:4px solid #b3261e;padding:3px 6px;margin:3px 0}input,button{display:none}img{page-break-inside:avoid}@media print{h2{page-break-after:avoid}}</style></head><body>
-<h1>Monitoreo Dynamic World</h1><div class="m">GIS Gestión BIOMASA v6.2.1 PLUS · Prop. Jorge Requena R. · ${esc(new Date().toLocaleString('es-CL'))}</div>
+<h1>Monitoreo Dynamic World</h1><div class="m">GIS Gestión BIOMASA v6.2.2 PLUS · Prop. Jorge Requena R. · ${esc(new Date().toLocaleString('es-CL'))}</div>
 <h2>Área y fechas</h2><table><tr><th>Área</th><td>${A ? esc(A.src) : 'sin área'}</td></tr><tr><th>Superficie</th><td>${A ? fmtHa(A.area / 1e4) : '–'}</td></tr><tr><th>Bounding box</th><td>${A ? A.bbox.map(v => fmt(v, 5)).join(' · ') : '–'}</td></tr><tr><th>Período inicial</th><td>${P ? P.A.from + ' a ' + P.A.to : '–'}</td></tr><tr><th>Período final</th><td>${P ? P.B.from + ' a ' + P.B.to : '–'}</td></tr><tr><th>Proyecto Earth Engine</th><td>${esc(DW.project || '–')}</td></tr></table>
 <h2>Panel ejecutivo</h2>${$('#dwExec').innerHTML}
 ${sec('Superficies por clase', '#dwStatsOut')}${dwChartImg('dwChPie')}${sec('Confianza', '#dwConfOut')}${sec('Evolución temporal', '#dwCmpOut')}${dwChartImg('dwChCmp')}${sec('Detección de cambios', '#dwChgOut')}${sec('Cosecha forestal', '#dwHarvOut')}${sec('Estado de biomasa', '#dwBioOut')}${sec('Estrés hídrico', '#dwStressOut')}${DW.charts.dwChSer ? '<h2>Series temporales</h2>' + dwChartImg('dwChSer') + $('#dwSerOut').innerHTML : ''}

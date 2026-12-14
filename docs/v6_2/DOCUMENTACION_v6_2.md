@@ -7,7 +7,7 @@ Fuentes: `tablero/v6_2/` (`dw_panel.html`, `dw.css`, `dw.js`, `patch62.py`, `e2e
 
 ## 1. Cómo llega Dynamic World al navegador (y qué se necesita)
 
-Google Dynamic World V1 (`GOOGLE/DYNAMICWORLD_V1`) **solo se distribuye a través de Google Earth Engine**. No hay teselas, COG ni STAC públicos que una página web pueda leer sin cuenta: Planetary Computer y Earth Search no lo publican, y la API de Earth Engine pide una credencial OAuth para cada consulta (lo comprobamos: responde 401 sin token).
+Google Dynamic World V1 (`GOOGLE/DYNAMICWORLD/V1`) **solo se distribuye a través de Google Earth Engine**. No hay teselas, COG ni STAC públicos que una página web pueda leer sin cuenta: Planetary Computer y Earth Search no lo publican, y la API de Earth Engine pide una credencial OAuth para cada consulta (lo comprobamos: responde 401 sin token).
 
 La única vía real desde un HTML estático es la **API JavaScript oficial de Earth Engine con el OAuth de cada usuario**:
 

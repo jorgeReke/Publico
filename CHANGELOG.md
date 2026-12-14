@@ -2,6 +2,14 @@
 
 Prop. Jorge Requena R.
 
+## v6.2.2 PLUS — 2026-12-14 · ID correcto de Dynamic World
+
+### Corregido
+- La colección se pedía como `GOOGLE/DYNAMICWORLD_V1` y Earth Engine respondía «no encontrado». El ID oficial del catálogo es `GOOGLE/DYNAMICWORLD/V1` (la página del catálogo usa guion bajo en su dirección, el ID usa barra). Confirmado por Koke: con su proyecto, SRTM respondía y solo fallaba Dynamic World. Se verificaron también los ID de Sentinel-2 (`COPERNICUS/S2_SR_HARMONIZED`), Cloud Score+ (`GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED`) y las 10 bandas de Dynamic World contra el catálogo.
+
+### Validación
+- 79/79 casos (nuevo M0: la pestaña solo usa los ID del catálogo oficial).
+
 ## v6.2.1 PLUS — 2026-12-14 · Arreglo del inicio de sesión de Google (Dynamic World)
 
 ### Corregido

@@ -1,8 +1,8 @@
 {
- "fecha": "2026-12-14T12:59:47.765Z",
- "archivo": "out621.html",
- "total": 78,
- "ok": 78,
+ "fecha": "2026-12-14T17:28:22.023Z",
+ "archivo": "out622.html",
+ "total": 79,
+ "ok": 79,
  "fallas": 0,
  "casos": [
   {
@@ -359,6 +359,11 @@
    "caso": "U2 ayuda completa con «Qué puede y qué no puede hacer»",
    "ok": true,
    "detalle": ""
+  },
+  {
+   "caso": "M0 IDs del catálogo oficial: GOOGLE/DYNAMICWORLD/V1, COPERNICUS/S2_SR_HARMONIZED, GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED",
+   "ok": true,
+   "detalle": "GOOGLE/DYNAMICWORLD/V1 GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED COPERNICUS/S2_SR_HARMONIZED"
   },
   {
    "caso": "M1 funciones dentro de .map de Earth Engine ejecutan sin errores",
