@@ -1,6 +1,16 @@
-# CHANGELOG — TerraVista (antes GIS Gestión BIOMASA)
+# CHANGELOG — TerraVista · Inteligencia Territorial (antes GIS Gestión BIOMASA)
 
 Prop. Jorge Requena R.
+
+## v6.3.1 PLUS — 2026-12-14 · Logo «Valle» e «Inteligencia Territorial»
+
+### Cambiado
+- Logo «Valle» (tres curvas de nivel en V) en el encabezado, favicon (SVG y PNG) e ícono para iPhone/Android, incrustados en el archivo.
+- «Terra» en negrita y «Vista» en verde señal; bajada «INTELIGENCIA TERRITORIAL» en ocre (antes «Gestión territorial y biomasa»). Colores de la paleta de marca.
+- Se mantiene «Prop. Jorge Requena R.». Sin cambios de funciones ni de datos guardados.
+
+### Validación
+- 98/98 casos (R1 verifica logo, favicon y bajada).
 
 ## v6.3 PLUS — 2026-12-14 · Nuevo nombre: TerraVista
 

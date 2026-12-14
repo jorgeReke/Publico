@@ -1,12 +1,14 @@
 # Publico
 Depositorio publicos mis proyectos
 
-## TerraVista · Gestión territorial y biomasa (v6.3 PLUS)
+## TerraVista · Inteligencia Territorial (v6.3.1 PLUS)
 
 Prop. Jorge Requena R.
 
 Tablero web de predios forestales para la gestión de biomasa en la región del Biobío.
 Es un único archivo HTML (`index.html`) que funciona en el navegador, sin servidor.
+
+**v6.3.1 PLUS:** logo «Valle» en el encabezado, favicon e ícono de app; bajada «Inteligencia Territorial».
 
 **v6.3 PLUS:** la aplicación pasa a llamarse TerraVista (antes «GIS Gestión BIOMASA»). Solo cambia el nombre; funciones y datos guardados se mantienen.
 

@@ -1,12 +1,12 @@
 {
- "fecha": "2026-12-14T18:34:21.985Z",
- "archivo": "out63.html",
+ "fecha": "2026-12-14T19:04:47.747Z",
+ "archivo": "out631.html",
  "total": 98,
  "ok": 98,
  "fallas": 0,
  "casos": [
   {
-   "caso": "R1 nombre «TerraVista», versión 6.3 y «Prop. Jorge Requena R.» visibles",
+   "caso": "R1 nombre «TerraVista» con logo, favicon, bajada «Inteligencia Territorial», versión 6.3.1 y «Prop. Jorge Requena R.» visibles",
    "ok": true,
    "detalle": ""
   },
