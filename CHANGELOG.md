@@ -2,6 +2,14 @@
 
 Prop. Jorge Requena R.
 
+## v6.4.1 PLUS — 2026-12-17 · Corrección de mapas sincronizados con Esri Wayback
+
+### Corregido
+- Comparar › Mapas sincronizados con una fecha Wayback: la capa se creaba con panel indefinido, el mapa derecho quedaba en blanco y cada movimiento del mapa registraba «Uncaught TypeError: Cannot read properties of undefined (reading 'appendChild')» en el Centro de actividad. Ahora la capa usa el panel de teselas normal.
+
+### Validación
+- Prueba nueva C6b (Wayback en el mapa derecho, sin errores): falla en v6.4 y pasa en v6.4.1. 72/72 casos, 98/98 de la batería anterior, 938 controles sin errores. Reproducción previa con escenas Sentinel-2 reales y cortina activa: 1 error en v6.4, 0 en v6.4.1.
+
 ## v6.4 PLUS — 2026-12-17 · Seis áreas, comparador, asistente GIS, proyectos y rendimiento
 
 ### Agregado

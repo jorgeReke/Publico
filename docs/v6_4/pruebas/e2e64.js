@@ -27,7 +27,7 @@ const WB = { '10': { itemTitle: 'World Imagery (Wayback 2014-02-20)', itemURL: '
   const T = 'GISB_TEST';
 
   // ---------- R: regresión ----------
-  ok('R1', 'Marca, versión 6.4 y «Prop. Jorge Requena R.» visibles', await G(() => /^TerraVista/.test(document.querySelector('.brand h1').textContent) && document.querySelector('.brand .ver').textContent.includes('v6.4') && document.title.includes('v6.4') && document.querySelector('.brand .owner').textContent === 'Prop. Jorge Requena R.'));
+  ok('R1', 'Marca, versión 6.4.x y «Prop. Jorge Requena R.» visibles', await G(() => /^TerraVista/.test(document.querySelector('.brand h1').textContent) && document.querySelector('.brand .ver').textContent.includes('v6.4') && document.title.includes('v6.4') && document.querySelector('.brand .owner').textContent === 'Prop. Jorge Requena R.'));
   const tabs = await G(() => [...document.querySelectorAll('#m-gis .tabs button')].map(b => b.dataset.tab));
   ok('R2', 'Las 8 pestañas anteriores siguen y se agregan 5 (lyr, cmp, proy, exp, cfg)', ['resumen', 'filtros', 'tabla', 'dist', 'dibujo', 'capas', 'sat', 'dw', 'lyr', 'cmp', 'proy', 'exp', 'cfg'].every(t => tabs.includes(t)) && tabs.length === 13, tabs.join(','));
   ok('R3', 'Cada pestaña abre su panel (13/13)', await G(() => [...document.querySelectorAll('#m-gis .tabs button')].every(b => { b.click(); return document.querySelector('#p-' + b.dataset.tab).classList.contains('on') && document.querySelectorAll('#m-gis .panel.on').length === 1; })));
@@ -121,6 +121,11 @@ const WB = { '10': { itemTitle: 'World Imagery (Wayback 2014-02-20)', itemURL: '
   ok('C5', 'Mapas sincronizados en ambos sentidos (centro y zoom) y dibujos repetidos a la derecha', sy.r1.every(Boolean) && sy.back.every(Boolean) && sy.vis === 'block' && sy.vec >= 1, JSON.stringify(sy));
   await shot('03_mapas_sincronizados');
   await G(() => document.querySelector('#syOff').click()); ok('C6', 'Cerrar mapas sincronizados', await G(() => !document.body.classList.contains('tvsync')));
+  // v6.4.1: mapas sincronizados con una fecha Wayback (antes: panel indefinido → «reading 'appendChild'» y mapa derecho en blanco)
+  const nErr0 = errs.length;
+  const syWb = await G(async () => { const s = document.querySelector('#syB'); const o = [...s.options].find(o => /^wb:/.test(o.value)); if (!o) return { sin: true }; s.value = o.value; GISB_TEST.syOn(); await new Promise(r => setTimeout(r, 300)); GISB_TEST.map.setZoom(GISB_TEST.map.getZoom() + 1, { animate: false }); GISB_TEST.map.invalidateSize(); await new Promise(r => setTimeout(r, 300));
+    const b = GISB_TEST.TV.mapBBase; const r = { lab: GISB_TEST.TV.mapBLab.textContent, pane: b.options.pane, enDom: !!(b._container && document.getElementById('mapB').contains(b._container)), teselas: document.querySelectorAll('#mapB .leaflet-tile').length }; document.querySelector('#syOff').click(); return r; });
+  ok('C6b', 'Mapas sincronizados con fecha Wayback: la capa se dibuja en el mapa derecho y no hay error de JavaScript', /Wayback/.test(syWb.lab) && syWb.pane === 'tilePane' && syWb.enDom && syWb.teselas > 0 && errs.length === nErr0, JSON.stringify(syWb) + ' errores nuevos=' + (errs.length - nErr0));
   const mtErr = await G(async () => { const o = []; for (const a of [{ a: '2026-05', b: '2025-01', idx: 'NDVI', area: 'view' }, { a: '2025-01', b: '2099-01', idx: 'NDVI', area: 'view' }, { a: '2025-01', b: '2026-01', idx: 'NDVI', area: 'sel' }]) { try { GISB_TEST.S.sel.clear(); await GISB_TEST.mtRun(a); o.push('sin error'); } catch (e) { o.push(e.message); } } return o; });
   ok('C7', 'Multitemporal valida fechas invertidas, futuras y área sin selección', /anterior/.test(mtErr[0]) && /futuro/.test(mtErr[1]) && /seleccionados/.test(mtErr[2]), mtErr.join(' / '));
 

@@ -1,12 +1,12 @@
 {
- "fecha": "2026-12-17T14:47:34.484Z",
- "archivo": "tv64.html",
- "aprobadas": 71,
- "total": 71,
+ "fecha": "2026-12-17T17:39:27.433Z",
+ "archivo": "tv641.html",
+ "aprobadas": 72,
+ "total": 72,
  "resultados": [
   {
    "id": "R1",
-   "caso": "Marca, versión 6.4 y «Prop. Jorge Requena R.» visibles",
+   "caso": "Marca, versión 6.4.x y «Prop. Jorge Requena R.» visibles",
    "estado": "APROBADA",
    "detalle": ""
   },
@@ -92,7 +92,7 @@
    "id": "P1",
    "caso": "Ancho del panel ajustable (600 px), mínimo 300 px y el mapa se redimensiona",
    "estado": "APROBADA",
-   "detalle": "{\"w\":600,\"wMin\":300,\"m0\":1368,\"m1\":770,\"st\":\"300\"}"
+   "detalle": "{\"w\":600,\"wMin\":300,\"m0\":1370,\"m1\":770,\"st\":\"300\"}"
   },
   {
    "id": "P2",
@@ -219,6 +219,12 @@
    "caso": "Cerrar mapas sincronizados",
    "estado": "APROBADA",
    "detalle": ""
+  },
+  {
+   "id": "C6b",
+   "caso": "Mapas sincronizados con fecha Wayback: la capa se dibuja en el mapa derecho y no hay error de JavaScript",
+   "estado": "APROBADA",
+   "detalle": "{\"lab\":\"Esri Wayback 2026-02-26\",\"pane\":\"tilePane\",\"enDom\":true,\"teselas\":12} errores nuevos=0"
   },
   {
    "id": "C7",

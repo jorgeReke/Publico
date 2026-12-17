@@ -20,7 +20,7 @@ async function wbList() {
 const BASE_OPTS = [['sat', 'Esri satélite (actual)'], ['topo', 'Esri topográfico'], ['street', 'Esri calles'], ['gray', 'Esri gris claro']];
 const baseTile = (k, pane) => { const svc = { sat: 'World_Imagery', topo: 'World_Topo_Map', street: 'World_Street_Map', gray: 'Canvas/World_Light_Gray_Base' }[k]; return esri(svc, k === 'sat' ? ATT_IMG : '© Esri', pane ? { pane, max: k === 'gray' ? 16 : 19 } : { max: k === 'gray' ? 16 : 19 }); };
 function tileFromChoice(v, pane) {
-  if (v.startsWith('wb:')) { const w = (TV.wb || []).find(x => x.id === v.slice(3)); if (!w) throw new Error('Fecha Wayback no disponible; vuelva a abrir la lista.'); return [L.tileLayer(w.url, { pane, maxZoom: 22, maxNativeZoom: 19, attribution: `Esri World Imagery Wayback ${w.date}` }), `Esri Wayback ${w.date}`]; }
+  if (v.startsWith('wb:')) { const w = (TV.wb || []).find(x => x.id === v.slice(3)); if (!w) throw new Error('Fecha Wayback no disponible; vuelva a abrir la lista.'); return [L.tileLayer(w.url, { ...(pane ? { pane } : {}), maxZoom: 22, maxNativeZoom: 19, attribution: `Esri World Imagery Wayback ${w.date}` }), `Esri Wayback ${w.date}`]; }
   const b = BASE_OPTS.find(x => x[0] === v); if (b) return [baseTile(v, pane), b[1]];
   throw new Error('Opción no válida');
 }
