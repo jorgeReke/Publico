@@ -4,6 +4,7 @@ Respaldo de versiones publicadas. Cada archivo es un HTML único que se abre en 
 
 | Archivo | Versión | Fecha | Ver en línea |
 |---|---|---|---|
+| v6_3_1.html | v6.3.1 PLUS (logo Valle, «Inteligencia Territorial») | 2026-12-14 | https://jorgereke.github.io/Publico/versiones/v6_3_1.html |
 | v5_04.html | v5.04 (índices en comparador, Visualización en recuadros) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v5_04.html |
 | v5_03.html | v5.03 (corrección de búsqueda) | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v5_03.html |
 | v5_02.html | v5.02 (corrección de «Ver») | 2026-12-12 | https://jorgereke.github.io/Publico/versiones/v5_02.html |

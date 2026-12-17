@@ -1,0 +1,61 @@
+    <!-- ===== v6.4: CAPAS ACTIVAS ===== -->
+    <section class="panel" id="p-lyr" role="tabpanel" aria-label="Capas activas">
+      <h2>Capas en el mapa <span class="muted small" id="lyrCount"></span></h2>
+      <p class="small muted" style="margin-top:0">Todo lo que está en el mapa, agrupado. Cada control actúa sobre el mapa y se actualiza solo cuando otra herramienta agrega o quita una capa.</p>
+      <div class="btns"><button class="btn" id="lyrIdent" title="Clic en el mapa para ver atributos">Identificar en el mapa</button><button class="btn" id="lyrRefresh">Actualizar lista</button></div>
+      <div id="lyrList"></div>
+    </section>
+    <!-- ===== v6.4: COMPARAR ===== -->
+    <section class="panel" id="p-cmp" role="tabpanel" aria-label="Comparar">
+      <h2>Comparador deslizante</h2>
+      <p class="small muted" style="margin-top:0">Una cortina móvil sobre el mapa: a la izquierda lo que ve hoy, a la derecha la capa elegida. Arrastre la barra o use las flechas del teclado sobre ella.</p>
+      <label class="f" for="swSrc">Capa a la derecha de la cortina</label>
+      <select class="i" id="swSrc"></select>
+      <div class="btns"><button class="btn green" id="swOn">Activar cortina</button><button class="btn" id="swOff">Quitar cortina</button></div>
+      <p class="small muted" id="swInfo"></p>
+      <h2>Mapas sincronizados</h2>
+      <p class="small muted" style="margin-top:0">Dos vistas del mismo lugar con zoom y desplazamiento sincronizados. La izquierda es el mapa principal (con todas sus capas); la derecha muestra el mapa base o la fecha de imagen que elija.</p>
+      <label class="f" for="syB">Mapa de la derecha</label>
+      <select class="i" id="syB"></select>
+      <label class="small"><input type="checkbox" id="syVec" checked> Repetir a la derecha el área de interés y los dibujos</label>
+      <div class="btns"><button class="btn green" id="syOn">Abrir dos mapas</button><button class="btn" id="syOff">Cerrar</button></div>
+      <p class="small muted" id="syInfo"></p>
+      <h2>Análisis multitemporal</h2>
+      <p class="small muted" style="margin-top:0">Compara un indicador entre dos fechas sobre un área. Índices: la imagen Sentinel-2 más despejada de cada mes (lectura real de Earth Search / Planetary Computer). Se informan cambios medidos; no se atribuyen causas que los datos no respaldan.</p>
+      <label class="f">Área</label>
+      <div class="row small"><label><input type="radio" name="mtArea" value="sel" checked> Predio(s) seleccionado(s)</label><label><input type="radio" name="mtArea" value="draw"> Último polígono dibujado</label><label><input type="radio" name="mtArea" value="view"> Vista del mapa</label></div>
+      <div class="row"><label class="small" style="flex:1">Fecha inicial (mes)<input class="i" type="month" id="mtA"></label><label class="small" style="flex:1">Fecha final (mes)<input class="i" type="month" id="mtB"></label></div>
+      <label class="f" for="mtIdx">Indicador</label>
+      <select class="i" id="mtIdx"><option value="NDVI">NDVI · vigor</option><option value="EVI">EVI · vigor en follaje denso</option><option value="GCI">GCI · clorofila</option><option value="MSAVI">MSAVI · vigor con suelo expuesto</option><option value="NDMI">NDMI · humedad</option><option value="NBR">NBR · quema/cosecha</option><option value="SAVI">SAVI · vigor con suelo</option><option value="DW">Cobertura de suelo (Dynamic World)</option></select>
+      <div class="btns"><button class="btn green" id="mtRun">Comparar fechas</button></div>
+      <div id="mtOut" aria-live="polite"></div>
+    </section>
+    <!-- ===== v6.4: PROYECTOS ===== -->
+    <section class="panel" id="p-proy" role="tabpanel" aria-label="Proyectos">
+      <h2>Proyecto actual</h2>
+      <p class="small muted" style="margin-top:0">Guarda la vista del mapa, el mapa base, los dibujos, las áreas de interés, las capas buscadas (hasta 5 MB) y la selección de predios. Se guarda en este navegador (IndexedDB) con las últimas 10 versiones. La cobertura cargada (shapefile/KML) no se copia: se vuelve a cargar y el proyecto recupera su selección.</p>
+      <div class="row"><input class="i" id="prjName" maxlength="80" placeholder="Nombre del proyecto" style="flex:1"><button class="btn green" id="prjSave">Guardar</button></div>
+      <div class="btns"><button class="btn" id="prjImp">Importar proyecto…</button><input type="file" id="prjFile" accept=".json,application/json" hidden></div>
+      <div id="prjAuto"></div>
+      <h2>Proyectos guardados</h2>
+      <div id="prjList"><p class="small muted">Cargando…</p></div>
+      <h2>Áreas de interés guardadas</h2>
+      <div class="btns"><button class="btn" id="aoiKeep">Guardar el área actual…</button></div>
+      <div id="aoiList"></div>
+      <h2>Historial de operaciones</h2>
+      <p class="small muted" style="margin-top:0">Las operaciones de esta sesión (búsquedas, lecturas, exportaciones y errores) están en el <button class="btn" id="prjAct" style="height:24px;padding:0 8px">Centro de actividad</button></p>
+    </section>
+    <!-- ===== v6.4: EXPORTAR ===== -->
+    <section class="panel" id="p-exp" role="tabpanel" aria-label="Exportar">
+      <h2>Exportar</h2>
+      <p class="small muted" style="margin-top:0">Todas las salidas en un solo lugar. GeoJSON y KML van en WGS84 (EPSG:4326, longitud-latitud, RFC 7946). Cada exportación vectorial se valida antes de descargarse.</p>
+      <div id="expList"></div>
+      <div id="expValid" aria-live="polite"></div>
+      <h2>Informe de análisis</h2>
+      <p class="small muted" style="margin-top:0">Informe HTML (imprimible a PDF) con área estudiada, fecha, fuentes, indicadores y resultados disponibles en esta sesión, mapa vectorial del área y limitaciones. Solo incluye resultados que realmente se calcularon.</p>
+      <div class="row"><input class="i" id="repName" maxlength="100" placeholder="Nombre del análisis" style="flex:1"><button class="btn green" id="repGo">Generar informe</button></div>
+    </section>
+    <!-- ===== v6.4: CONFIGURAR ===== -->
+    <section class="panel" id="p-cfg" role="tabpanel" aria-label="Configurar">
+      <div id="cfgBody"></div>
+    </section>

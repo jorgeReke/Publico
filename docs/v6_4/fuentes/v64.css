@@ -1,0 +1,85 @@
+/* ===== v6.4 PLUS: áreas de trabajo, panel redimensionable, capas activas, comparador, actividad ===== */
+#areaNav{display:flex;gap:2px;padding:6px 6px 0;background:var(--forest2);overflow-x:auto;scrollbar-width:none}
+#areaNav button{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 6px 6px;border:0;border-radius:6px 6px 0 0;background:transparent;color:#dfe8d8;font-size:11.5px;font-weight:600;letter-spacing:.2px}
+#areaNav button .ai{font-size:15px;line-height:1}
+#areaNav button:hover{background:rgba(255,255,255,.1)}
+#areaNav button.on{background:var(--sand);color:var(--forest)}
+body.tv-allTabs #areaNav{display:none}
+#m-gis .tabs button[hidden]{display:none}
+#m-gis .tabs.tv-area{flex-wrap:nowrap;overflow-x:auto}
+.areaHint{margin:8px 12px 0;font-size:12px;color:var(--muted)}
+aside{position:relative}
+#sideGrip{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:1200;touch-action:none}
+#sideGrip::after{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+#sideGrip:hover::after,#sideGrip:focus-visible::after,#sideGrip.drag::after{background:var(--ochre)}
+body.collapsed #sideGrip{display:none}
+@media (max-width:900px){#sideGrip{display:none}}
+/* Capas activas */
+.lyrg{margin:10px 0 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.lyr{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:7px 9px;margin:5px 0}
+.lyr .top{display:flex;align-items:center;gap:7px}
+.lyr .top b{flex:1;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyr .meta{font-size:11.5px;color:var(--muted);margin:2px 0 0 24px}
+.lyr .acts{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0 24px}
+.lyr .acts .btn{padding:2px 8px;font-size:12px}
+.lyr .op{display:flex;align-items:center;gap:6px;margin:4px 0 0 24px;font-size:11.5px;color:var(--muted)}
+.lyr .op input{flex:1}
+.lyr .leg{margin:6px 0 0 24px;font-size:12px}
+.lyr .leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
+.lyr.off{opacity:.62}
+.tvbadge{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:9px;background:var(--sand);color:var(--forest);font-weight:700;line-height:17px}
+.tvbadge.warn{background:#fde9c8;color:#7a4b00}
+/* Comparador */
+#tvSwBar{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:640;cursor:ew-resize;display:none;touch-action:none}
+#tvSwBar::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#fff;color:var(--forest);display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#tvSwBar:focus-visible{outline:3px solid var(--ochre)}
+.tvSwLab{position:absolute;top:10px;z-index:641;background:rgba(17,34,24,.85);color:#fff;font-size:12px;padding:3px 8px;border-radius:4px;pointer-events:none;display:none;white-space:nowrap}
+#mapB{display:none;flex:1;height:100%;border-left:3px solid #fff;background:#dfe5da;position:relative}
+body.tvsync #mapB{display:block}
+.mapBLab{position:absolute;left:10px;top:10px;z-index:700;background:rgba(17,34,24,.85);color:#fff;font-size:12px;padding:3px 8px;border-radius:4px;pointer-events:none}
+/* Asistente GIS */
+#tvAsst{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;margin:10px 12px}
+#tvAsst h2{margin-top:0}
+#tvAsst .ex{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+#tvAsst .ex button{font-size:12px;border:1px solid var(--line);background:var(--sand);border-radius:12px;padding:2px 9px}
+.plan{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;background:var(--paper)}
+.plan ol{margin:4px 0 4px 18px;padding:0}
+.plan li{margin:2px 0}
+.plan .okc{color:var(--ok);font-weight:700}.plan .bad{color:var(--danger);font-weight:700}
+.plan .res{margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--hover)}
+/* Actividad */
+#actBtn{position:relative}
+#actBtn .n{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--ochre);color:#1b1408;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;padding:0 4px;display:none}
+#actBtn .n.on{display:block}#actBtn .n.err{background:#e5484d;color:#fff}
+#actDrawer{position:fixed;top:56px;right:0;bottom:0;width:min(420px,100vw);background:var(--paper);border-left:1px solid var(--line);box-shadow:-4px 0 18px rgba(0,0,0,.18);z-index:1300;transform:translateX(105%);transition:transform .2s ease;display:flex;flex-direction:column}
+#actDrawer.on{transform:none}
+#actDrawer .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--sand)}
+#actDrawer .hd h2{margin:0;flex:1;font-size:15px}
+#actDrawer .bd{overflow:auto;padding:8px 12px;flex:1}
+.actRow{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.actRow .st{flex:none;width:18px;text-align:center}
+.actRow .tx{flex:1;min-width:0}.actRow .tx div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actRow .tm{flex:none;color:var(--muted);font-size:11.5px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--leaf);border-radius:50%;animation:tvspin .8s linear infinite}
+@keyframes tvspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}#actDrawer{transition:none}}
+/* Diálogo de atributos */
+#tvDlg{width:min(960px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:10px;padding:0;background:var(--paper);color:var(--ink)}
+#tvDlg::backdrop{background:rgba(10,20,14,.45)}
+#tvDlg .hd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--sand);position:sticky;top:0}
+#tvDlg .hd h2{margin:0;flex:1;font-size:15px}
+#tvDlg .bd{padding:10px 14px;overflow:auto;max-height:calc(86vh - 56px)}
+#tvDlg table{border-collapse:collapse;font-size:12px;width:100%}
+#tvDlg th,#tvDlg td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#tvDlg th{position:sticky;top:0;background:var(--paper)}
+.valid{font-size:12px;border-left:3px solid var(--ok);padding:4px 8px;margin:6px 0;background:var(--hover)}
+.valid.bad{border-left-color:var(--danger)}
+.expRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--line)}
+.expRow b{flex:1 1 160px;font-size:13px}
+.expRow .btn{padding:3px 9px;font-size:12px}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11.5px;background:var(--card)}
+.tvprj{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin:5px 0;background:var(--card)}
+.tvprj .top{display:flex;align-items:center;gap:6px}.tvprj .top b{flex:1}
+body.dark #areaNav button.on{background:var(--paper)}
+body.dark #areaNav{background:#16241b}
+.lyr .acts .btn,.expRow .btn,.tvprj .btn{height:26px}

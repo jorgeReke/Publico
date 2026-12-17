@@ -2,6 +2,27 @@
 
 Prop. Jorge Requena R.
 
+## v6.4 PLUS — 2026-12-17 · Seis áreas, comparador, asistente GIS, proyectos y rendimiento
+
+### Agregado
+- Navegación por seis áreas (Explorar, Analizar, Comparar, Gestionar, Exportar, Configurar); panel lateral redimensionable (arrastre, flechas, doble clic) y ocultable (Alt+0).
+- Capas activas: visibilidad, opacidad, orden de ráster, leyenda, tabla de atributos con filtro aplicable al mapa.
+- Comparar: cortina con mapas base y Esri Wayback, mapas sincronizados y análisis multitemporal (NDVI, EVI, GCI, MSAVI, NDMI, NBR, Dynamic World).
+- Asistente GIS con plan verificado (✓/✗) que ejecuta herramientas reales; usa el Motor IA solo como respaldo.
+- Proyectos en IndexedDB con versiones, importación/exportación validada, áreas de interés y autoguardado.
+- Exportar: validación geométrica, CSV con centroide y UTM, informe HTML con mapa, norte, escala, fuentes y limitaciones.
+- Centro de actividad (Alt+A): tareas en curso, errores, cancelación, bloqueo de duplicados, historial CSV.
+- Configurar: tema, calidad de dibujo, memoria, almacenamiento, cachés y atajos.
+
+### Corregido
+- Coberturas grandes: el mapa dibuja una copia simplificada a ~0,5 m (los cálculos usan la original). Con 11.599 polígonos: zoom ~30 % más rápido, −11 % de memoria.
+- CSV protegido contra inyección de fórmulas; coordenadas del CSV de abastecimiento con 6 decimales (antes 4).
+- Escenas de ejemplo con id por fecha (el asistente de cosecha fallaba sin red).
+- Pestañas con ARIA y teclado.
+
+### Validación
+- 71/71 casos nuevos, 98/98 de la batería anterior, 938 controles sin errores. Detalle y pruebas NO VERIFICADAS en docs/v6_4/DOCUMENTACION_v6_4.md.
+
 ## v6.3.1 PLUS — 2026-12-14 · Logo «Valle» e «Inteligencia Territorial»
 
 ### Cambiado

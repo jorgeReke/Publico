@@ -3,9 +3,16 @@
 <head>
 <!--
 ==========================================================================================
-  TERRAVISTA  ·  Inteligencia Territorial  ·  VERSIÓN 6.3.1 PLUS  ·  Prop. Jorge Requena R.
+  TERRAVISTA  ·  Inteligencia Territorial  ·  VERSIÓN 6.4 PLUS  ·  Prop. Jorge Requena R.
   Archivo único autocontenido (HTML + CSS + JS). Librerías desde CDN. No requiere servidor.
 ------------------------------------------------------------------------------------------
+  VERSIÓN 6.4 PLUS: auditoría integral y modernización incremental. Seis áreas de trabajo (Explorar, Analizar, Comparar,
+  Gestionar, Exportar, Configurar) sobre las pestañas existentes; panel lateral redimensionable; búsqueda universal con
+  herramientas, índices, capas y lugares; Capas activas (visibilidad, opacidad, orden, zoom, atributos con filtro, leyenda,
+  fuente); comparador deslizante y mapas sincronizados (incluye Esri Wayback por fecha); análisis multitemporal; asistente
+  GIS en lenguaje natural conectado a operaciones reales; proyectos con versiones en IndexedDB y autoguardado; exportaciones
+  validadas (GeoJSON/KML/CSV con UTM) e informe de análisis; centro de actividad (procesos, red, errores, cancelación);
+  dibujo optimizado de coberturas grandes (zoom ~30 % más rápido y −11 % de memoria medidos con 11.599 polígonos); CSV protegido contra fórmulas; ARIA en pestañas.
   VERSIÓN 6.3.1 PLUS: logo «Valle» (símbolo en el encabezado, favicon e ícono de app) y bajada «Inteligencia Territorial».
   VERSIÓN 6.3 PLUS: la aplicación pasa a llamarse «TerraVista · Gestión territorial y biomasa» (antes «GIS Gestión
   BIOMASA»). Solo cambia el nombre: funciones y datos guardados en el navegador se mantienen.
@@ -169,7 +176,7 @@
 <meta name="theme-color" content="#123524">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
-<title>TerraVista v6.3.1 PLUS</title>
+<title>TerraVista v6.4 PLUS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -699,6 +706,91 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
   #userChip span.r{display:none}
 }
 @media print{#rail,#cmdk,#lockOv{display:none!important}}
+/* ===== v6.4 PLUS: áreas de trabajo, panel redimensionable, capas activas, comparador, actividad ===== */
+#areaNav{display:flex;gap:2px;padding:6px 6px 0;background:var(--forest2);overflow-x:auto;scrollbar-width:none}
+#areaNav button{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 6px 6px;border:0;border-radius:6px 6px 0 0;background:transparent;color:#dfe8d8;font-size:11.5px;font-weight:600;letter-spacing:.2px}
+#areaNav button .ai{font-size:15px;line-height:1}
+#areaNav button:hover{background:rgba(255,255,255,.1)}
+#areaNav button.on{background:var(--sand);color:var(--forest)}
+body.tv-allTabs #areaNav{display:none}
+#m-gis .tabs button[hidden]{display:none}
+#m-gis .tabs.tv-area{flex-wrap:nowrap;overflow-x:auto}
+.areaHint{margin:8px 12px 0;font-size:12px;color:var(--muted)}
+aside{position:relative}
+#sideGrip{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:1200;touch-action:none}
+#sideGrip::after{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+#sideGrip:hover::after,#sideGrip:focus-visible::after,#sideGrip.drag::after{background:var(--ochre)}
+body.collapsed #sideGrip{display:none}
+@media (max-width:900px){#sideGrip{display:none}}
+/* Capas activas */
+.lyrg{margin:10px 0 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.lyr{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:7px 9px;margin:5px 0}
+.lyr .top{display:flex;align-items:center;gap:7px}
+.lyr .top b{flex:1;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyr .meta{font-size:11.5px;color:var(--muted);margin:2px 0 0 24px}
+.lyr .acts{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0 24px}
+.lyr .acts .btn{padding:2px 8px;font-size:12px}
+.lyr .op{display:flex;align-items:center;gap:6px;margin:4px 0 0 24px;font-size:11.5px;color:var(--muted)}
+.lyr .op input{flex:1}
+.lyr .leg{margin:6px 0 0 24px;font-size:12px}
+.lyr .leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
+.lyr.off{opacity:.62}
+.tvbadge{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:9px;background:var(--sand);color:var(--forest);font-weight:700;line-height:17px}
+.tvbadge.warn{background:#fde9c8;color:#7a4b00}
+/* Comparador */
+#tvSwBar{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:640;cursor:ew-resize;display:none;touch-action:none}
+#tvSwBar::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#fff;color:var(--forest);display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#tvSwBar:focus-visible{outline:3px solid var(--ochre)}
+.tvSwLab{position:absolute;top:10px;z-index:641;background:rgba(17,34,24,.85);color:#fff;font-size:12px;padding:3px 8px;border-radius:4px;pointer-events:none;display:none;white-space:nowrap}
+#mapB{display:none;flex:1;height:100%;border-left:3px solid #fff;background:#dfe5da;position:relative}
+body.tvsync #mapB{display:block}
+.mapBLab{position:absolute;left:10px;top:10px;z-index:700;background:rgba(17,34,24,.85);color:#fff;font-size:12px;padding:3px 8px;border-radius:4px;pointer-events:none}
+/* Asistente GIS */
+#tvAsst{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;margin:10px 12px}
+#tvAsst h2{margin-top:0}
+#tvAsst .ex{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+#tvAsst .ex button{font-size:12px;border:1px solid var(--line);background:var(--sand);border-radius:12px;padding:2px 9px}
+.plan{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;background:var(--paper)}
+.plan ol{margin:4px 0 4px 18px;padding:0}
+.plan li{margin:2px 0}
+.plan .okc{color:var(--ok);font-weight:700}.plan .bad{color:var(--danger);font-weight:700}
+.plan .res{margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--hover)}
+/* Actividad */
+#actBtn{position:relative}
+#actBtn .n{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--ochre);color:#1b1408;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;padding:0 4px;display:none}
+#actBtn .n.on{display:block}#actBtn .n.err{background:#e5484d;color:#fff}
+#actDrawer{position:fixed;top:56px;right:0;bottom:0;width:min(420px,100vw);background:var(--paper);border-left:1px solid var(--line);box-shadow:-4px 0 18px rgba(0,0,0,.18);z-index:1300;transform:translateX(105%);transition:transform .2s ease;display:flex;flex-direction:column}
+#actDrawer.on{transform:none}
+#actDrawer .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--sand)}
+#actDrawer .hd h2{margin:0;flex:1;font-size:15px}
+#actDrawer .bd{overflow:auto;padding:8px 12px;flex:1}
+.actRow{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.actRow .st{flex:none;width:18px;text-align:center}
+.actRow .tx{flex:1;min-width:0}.actRow .tx div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actRow .tm{flex:none;color:var(--muted);font-size:11.5px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--leaf);border-radius:50%;animation:tvspin .8s linear infinite}
+@keyframes tvspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}#actDrawer{transition:none}}
+/* Diálogo de atributos */
+#tvDlg{width:min(960px,94vw);max-height:86vh;border:1px solid var(--line);border-radius:10px;padding:0;background:var(--paper);color:var(--ink)}
+#tvDlg::backdrop{background:rgba(10,20,14,.45)}
+#tvDlg .hd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--sand);position:sticky;top:0}
+#tvDlg .hd h2{margin:0;flex:1;font-size:15px}
+#tvDlg .bd{padding:10px 14px;overflow:auto;max-height:calc(86vh - 56px)}
+#tvDlg table{border-collapse:collapse;font-size:12px;width:100%}
+#tvDlg th,#tvDlg td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#tvDlg th{position:sticky;top:0;background:var(--paper)}
+.valid{font-size:12px;border-left:3px solid var(--ok);padding:4px 8px;margin:6px 0;background:var(--hover)}
+.valid.bad{border-left-color:var(--danger)}
+.expRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--line)}
+.expRow b{flex:1 1 160px;font-size:13px}
+.expRow .btn{padding:3px 9px;font-size:12px}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11.5px;background:var(--card)}
+.tvprj{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin:5px 0;background:var(--card)}
+.tvprj .top{display:flex;align-items:center;gap:6px}.tvprj .top b{flex:1}
+body.dark #areaNav button.on{background:var(--paper)}
+body.dark #areaNav{background:#16241b}
+.lyr .acts .btn,.expRow .btn,.tvprj .btn{height:26px}
 </style>
 <!-- ===== LIBRERÍAS (CDN) · v6.0.1: con integridad SRI (sha384 del paquete npm de cada versión fija) ===== -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
@@ -714,7 +806,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
 <header>
   <button class="hbtn" id="btnToggle" title="Mostrar/ocultar panel" aria-label="Mostrar u ocultar panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100.0 100.0" class="brandlogo" width="34" height="34" aria-hidden="true" focusable="false"><defs></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7.2"><path d="M4.74,14 L50,87 L95.26,14" stroke="#2E7D4F"/><path d="M19.00,14 L50,64 L81.00,14" stroke="#3FA65B"/><path d="M33.26,14 L50,41 L66.74,14" stroke="#8BD46A"/></g></svg><div class="brand" title="TerraVista · Inteligencia Territorial · Biobío"><h1><span class="tv1">Terra</span><span class="tv2">Vista</span> <span class="tagline">Inteligencia Territorial</span> <span class="ver" title="Versión 6.3.1 PLUS">v6.3.1 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100.0 100.0" class="brandlogo" width="34" height="34" aria-hidden="true" focusable="false"><defs></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7.2"><path d="M4.74,14 L50,87 L95.26,14" stroke="#2E7D4F"/><path d="M19.00,14 L50,64 L81.00,14" stroke="#3FA65B"/><path d="M33.26,14 L50,41 L66.74,14" stroke="#8BD46A"/></g></svg><div class="brand" title="TerraVista · Inteligencia Territorial · Biobío"><h1><span class="tv1">Terra</span><span class="tv2">Vista</span> <span class="tagline">Inteligencia Territorial</span> <span class="ver" title="Versión 6.4 PLUS">v6.4 PLUS</span></h1><div class="owner">Prop. Jorge Requena R.</div></div>
   <button class="hbtn primary" id="btnLoad" title="Cargar shapefile (.zip o archivos sueltos) o KML/KMZ">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span class="tx">Cargar cobertura</span></button>
   <button class="hbtn" id="btnSample" title="Generar 10 predios ficticios"><span class="tx">Datos de ejemplo</span><span aria-hidden="true" style="display:none" class="ic">Ej.</span></button>
@@ -750,6 +842,7 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
   <!-- ===== PANEL LATERAL ===== -->
   <aside id="side">
   <div class="mod on" id="m-gis" role="region" aria-label="GIS corporativo">
+    <nav id="areaNav" role="tablist" aria-label="Áreas de trabajo"></nav>
     <nav class="tabs" role="tablist">
       <button data-tab="resumen" class="on">Resumen</button>
       <button data-tab="filtros">Filtros <span class="badge" id="fBadge" hidden></span></button>
@@ -1360,6 +1453,67 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
         <a href="https://earthexplorer.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS EarthExplorer</a></div>
       <p class="small muted">Las categorías del indicador integrado, del estrés hídrico, de la clasificación y las áreas cosechadas son <b>estimaciones heurísticas</b> con umbrales fijos, sin calibración de terreno. Úselas como apoyo, no como medición oficial.</p>
     </section>
+    <!-- ===== v6.4: CAPAS ACTIVAS ===== -->
+    <section class="panel" id="p-lyr" role="tabpanel" aria-label="Capas activas">
+      <h2>Capas en el mapa <span class="muted small" id="lyrCount"></span></h2>
+      <p class="small muted" style="margin-top:0">Todo lo que está en el mapa, agrupado. Cada control actúa sobre el mapa y se actualiza solo cuando otra herramienta agrega o quita una capa.</p>
+      <div class="btns"><button class="btn" id="lyrIdent" title="Clic en el mapa para ver atributos">Identificar en el mapa</button><button class="btn" id="lyrRefresh">Actualizar lista</button></div>
+      <div id="lyrList"></div>
+    </section>
+    <!-- ===== v6.4: COMPARAR ===== -->
+    <section class="panel" id="p-cmp" role="tabpanel" aria-label="Comparar">
+      <h2>Comparador deslizante</h2>
+      <p class="small muted" style="margin-top:0">Una cortina móvil sobre el mapa: a la izquierda lo que ve hoy, a la derecha la capa elegida. Arrastre la barra o use las flechas del teclado sobre ella.</p>
+      <label class="f" for="swSrc">Capa a la derecha de la cortina</label>
+      <select class="i" id="swSrc"></select>
+      <div class="btns"><button class="btn green" id="swOn">Activar cortina</button><button class="btn" id="swOff">Quitar cortina</button></div>
+      <p class="small muted" id="swInfo"></p>
+      <h2>Mapas sincronizados</h2>
+      <p class="small muted" style="margin-top:0">Dos vistas del mismo lugar con zoom y desplazamiento sincronizados. La izquierda es el mapa principal (con todas sus capas); la derecha muestra el mapa base o la fecha de imagen que elija.</p>
+      <label class="f" for="syB">Mapa de la derecha</label>
+      <select class="i" id="syB"></select>
+      <label class="small"><input type="checkbox" id="syVec" checked> Repetir a la derecha el área de interés y los dibujos</label>
+      <div class="btns"><button class="btn green" id="syOn">Abrir dos mapas</button><button class="btn" id="syOff">Cerrar</button></div>
+      <p class="small muted" id="syInfo"></p>
+      <h2>Análisis multitemporal</h2>
+      <p class="small muted" style="margin-top:0">Compara un indicador entre dos fechas sobre un área. Índices: la imagen Sentinel-2 más despejada de cada mes (lectura real de Earth Search / Planetary Computer). Se informan cambios medidos; no se atribuyen causas que los datos no respaldan.</p>
+      <label class="f">Área</label>
+      <div class="row small"><label><input type="radio" name="mtArea" value="sel" checked> Predio(s) seleccionado(s)</label><label><input type="radio" name="mtArea" value="draw"> Último polígono dibujado</label><label><input type="radio" name="mtArea" value="view"> Vista del mapa</label></div>
+      <div class="row"><label class="small" style="flex:1">Fecha inicial (mes)<input class="i" type="month" id="mtA"></label><label class="small" style="flex:1">Fecha final (mes)<input class="i" type="month" id="mtB"></label></div>
+      <label class="f" for="mtIdx">Indicador</label>
+      <select class="i" id="mtIdx"><option value="NDVI">NDVI · vigor</option><option value="EVI">EVI · vigor en follaje denso</option><option value="GCI">GCI · clorofila</option><option value="MSAVI">MSAVI · vigor con suelo expuesto</option><option value="NDMI">NDMI · humedad</option><option value="NBR">NBR · quema/cosecha</option><option value="SAVI">SAVI · vigor con suelo</option><option value="DW">Cobertura de suelo (Dynamic World)</option></select>
+      <div class="btns"><button class="btn green" id="mtRun">Comparar fechas</button></div>
+      <div id="mtOut" aria-live="polite"></div>
+    </section>
+    <!-- ===== v6.4: PROYECTOS ===== -->
+    <section class="panel" id="p-proy" role="tabpanel" aria-label="Proyectos">
+      <h2>Proyecto actual</h2>
+      <p class="small muted" style="margin-top:0">Guarda la vista del mapa, el mapa base, los dibujos, las áreas de interés, las capas buscadas (hasta 5 MB) y la selección de predios. Se guarda en este navegador (IndexedDB) con las últimas 10 versiones. La cobertura cargada (shapefile/KML) no se copia: se vuelve a cargar y el proyecto recupera su selección.</p>
+      <div class="row"><input class="i" id="prjName" maxlength="80" placeholder="Nombre del proyecto" style="flex:1"><button class="btn green" id="prjSave">Guardar</button></div>
+      <div class="btns"><button class="btn" id="prjImp">Importar proyecto…</button><input type="file" id="prjFile" accept=".json,application/json" hidden></div>
+      <div id="prjAuto"></div>
+      <h2>Proyectos guardados</h2>
+      <div id="prjList"><p class="small muted">Cargando…</p></div>
+      <h2>Áreas de interés guardadas</h2>
+      <div class="btns"><button class="btn" id="aoiKeep">Guardar el área actual…</button></div>
+      <div id="aoiList"></div>
+      <h2>Historial de operaciones</h2>
+      <p class="small muted" style="margin-top:0">Las operaciones de esta sesión (búsquedas, lecturas, exportaciones y errores) están en el <button class="btn" id="prjAct" style="height:24px;padding:0 8px">Centro de actividad</button></p>
+    </section>
+    <!-- ===== v6.4: EXPORTAR ===== -->
+    <section class="panel" id="p-exp" role="tabpanel" aria-label="Exportar">
+      <h2>Exportar</h2>
+      <p class="small muted" style="margin-top:0">Todas las salidas en un solo lugar. GeoJSON y KML van en WGS84 (EPSG:4326, longitud-latitud, RFC 7946). Cada exportación vectorial se valida antes de descargarse.</p>
+      <div id="expList"></div>
+      <div id="expValid" aria-live="polite"></div>
+      <h2>Informe de análisis</h2>
+      <p class="small muted" style="margin-top:0">Informe HTML (imprimible a PDF) con área estudiada, fecha, fuentes, indicadores y resultados disponibles en esta sesión, mapa vectorial del área y limitaciones. Solo incluye resultados que realmente se calcularon.</p>
+      <div class="row"><input class="i" id="repName" maxlength="100" placeholder="Nombre del análisis" style="flex:1"><button class="btn green" id="repGo">Generar informe</button></div>
+    </section>
+    <!-- ===== v6.4: CONFIGURAR ===== -->
+    <section class="panel" id="p-cfg" role="tabpanel" aria-label="Configurar">
+      <div id="cfgBody"></div>
+    </section>
   </div><!-- /m-gis -->
 
   <!-- ===== v6 · DASHBOARD EJECUTIVO ===== -->
@@ -1450,6 +1604,13 @@ textarea.i{width:100%;min-height:70px;border:1px solid var(--line);border-radius
   <!-- ===== v6 · MOTOR IA ===== -->
   <div class="mod" id="m-ia" role="region" aria-label="Motor IA">
     <div class="mhead"><h2>Motor IA</h2></div>
+    <section id="tvAsst" aria-label="Asistente GIS">
+      <h2>Asistente GIS</h2>
+      <p class="small muted" style="margin:0">Escriba lo que necesita. El asistente interpreta la petición, elige la herramienta, valida los datos y le muestra el plan; nada se ejecuta hasta que presione «Ejecutar». Funciona sin servicio de IA (intérprete local de reglas).</p>
+      <form id="asForm" class="row" style="margin-top:8px" autocomplete="off"><input class="i" id="asQ" maxlength="300" style="flex:1" placeholder="Ej.: calcula el NDVI de este polígono" aria-label="Petición al asistente GIS"><button class="btn green" type="submit">Interpretar</button></form>
+      <div class="ex" id="asEx"></div>
+      <div id="asOut" aria-live="polite"></div>
+    </section>
     <div class="mpanel" id="iaBody"></div>
   </div>
 
@@ -1502,6 +1663,7 @@ const fmtHa = n => fmt(n, n >= 100 ? 1 : 2) + ' ha';
 const parseNum = s => { if (s == null) return NaN; s = String(s).trim(); if (/,/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); return parseFloat(s); };
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const sleep0 = () => new Promise(r => setTimeout(r, 0));
+const csvFormula = s => /^[=+\-@\t\r]/.test(s) && !/^[-+]?\d+([.,]\d+)?([eE][-+]?\d+)?$/.test(s) ? "'" + s : s;   // v6.4: evita que Excel ejecute fórmulas
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 function toast(msg, type = 'info', ms = 7000) {
@@ -2066,7 +2228,7 @@ function buildLayer() {
   map.closePopup();
   S.layers = [];
   let k = 0;
-  gLayer = L.geoJSON({ type: 'FeatureCollection', features: S.feats }, {
+  gLayer = L.geoJSON({ type: 'FeatureCollection', features: tvDispFeats() }, {   // v6.4: copia de dibujo
     renderer: canvasR,
     style: () => styleFor(k),
     onEachFeature: (f, layer) => { layer._i = k; S.layers.push(layer); k++; },
@@ -2298,7 +2460,7 @@ function exportGeoJSON() {
 }
 function exportCSV() {
   const idx = exportIdx(); if (!idx.length) return toast('No hay predios para exportar.', 'warn');
-  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : csvFormula(String(v)); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const head = [...S.fields, 'area_calc_ha', 'centroide_lat', 'centroide_lon'];
   const lines = [head.map(q).join(';')];
   for (const i of idx) { const p = S.feats[i].properties; lines.push([...S.fields.map(f => q(p[f])), q(+S.area[i].toFixed(4)), q(+S.cent[i][1].toFixed(6)), q(+S.cent[i][0].toFixed(6))].join(';')); }
@@ -2661,7 +2823,7 @@ function distToSelected(silent) {
 }
 function exportAvgCSV() {
   if (!avgRows || !avgRows.length) return toast('Calcule primero la distancia media.', 'warn');
-  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : csvFormula(String(v)); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [['orden', 'predio', 'distancia_m', 'area_calc_ha', 'punto_lat', 'punto_lon'].join(';')];
   avgRows.forEach((r, k) => lines.push([k + 1, q(fullLabel(r.i)), q(+r.d.toFixed(1)), q(+S.area[r.i].toFixed(4)), q(+D.a.latlng.lat.toFixed(6)), q(+D.a.latlng.lng.toFixed(6))].join(';')));
   downloadText(baseName() + '_distancias.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
@@ -2773,7 +2935,7 @@ async function showDestRoute(id) {
 }
 function exportDestCSV() {
   const R = DEST.res; if (!R) return toast('Calcule primero las rutas.', 'warn');
-  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const q = v => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : csvFormula(String(v)); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [['orden', 'destino', 'lat', 'lon', 'dist_camino_m', 'tiempo_min', 'dist_recta_m'].join(';')];
   R.rows.forEach((r, k) => lines.push([k + 1, q(r.d.label || 'Destino ' + r.d.n), q(+r.d.latlng.lat.toFixed(6)), q(+r.d.latlng.lng.toFixed(6)), q(r.road == null ? null : Math.round(r.road)), q(r.time == null ? null : +(r.time / 60).toFixed(1)), q(Math.round(r.rect))].join(';')));
   downloadText(baseName() + '_destinos.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
@@ -4514,7 +4676,7 @@ async function readScene(it, g, signal, onStep, opt = {}) {
 /* ---------- 7. Escenas de EJEMPLO (solo si los catálogos no responden) ---------- */
 function demoItems(P) {
   const geom = turf.bboxPolygon(SAT.aoi.bbox).geometry, mk = (k, date, harvested, extra = {}) => ({
-    demo: true, id: 'EJEMPLO-' + k, prov: 'ejemplo', provName: 'EJEMPLO (sin conexión a los catálogos)', collection: 'ejemplo', isS2: true,
+    demo: true, id: 'EJEMPLO-' + k + '-' + String(date).slice(0, 10), prov: 'ejemplo', provName: 'EJEMPLO (sin conexión a los catálogos)', collection: 'ejemplo', isS2: true,
     sat: 'Sentinel-2 (EJEMPLO)', date, cloud: k === 1 ? 6 : 2, res: 10, epsg: 3857, geometry: geom, bbox: SAT.aoi.bbox, cov: 1, readable: false,
     sizeMB: 0, assets: {}, harvested, demoT: new Date(date).getTime(), ...extra,
   });
@@ -5104,7 +5266,7 @@ async function exportPNG() {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => L0.cv.toBlob(r, 'image/png'));
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por TerraVista v6.3.1 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
+  z.file('LEAME.txt', 'Imagen georreferenciada en Web Mercator (EPSG:3857) con archivo de mundo .pgw.\r\nGenerado por TerraVista v6.4 PLUS. No incluye el mapa base Esri (solo visualización).\r\n');
   downloadBlob(base + '_png_pgw.zip', await z.generateAsync({ type: 'blob' }));
 }
 function statsCSV() {
@@ -5126,7 +5288,7 @@ function statsCSV() {
 }
 function resultsJSON() {
   const A = SAT.aoi, st = SAT.stats;
-  const o = { generador: 'TerraVista v6.3.1 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
+  const o = { generador: 'TerraVista v6.4 PLUS', fecha: new Date().toISOString(), aviso: 'IBI, estrés hídrico, clasificación y áreas cosechadas son estimaciones heurísticas.',
     aoi: A ? { origen: A.src, superficie_ha: A.area / 10000, perimetro_m: A.per, bbox: A.bbox, crs: 'EPSG:4326', geometria: A.geom } : null,
     escena: st ? { id: st.scene.id, fecha: st.date, satelite: st.scene.sat, catalogo: st.scene.provName, ejemplo: st.demo } : null,
     estadisticas: st ? st.idx : null, ibi: st ? st.ibi : null, estres_hidrico: st ? st.stress : null, cobertura: st ? st.cover : null,
@@ -6429,7 +6591,7 @@ async function pngOf(sc, mode, name) {
   const pgw = [g.dx, 0, 0, -g.dy, g.x0 + g.dx / 2, g.y1 - g.dy / 2].map(v => v.toFixed(10)).join('\r\n') + '\r\n';
   const png = await new Promise(r => cv.toBlob(r, 'image/png')), base = ((sc.item.demo ? 'EJEMPLO_' : '') + name).replace(/[^\w.-]+/g, '_');
   const z = new JSZip(); z.file(base + '.png', png); z.file(base + '.pgw', pgw); z.file(base + '.prj', WKT_3857);
-  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por TerraVista v6.3.1 PLUS.\r\n`);
+  z.file('LEAME.txt', `${mode} de ${sc.item.sat} ${isoDay(sc.item.date)} en Web Mercator (EPSG:3857), grilla de análisis de ${fmt(g.res || g.dx, 1)} m.\r\nGenerado por TerraVista v6.4 PLUS.\r\n`);
   downloadBlob(base + '.zip', await z.generateAsync({ type: 'blob' }));
 }
 
@@ -7244,13 +7406,13 @@ $('#esRes').addEventListener('click', e => {
 });
 
 /* ---------- 19.8 Reportes ---------- */
-const csvQ = v => { const s = v == null ? '' : typeof v === 'number' ? String(+v.toFixed(4)).replace('.', ',') : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const csvQ = v => { const s = v == null ? '' : typeof v === 'number' ? String(+v.toFixed(4)).replace('.', ',') : csvFormula(String(v)); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const toCSV = (head, rows) => '\uFEFF' + [head.join(';'), ...rows.map(r => r.map(csvQ).join(';'))].join('\r\n');
 function execReport(C = opsCalc()) {
   const r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`, nd = '<i style="color:#888">sin datos</i>';
   const st = SAT.stats;
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte ejecutivo · TerraVista</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#1e2a22;max-width:860px;margin:24px auto;padding:0 18px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:2px solid #dcd4c2;padding-bottom:3px;margin-top:22px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e3ddd0;padding:5px 6px;text-align:left;vertical-align:top}th{width:42%;font-weight:600}.m{color:#66705f;font-size:12px}</style></head><body>
-<h1>Reporte ejecutivo</h1><div class="m">TerraVista v6.3.1 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
+<h1>Reporte ejecutivo</h1><div class="m">TerraVista v6.4 PLUS · Prop. Jorge Requena R. · ${new Date().toLocaleString('es-CL')}</div>
 <h2>Cobertura</h2><table>${r('Archivo', S.feats.length ? esc(S.src.name) : nd)}${r('Predios activos', S.feats.length ? fmt(C.n, 0) + ' de ' + fmt(S.feats.length, 0) + (anyFilter() ? ' (con filtros)' : '') : nd)}${r('Superficie', S.feats.length ? fmtHa(C.ha) : nd)}</table>
 <h2>Oferta y demanda</h2><table>${r('Oferta de biomasa', C.sup ? fmt(C.sup.tot, 0) + ' ton (' + esc(C.sup.src) + (C.sup.uf < 1 ? ', ' + fmt(C.sup.uf * 100, 0) + '% aprovechamiento' : '') + '; parámetros del usuario)' : nd)}${r('Demanda', C.dem != null ? fmt(C.dem, 0) + ' ton/mes (' + fmt(OPSD.demanda.rows.length, 0) + ' puntos, CSV ' + esc(OPSD.demanda.name) + ')' : nd)}${r('Meses de demanda cubiertos', C.months != null ? fmt(C.months, 1) : nd)}${r('Stock', C.st != null ? fmt(C.st, 0) + ' ton' : nd)}${r('Contratos vigentes', C.ct ? fmt(C.ct.n, 0) + ' (' + fmt(C.ct.vol, 0) + ' ton)' : nd)}</table>
 <h2>Industria y logística</h2><table>${r(`Plantas INFOR ≤ ${fmt(C.R, 0)} km`, S.feats.length ? fmt(C.near.length, 0) : nd)}${r('Producción declarada (suma de rangos INFOR)', C.near.length ? fmt(C.prod.min, 0) + ' – ' + (C.prod.open ? 'más de ' : '') + fmt(C.prod.max, 0) + ' ton' : nd)}${r('Planta más cercana', C.near.length ? esc(C.near[0].r[3][0]) + ' (' + fmt(C.near[0].d, 1) + ' km recta)' : nd)}${r('Distancia media a destino', C.dMean != null ? fmt(C.dMean, 1) + ' km recta (' + esc(C.nd.kind) + ')' : nd)}${r('Costo de transporte', C.cost ? '$ ' + fmt(C.cost.cost, 0) + ' (' + fmt(C.cost.tkm, 0) + ' ton·km)' : nd)}${r('Viajes', C.trips ? fmt(C.trips.v, 0) + ' de ' + fmt(C.trips.cap, 0) + ' ton' : nd)}</table>
@@ -7263,7 +7425,7 @@ $('#o-rep').addEventListener('click', async e => {
   const b = e.target.closest('[data-rep]'); if (!b) return; const k = b.dataset.rep, C = opsCalc();
   if (k === 'exec') return execReport(C);
   if (k === 'logis') { if (!C.nd) return toast('Sin destinos o sin cobertura.', 'warn'); return downloadText('logistica_predios.csv', toCSV(['predio', 'superficie_ha', 'oferta_ton', 'destino', 'tipo_destino', 'km_recta', 'km_camino_estimado'], C.nd.rows.map((x, k2) => [labelOf(C.idx[k2]), S.area[C.idx[k2]], C.sup ? C.sup.per[k2] : '', x.dest.n, x.dest.t, x.d, C.tort ? x.d * C.tort : ''])), 'text/csv;charset=utf-8'); }
-  if (k === 'abast') { const A = abastRows(C); if (!A) return toast('Requiere oferta (rendimiento) y demanda (CSV).', 'warn'); return downloadText('abastecimiento.csv', toCSV(['punto', 'lat', 'lon', 'demanda_ton_mes', 'oferta_radio_ton', 'meses_cubiertos', 'radio_km'], A.map(r => [r.planta, r.lat, r.lon, r.dem, r.sup, r.meses, C.R])), 'text/csv;charset=utf-8'); }
+  if (k === 'abast') { const A = abastRows(C); if (!A) return toast('Requiere oferta (rendimiento) y demanda (CSV).', 'warn'); return downloadText('abastecimiento.csv', toCSV(['punto', 'lat', 'lon', 'demanda_ton_mes', 'oferta_radio_ton', 'meses_cubiertos', 'radio_km'], A.map(r => [r.planta, isFinite(r.lat) ? (+r.lat).toFixed(6).replace('.', ',') : r.lat, isFinite(r.lon) ? (+r.lon).toFixed(6).replace('.', ',') : r.lon, r.dem, r.sup, r.meses, C.R])), 'text/csv;charset=utf-8'); }
   if (k === 'esc') { if (!ESC.list.length) return toast('No hay escenarios guardados.', 'warn'); return downloadText('escenarios.csv', toCSV(['escenario', 'fecha', 'rendimiento', 'campo_rendimiento', 'aprovechamiento', 'radio_km', 'tarifa', 'capacidad', 'factor', 'oferta_ton', 'demanda_ton_mes', 'meses', 'plantas', 'dist_media_km', 'costo', 'viajes'], ESC.list.map(s => [s.name, new Date(s.t).toISOString(), s.p.yield, s.p.yieldF, s.p.util, s.p.radius, s.p.tarifa, s.p.cap, s.p.tort, s.r.oferta, s.r.demanda, s.r.meses, s.r.plantas, s.r.dMedia, s.r.costo, s.r.viajes])), 'text/csv;charset=utf-8'); }
   if (k === 'tpl') { if (aclDeny('export', 'descargar')) return; const z = new JSZip(); for (const d of Object.keys(DS)) z.file('plantilla_' + d + '.csv', tplCSV(d)); downloadBlob('plantillas_operacion.zip', await z.generateAsync({ type: 'blob' })); }
 });
@@ -7392,7 +7554,7 @@ setInterval(() => { if (ACL.on) applyACL(); }, 60000);   // vencimientos durante
 const AI = { url: store.get('ai_url', ''), busy: false };
 function aiContext() {
   const C = V6.lastCalc || opsCalc();
-  return { app: 'TerraVista v6.3.1 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
+  return { app: 'TerraVista v6.4 PLUS', fecha: isoDay(Date.now()), predios_activos: C.n, superficie_ha: Math.round(C.ha), oferta_ton: C.sup ? Math.round(C.sup.tot) : null, demanda_ton_mes: C.dem, meses_cubiertos: C.months, radio_km: C.R, plantas_en_radio: C.near.length,
     plantas_por_tipo: Object.fromEntries(IND_CATS.map((c, k) => [c.name, C.near.filter(x => x.r[0] === k).length])), distancia_media_km: C.dMean, costo_transporte: C.cost ? Math.round(C.cost.cost) : null,
     escena: SAT.stats ? { fecha: isoDay(SAT.stats.date), ndvi_medio: SAT.stats.idx?.NDVI?.mean ?? null, ejemplo: !!SAT.stats.demo } : null };
 }
@@ -8393,7 +8555,7 @@ async function dwExecRun() {
 const DW_AVISO = 'Dynamic World V1 (Google/WRI, CC-BY 4.0) calculado en Google Earth Engine. Superficies en hectáreas sobre píxeles de la escala indicada. Cosecha, estado de biomasa y estrés hídrico son estimaciones heurísticas sin calibrar en terreno.';
 function dwJSON() {
   const R = DW.res, strip = o => o ? Object.assign({}, o, { feats: undefined, cache: undefined }) : null;
-  return { generador: 'TerraVista v6.3.1 PLUS · Prop. Jorge Requena R.', fecha: new Date().toISOString(), aviso: DW_AVISO, proyecto_ee: DW.project || null,
+  return { generador: 'TerraVista v6.4 PLUS · Prop. Jorge Requena R.', fecha: new Date().toISOString(), aviso: DW_AVISO, proyecto_ee: DW.project || null,
     area: DW.aoi ? { origen: DW.aoi.src, ha: +(DW.aoi.area / 1e4).toFixed(3), bbox: DW.aoi.bbox, centroide: DW.aoi.c } : null,
     clases: DW_CLS.map((c, i) => ({ indice: i, banda: c.b, nombre: c.es, oficial: c.en })), meta: R.meta || null,
     superficies_final: strip(R.statsB), superficies_inicial: strip(R.statsA), superficies_hace_un_anio: strip(R.statsY), confianza: strip(R.conf), por_predio: strip(R.pred),
@@ -8465,7 +8627,7 @@ function dwReport() {
   const A = DW.aoi, P = (() => { try { return dwPeriods(); } catch (e) { return null; } })();
   const sec = (t, id) => { const el = $(id); return el && el.innerHTML.trim() ? `<h2>${t}</h2>${el.innerHTML}` : ''; };
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte Dynamic World · TerraVista</title><style>body{font:13px/1.45 system-ui,sans-serif;color:#1e2a22;max-width:900px;margin:20px auto;padding:0 16px}h1{color:#1d3a29;margin:0}h2{color:#2c5a3c;border-bottom:1px solid #cfd8cf;padding-bottom:2px;margin-top:18px;font-size:15px}.m{color:#666}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border-bottom:1px solid #ddd;padding:3px 5px;text-align:right}th:first-child,td:first-child{text-align:left}.dwSw{width:11px;height:11px;border-radius:2px;margin-right:3px}.dwNote{color:#555;font-size:11.5px}.dwUncal{background:#fff3cd;border:1px solid #e0c36a;border-radius:9px;padding:0 6px;font-size:10.5px;font-weight:600}.dwKpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dwKpi{border:1px solid #ccc;border-radius:6px;padding:6px}.dwKpi b{display:block;color:#666;font-size:11px}.dwKpi .v{font-size:16px;font-weight:700}.dwKpi .s{font-size:10.5px;color:#666}.dwAlert{border-left:4px solid #b3261e;padding:3px 6px;margin:3px 0}input,button{display:none}img{page-break-inside:avoid}@media print{h2{page-break-after:avoid}}</style></head><body>
-<h1>Monitoreo Dynamic World</h1><div class="m">TerraVista v6.3.1 PLUS · Prop. Jorge Requena R. · ${esc(new Date().toLocaleString('es-CL'))}</div>
+<h1>Monitoreo Dynamic World</h1><div class="m">TerraVista v6.4 PLUS · Prop. Jorge Requena R. · ${esc(new Date().toLocaleString('es-CL'))}</div>
 <h2>Área y fechas</h2><table><tr><th>Área</th><td>${A ? esc(A.src) : 'sin área'}</td></tr><tr><th>Superficie</th><td>${A ? fmtHa(A.area / 1e4) : '–'}</td></tr><tr><th>Bounding box</th><td>${A ? A.bbox.map(v => fmt(v, 5)).join(' · ') : '–'}</td></tr><tr><th>Período inicial</th><td>${P ? P.A.from + ' a ' + P.A.to : '–'}</td></tr><tr><th>Período final</th><td>${P ? P.B.from + ' a ' + P.B.to : '–'}</td></tr><tr><th>Proyecto Earth Engine</th><td>${esc(DW.project || '–')}</td></tr></table>
 <h2>Panel ejecutivo</h2>${$('#dwExec').innerHTML}
 ${sec('Superficies por clase', '#dwStatsOut')}${dwChartImg('dwChPie')}${sec('Confianza', '#dwConfOut')}${sec('Evolución temporal', '#dwCmpOut')}${dwChartImg('dwChCmp')}${sec('Detección de cambios', '#dwChgOut')}${sec('Cosecha forestal', '#dwHarvOut')}${sec('Estado de biomasa', '#dwBioOut')}${sec('Estrés hídrico', '#dwStressOut')}${DW.charts.dwChSer ? '<h2>Series temporales</h2>' + dwChartImg('dwChSer') + $('#dwSerOut').innerHTML : ''}
@@ -8687,8 +8849,921 @@ document.addEventListener('click', e => {
   runClean(b.dataset.clean);
 });
 
+/* =====================================================================================
+   22. v6.4 PLUS — áreas de trabajo, panel redimensionable, capas activas, comparador,
+       asistente GIS, proyectos, exportaciones validadas, configuración y centro de actividad
+   Todo es incremental: no reemplaza funciones existentes; las conecta.
+   ===================================================================================== */
+const TV = { ver: '6.4 PLUS' };
+const tvTab = k => { const b = $$('.tabs button').find(x => x.dataset.tab === k); if (b) b.click(); return b; };
+const tvBytes = n => n >= 1048576 ? fmt(n / 1048576, 1) + ' MB' : n >= 1024 ? fmt(n / 1024, 0) + ' kB' : fmt(n, 0) + ' B';
+const tvStrip = h => { const d = document.createElement('div'); d.innerHTML = String(h); return d.textContent.replace(/\s+/g, ' ').trim(); };
+const tvTime = t => new Date(t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+/* ---------- 22.1 Centro de actividad: procesos activos, completados, errores, cancelación ---------- */
+const ACT = { seq: 0, live: new Map(), hist: [], max: 300, unseenErr: 0, filter: 'all' };
+function actStart(name, o = {}) {
+  const t = { id: ++ACT.seq, name: String(name).slice(0, 120), kind: o.kind || 'tarea', det: String(o.det || '').slice(0, 160), t0: Date.now(), st: 'run', ctl: o.ctl || null, notify: !!o.notify };
+  ACT.live.set(t.id, t); actRender(); return t;
+}
+function actEnd(t, st = 'ok', msg = '') {
+  if (!t || !ACT.live.has(t.id)) return;
+  ACT.live.delete(t.id); t.st = st; t.msg = String(msg || '').slice(0, 200); t.t1 = Date.now(); t.ctl = null;
+  ACT.hist.unshift(t); if (ACT.hist.length > ACT.max) ACT.hist.length = ACT.max;
+  if (st === 'error' && t.kind !== 'red') ACT.unseenErr++;
+  if (t.notify && st === 'ok' && t.t1 - t.t0 > 4000) toast(`Terminó: ${esc(t.name)} (${fmt((t.t1 - t.t0) / 1000, 1)} s)`, 'ok', 4000);
+  actRender();
+}
+function actLog(name, st, msg, kind = 'aviso') { const t = actStart(name, { kind }); actEnd(t, st, msg); }
+/** Ejecuta una tarea registrada; impide duplicados con la misma clave mientras corre */
+async function actRun(name, fn, o = {}) {
+  if (o.key && [...ACT.live.values()].some(x => x.key === o.key)) { toast(`«${esc(name)}» ya está en curso.`, 'info', 3000); return undefined; }
+  const ctl = o.cancelable ? new AbortController() : null;
+  const t = actStart(name, { kind: 'tarea', det: o.det, ctl, notify: o.notify !== false }); t.key = o.key || null;
+  try { const r = await fn(ctl && ctl.signal, t); actEnd(t, ctl && ctl.signal.aborted ? 'cancel' : 'ok', o.okMsg || ''); return r; }
+  catch (e) { actEnd(t, e && e.name === 'AbortError' ? 'cancel' : 'error', e && e.message || String(e)); throw e; }
+}
+// Toda descarga de red pasa por aquí: se registra (solo host y ruta, nunca la consulta: puede llevar firmas o tokens) y se puede cancelar.
+const _tvFetch = window.fetch.bind(window);
+window.fetch = function (input, init) {
+  let u; try { u = new URL(typeof input === 'string' || input instanceof URL ? String(input) : input.url, location.href); } catch (e) { return _tvFetch(input, init); }
+  if (!/^https?:$/.test(u.protocol)) return _tvFetch(input, init);
+  init = init || {};
+  const ctl = new AbortController(), sig = init.signal || (input && input.signal);
+  if (sig) { if (sig.aborted) ctl.abort(); else sig.addEventListener('abort', () => ctl.abort(), { once: true }); }
+  const rng = init.headers && (init.headers.Range || init.headers.range || (init.headers.get && init.headers.get('Range')));
+  const t = actStart(u.hostname, { kind: 'red', det: (init.method || 'GET') + ' ' + u.pathname.slice(0, 90) + (rng ? ' · bytes' : ''), ctl });
+  return _tvFetch(input, { ...init, signal: ctl.signal }).then(r => { actEnd(t, r.ok || r.status === 206 ? 'ok' : 'error', 'HTTP ' + r.status); return r; },
+    e => { actEnd(t, e && e.name === 'AbortError' ? 'cancel' : 'error', e && e.message); throw e; });
+};
+// Avisos de error y advertencia también quedan en el historial (los avisos emergentes desaparecen solos)
+{ const _toast = toast; toast = function (msg, type = 'info', ms) { if (type === 'error' || type === 'warn') actLog(tvStrip(msg).slice(0, 120), type === 'error' ? 'error' : 'warn', '', 'aviso'); return _toast(msg, type, ms); }; }
+window.addEventListener('error', e => { if (e.message) actLog('Error de JavaScript', 'error', e.message + (e.lineno ? ' (línea ' + e.lineno + ')' : ''), 'sistema'); });
+window.addEventListener('unhandledrejection', e => { const m = e.reason && (e.reason.message || String(e.reason)); if (m && !/AbortError|aborted/i.test(m)) actLog('Operación rechazada sin manejar', 'error', m, 'sistema'); });
+// La ventana «Cargando…» existente se registra como proceso
+{ let lt = null; new MutationObserver(() => { const on = $('#loading').style.display === 'flex'; if (on && !lt) lt = actStart($('#loadMsg').textContent || 'Carga', { kind: 'tarea' }); else if (!on && lt) { actEnd(lt, 'ok'); lt = null; } else if (on && lt) lt.det = $('#loadMsg').textContent; }).observe($('#loading'), { attributes: true, attributeFilter: ['style'], subtree: true, childList: true, characterData: true }); }
+
+const actDrawer = document.createElement('aside'); actDrawer.id = 'actDrawer'; actDrawer.setAttribute('aria-label', 'Centro de actividad'); actDrawer.setAttribute('aria-hidden', 'true');
+actDrawer.innerHTML = `<div class="hd"><h2>Centro de actividad</h2><select class="i" id="actF" style="width:auto;height:30px" aria-label="Filtrar historial"><option value="all">Todo</option><option value="tarea">Procesos</option><option value="error">Errores y avisos</option><option value="red">Red</option></select><button class="btn" id="actX" aria-label="Cerrar">✕</button></div>
+  <div class="bd"><h2>En curso <span class="small muted" id="actNLive"></span></h2><div id="actLive"></div>
+  <h2>Historial <span class="small muted" id="actNHist"></span></h2><div class="btns"><button class="btn" id="actCsv">Exportar CSV</button><button class="btn" id="actClr">Vaciar historial</button></div><div id="actHist"></div>
+  <p class="small muted">Se registran las descargas de red (host y ruta, sin parámetros), los procesos largos de la aplicación, los avisos de error y los errores de JavaScript. Las consultas de Earth Engine usan su propia librería y no aparecen como red.</p></div>`;
+document.body.appendChild(actDrawer);
+const actBtn = document.createElement('button'); actBtn.className = 'hbtn'; actBtn.id = 'actBtn'; actBtn.type = 'button'; actBtn.title = 'Centro de actividad: procesos, errores e historial (Alt+A)'; actBtn.setAttribute('aria-label', 'Centro de actividad');
+actBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="n" aria-hidden="true"></span>';
+$('#btnCmd').before(actBtn);
+const actRow = t => { const dur = ((t.t1 || Date.now()) - t.t0) / 1000;
+  const ic = { run: '<span class="spin" aria-label="en curso"></span>', ok: '✅', error: '⛔', warn: '⚠️', cancel: '⏹' }[t.st] || '•';
+  return `<div class="actRow" data-act="${t.id}"><span class="st">${ic}</span><div class="tx"><div><b>${esc(t.name)}</b> <span class="muted">· ${esc({ red: 'red', tarea: 'proceso', aviso: 'aviso', sistema: 'sistema' }[t.kind] || t.kind)}</span></div>${t.det ? `<div class="muted">${esc(t.det)}</div>` : ''}${t.msg ? `<div class="${t.st === 'error' ? '' : 'muted'}">${esc(t.msg)}</div>` : ''}</div><span class="tm">${tvTime(t.t0)}<br>${fmt(dur, dur < 10 ? 1 : 0)} s</span>${t.st === 'run' && t.ctl ? '<button class="btn warn" data-actx style="height:24px;padding:0 7px">Cancelar</button>' : ''}</div>`; };
+const actRender = debounce(() => {
+  const nLive = [...ACT.live.values()].filter(t => t.kind !== 'red').length, nNet = ACT.live.size - nLive, n = actBtn.querySelector('.n');
+  n.textContent = ACT.unseenErr ? '!' : String(ACT.live.size); n.classList.toggle('on', !!(ACT.live.size || ACT.unseenErr)); n.classList.toggle('err', !!ACT.unseenErr);
+  actBtn.title = `Centro de actividad: ${nLive} proceso(s) y ${nNet} descarga(s) en curso${ACT.unseenErr ? `, ${ACT.unseenErr} error(es) sin revisar` : ''} (Alt+A)`;
+  if (!actDrawer.classList.contains('on')) return;
+  const live = [...ACT.live.values()].sort((a, b) => a.t0 - b.t0);
+  $('#actNLive').textContent = `(${live.length})`;
+  $('#actLive').innerHTML = live.length ? live.slice(0, 60).map(actRow).join('') + (live.length > 60 ? `<p class="small muted">… y ${live.length - 60} más</p>` : '') : '<p class="small muted">Nada en curso.</p>';
+  const f = ACT.filter, H = ACT.hist.filter(t => f === 'all' || (f === 'error' ? t.st === 'error' || t.st === 'warn' : t.kind === f));
+  $('#actNHist').textContent = `(${H.length})`;
+  $('#actHist').innerHTML = H.length ? H.slice(0, 150).map(actRow).join('') : '<p class="small muted">Sin registros.</p>';
+}, 200);
+function actOpen(on = !actDrawer.classList.contains('on')) { actDrawer.classList.toggle('on', on); actDrawer.setAttribute('aria-hidden', on ? 'false' : 'true'); if (on) { ACT.unseenErr = 0; actRender(); setTimeout(() => $('#actX').focus(), 0); } else actBtn.focus(); }
+actBtn.onclick = () => actOpen();
+$('#actX').onclick = () => actOpen(false);
+$('#actF').onchange = e => { ACT.filter = e.target.value; actRender(); };
+$('#actClr').onclick = () => { ACT.hist = []; ACT.unseenErr = 0; actRender(); };
+$('#actCsv').onclick = () => { const rows = ACT.hist.map(t => [new Date(t.t0).toISOString(), t.kind, t.st, t.name, t.det, t.msg, ((t.t1 - t.t0) / 1000).toFixed(2)]); downloadText('actividad_terravista.csv', toCSV(['inicio', 'tipo', 'estado', 'operacion', 'detalle', 'mensaje', 'duracion_s'], rows), 'text/csv'); };
+actDrawer.addEventListener('click', e => { const b = e.target.closest('[data-actx]'); if (!b) return; const t = ACT.live.get(+b.closest('[data-act]').dataset.act); if (t && t.ctl) { t.ctl.abort(); toast('Operación cancelada: ' + esc(t.name), 'info', 3000); } });
+actDrawer.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); actOpen(false); } });
+
+/* ---------- 22.2 Seis áreas de trabajo sobre las pestañas existentes (ninguna pestaña se elimina) ---------- */
+const AREAS = [
+  { k: 'explorar', n: 'Explorar', i: '🧭', tabs: ['resumen', 'lyr', 'tabla', 'capas'], d: 'Cobertura, capas en el mapa, atributos y búsqueda de capas y lugares.' },
+  { k: 'analizar', n: 'Analizar', i: '📐', tabs: ['filtros', 'dist', 'sat', 'dw'], d: 'Filtros, distancias y mediciones, índices espectrales e imágenes, cobertura Dynamic World.' },
+  { k: 'comparar', n: 'Comparar', i: '⇆', tabs: ['cmp'], d: 'Cortina deslizante, mapas sincronizados y análisis entre dos fechas.' },
+  { k: 'gestionar', n: 'Gestionar', i: '🗂', tabs: ['proy', 'dibujo'], d: 'Proyectos, áreas de interés, dibujos e historial.' },
+  { k: 'exportar', n: 'Exportar', i: '⬇', tabs: ['exp'], d: 'Datos geoespaciales, resultados, informes y proyectos.' },
+  { k: 'configurar', n: 'Configurar', i: '⚙', tabs: ['cfg'], d: 'Preferencias, rendimiento, caché y atajos.' },
+];
+const NEW_TABS = [['lyr', 'Capas activas'], ['cmp', 'Comparar'], ['proy', 'Proyectos'], ['exp', 'Exportar'], ['cfg', 'Configurar']];
+const tabsNav = $('#m-gis .tabs');
+{ const cb = tabsNav.querySelector('[data-tab="capas"]'); if (cb) { cb.firstChild.textContent = 'Buscar capas'; cb.title = 'Buscar capas por texto o voz en catálogos públicos'; } }
+for (const [k, n] of NEW_TABS) {
+  const b = document.createElement('button'); b.dataset.tab = k; b.type = 'button'; b.textContent = n;
+  b.onclick = () => { if (document.body.dataset.mod !== 'gis') showMod('gis', true); $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + k)); tvPanelRender(k); };
+  tabsNav.appendChild(b);
+}
+const areaOfTab = k => (AREAS.find(a => a.tabs.includes(k)) || AREAS[0]).k;
+const areaNav = $('#areaNav');
+areaNav.innerHTML = AREAS.map((a, j) => `<button type="button" role="tab" id="area-${a.k}" data-area="${a.k}" aria-selected="false" tabindex="-1" title="${esc(a.n)}: ${esc(a.d)} (Alt+${j + 1})"><span class="ai" aria-hidden="true">${a.i}</span>${esc(a.n)}</button>`).join('');
+TV.area = null;
+function setArea(k, openFirst = true) {
+  const a = AREAS.find(x => x.k === k) || AREAS[0]; TV.area = a.k; store.set('area', a.k);
+  $$('#areaNav button').forEach(b => { const on = b.dataset.area === a.k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+  const all = document.body.classList.contains('tv-allTabs');
+  tabsNav.classList.toggle('tv-area', !all);
+  $$('.tabs button', tabsNav).forEach(b => { b.hidden = !all && !a.tabs.includes(b.dataset.tab); });
+  if (openFirst) { const cur = tabsNav.querySelector('button.on'); if (!cur || cur.hidden) tvTab(a.tabs[0]); }
+  tabsA11y();
+}
+areaNav.addEventListener('click', e => { const b = e.target.closest('[data-area]'); if (!b) return; if (document.body.dataset.mod !== 'gis') showMod('gis', true); setArea(b.dataset.area); });
+// Si otra herramienta abre una pestaña (búsqueda universal, asistente, enlaces), el área se ajusta sola
+tabsNav.addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (!b || document.body.classList.contains('tv-allTabs')) return; const ak = areaOfTab(b.dataset.tab); if (ak !== TV.area) setArea(ak, false); setTimeout(tabsA11y, 0); }, true);
+/** Roles ARIA de pestañas (antes faltaban: el lector de pantalla no sabía cuál estaba activa) */
+function tabsA11y() {
+  tabsNav.setAttribute('aria-label', 'Herramientas del área');
+  $$('.tabs button', tabsNav).forEach(b => { const on = b.classList.contains('on'); b.setAttribute('role', 'tab'); b.id = b.id || 'tab-' + b.dataset.tab; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.setAttribute('aria-controls', 'p-' + b.dataset.tab); b.tabIndex = on ? 0 : -1; const p = $('#p-' + b.dataset.tab); if (p) { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', b.id); } });
+}
+function rovingKeys(nav, sel) {
+  nav.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const bs = $$(sel, nav).filter(b => !b.hidden), i = bs.indexOf(document.activeElement); if (i < 0) return;
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+    e.preventDefault(); bs[j].focus(); bs[j].click();
+  });
+}
+rovingKeys(tabsNav, 'button[data-tab]'); rovingKeys(areaNav, 'button[data-area]');
+document.body.classList.toggle('tv-allTabs', !!store.get('all_tabs', false));
+{ const on = tabsNav.querySelector('button.on'); setArea(on ? areaOfTab(on.dataset.tab) : store.get('area', 'explorar'), false); }
+
+/* ---------- 22.3 Panel lateral redimensionable y recuperación del espacio del mapa ---------- */
+const SIDE_MIN = 300, SIDE_DEF = 410;
+const sideMax = () => Math.max(SIDE_MIN, Math.min(900, window.innerWidth - 380));
+function setSideW(w, save = true) { w = Math.round(Math.max(SIDE_MIN, Math.min(sideMax(), w))); document.documentElement.style.setProperty('--side', w + 'px'); grip.setAttribute('aria-valuenow', w); if (save) store.set('side_w', w); TV.sideW = w; return w; }
+const grip = document.createElement('div'); grip.id = 'sideGrip'; grip.tabIndex = 0; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', 'Ancho del panel (flechas para ajustar, doble clic para restablecer)'); grip.setAttribute('aria-valuemin', SIDE_MIN); grip.setAttribute('aria-valuemax', 900);
+$('#side').appendChild(grip);
+const sideDone = debounce(() => { map.invalidateSize(); if (SAT.map2) SAT.map2.invalidateSize(); if (TV.mapB) TV.mapB.invalidateSize(); placeCmpExit(); tvSwUpdate(); }, 120);
+grip.addEventListener('pointerdown', e => {
+  e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('drag'); const x0 = $('#side').getBoundingClientRect().left;
+  const mv = ev => { setSideW(ev.clientX - x0, false); sideDone(); };
+  const up = () => { grip.classList.remove('drag'); grip.removeEventListener('pointermove', mv); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => grip.removeEventListener(t, up)); setSideW(TV.sideW); sideDone(); };
+  grip.addEventListener('pointermove', mv); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => grip.addEventListener(t, up));
+});
+grip.addEventListener('dblclick', () => { setSideW(SIDE_DEF); sideDone(); });
+grip.addEventListener('keydown', e => { const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (d) { e.preventDefault(); setSideW((TV.sideW || SIDE_DEF) + d); sideDone(); } else if (e.key === 'Home') { setSideW(SIDE_DEF); sideDone(); } });
+setSideW(store.get('side_w', SIDE_DEF), false);
+window.addEventListener('resize', debounce(() => { if (TV.sideW > sideMax()) { setSideW(sideMax(), false); sideDone(); } }, 200));
+// Atajos de teclado (no actúan mientras se escribe en un campo)
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.metaKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || '')) && !/^[0-6]$/.test(e.key)) return;
+  if (/^[1-6]$/.test(e.key)) { e.preventDefault(); showMod('gis', true); document.body.classList.remove('tv-allTabs'); setArea(AREAS[+e.key - 1].k); const b = $('#areaNav button.on'); if (b) b.focus(); }
+  else if (e.key === '0') { e.preventDefault(); $('#btnToggle').click(); }
+  else if (e.key === 'a' || e.key === 'A') { e.preventDefault(); actOpen(); }
+});
+
+/* ---------- 22.4 Administrador de capas activas ---------- */
+// Cada entrada describe una capa real del mapa: cómo saber si existe, si está visible, cómo cambiar su visibilidad,
+// transparencia, orden, extensión, atributos, filtro, leyenda y fuente. Lee siempre el estado real del mapa.
+const paneHas = p => { const el = map.getPane(p); return !!(el && el.childElementCount); };
+const PANE_GROUP = { satPane: 'Escena satelital (Imágenes)', satPaneB: 'Escena «después» (comparación)', mosPane: 'Mis mosaicos', dwPane: 'Dynamic World (cobertura)', dtmPane: 'Relieve (DTM)', tvSwPane: 'Capa de la cortina' };
+TV.paneOrder = store.get('pane_order', null);
+TV.paneHidden = new Set(); TV.paneOp = {};
+const groupBounds = g => { try { const b = g.getBounds ? g.getBounds() : L.featureGroup(g.getLayers ? g.getLayers() : []).getBounds(); return b && b.isValid() ? b : null; } catch (e) { return null; } };
+const groupFC = g => { const out = []; const walk = l => { if (l.getLayers) l.getLayers().forEach(walk); else if (l.toGeoJSON) { try { const f = l.toGeoJSON(); (f.type === 'FeatureCollection' ? f.features : [f]).forEach(x => out.push(x)); } catch (e) { } } }; walk(g); return { type: 'FeatureCollection', features: out }; };
+function vecOpacity(g, o) { const walk = l => { if (l.getLayers) l.getLayers().forEach(walk); else if (l.setStyle && l.options) { if (l._tvO == null) l._tvO = [l.options.opacity ?? 1, l.options.fillOpacity ?? 0.2]; l.setStyle({ opacity: l._tvO[0] * o, fillOpacity: l._tvO[1] * o }); } else if (l.setOpacity) l.setOpacity(o); }; walk(g); g._tvOp = o; }
+function legRows(rows) { return rows.map(([c, t]) => `<div><i style="background:${esc(c)}"></i>${esc(t)}</div>`).join(''); }
+function lyrEntries() {
+  const E = [];
+  if (S.feats.length && gLayer) E.push({ id: 'predios', g: 'Datos del usuario', name: S.src ? S.src.name : 'Cobertura cargada', kind: 'vec',
+    meta: `${fmt(S.feats.length, 0)} polígonos · ${fmt(S.nActive, 0)} visibles con filtros · ${fmt(S.sel.size, 0)} seleccionados`,
+    vis: () => map.hasLayer(gLayer), setVis: v => v ? gLayer.addTo(map) : map.removeLayer(gLayer),
+    op: () => S.opac, setOp: o => { const r = $('#rngOp'); r.value = Math.round(o * 100); r.dispatchEvent(new Event('input')); },
+    zoom: () => { const b = groupBounds(gLayer); if (b) map.fitBounds(b, { padding: [20, 20] }); }, attrs: () => tvTab('tabla'), filter: () => tvTab('filtros'), front: () => gLayer.bringToFront(),
+    leg: () => S.theme && S.theme.legend ? legRows(S.theme.legend.slice(0, 12).map(l => [l[0], l[1]])) : legRows([[COL.base, 'Polígono'], [COL.filt, 'Cumple filtros'], [COL.sel, 'Seleccionado']]),
+    src: () => S.src ? `${esc(S.src.name)} (${esc(S.src.kind)}) · ${esc(S.src.crs)}${S.src.enc ? ' · ' + esc(S.src.enc) : ''}` : '' });
+  if (IND.layer) E.push({ id: 'infor', g: 'Referencia', name: 'Industria Forestal (INFOR 2025)', kind: 'vec', meta: `${fmt(IND.visible.length || 0, 0)} plantas visibles`,
+    vis: () => IND.on && map.hasLayer(IND.layer), setVis: v => { const c = $('#indOn'); if (c && c.checked !== v) c.click(); else if (!c) { IND.on = v; buildIndustria(); } },
+    zoom: () => { const b = groupBounds(IND.layer); if (b) map.fitBounds(b, { padding: [20, 20] }); }, front: () => IND.layer.eachLayer(l => l.bringToFront && l.bringToFront()),
+    leg: () => legRows(IND_CATS.map(c => [c.color, c.name])), src: () => 'INFOR 2025, Mapa de la Industria Forestal (datos incluidos en la aplicación)' });
+  for (const L0 of QS.layers) { const r = QS.results.find(x => x.id === L0.rid) || {};
+    E.push({ id: 'qs' + L0.id, g: 'Capas buscadas', name: L0.name, kind: L0.fc ? 'vec' : 'ras', demo: L0.demo,
+      meta: (L0.fc ? `${fmt(L0.fc.features.length, 0)} elementos${L0.fAll ? ` (filtrados de ${fmt(L0.fAll.features.length, 0)})` : ''}` : 'Servicio de teselas'),
+      vis: () => map.hasLayer(L0.layer), setVis: v => { L0.on = v; if (v) L0.layer.addTo(map); else map.removeLayer(L0.layer); renderLayers(); },
+      op: () => L0.op, setOp: o => { L0.op = o; setLayerOpacity(L0); renderLayers(); }, zoom: () => zoomLayer(L0), front: L0.layer.bringToFront ? () => L0.layer.bringToFront() : null,
+      attrs: L0.fc ? () => tvAttrDlg(L0.name, L0.fAll || L0.fc, L0) : null, leg: () => legRows([[L0.color, L0.name]]),
+      src: () => [r.source, r.inst, r.date ? 'fecha ' + String(r.date).slice(0, 10) : '', r.crs].filter(Boolean).map(esc).join(' · ') + (r.page && /^https:\/\//.test(r.page) ? ` · <a href="${esc(r.page)}" target="_blank" rel="noopener noreferrer">ficha</a>` : '') });
+  }
+  if (DRAW.items.length) E.push({ id: 'draw', g: 'Datos del usuario', name: 'Dibujos', kind: 'vec', meta: `${fmt(DRAW.items.length, 0)} elementos`,
+    vis: () => map.hasLayer(DRAW.layer), setVis: v => v ? DRAW.layer.addTo(map) : map.removeLayer(DRAW.layer),
+    op: () => DRAW.layer._tvOp ?? 1, setOp: o => vecOpacity(DRAW.layer, o), zoom: () => { const b = groupBounds(L.featureGroup(DRAW.items.map(i => i.lyr))); if (b) map.fitBounds(b, { padding: [30, 30], maxZoom: 16 }); },
+    attrs: () => tvAttrDlg('Dibujos', drawFC()), src: () => 'Creados en esta sesión (pestaña Dibujo)' });
+  const vg = (id, g, grp, name, src, extra = {}) => { const n = g.getLayers().length; if (n) E.push({ id, g: grp, name, kind: 'vec', meta: extra.meta || '',
+    vis: () => map.hasLayer(g), setVis: v => v ? g.addTo(map) : map.removeLayer(g), op: () => g._tvOp ?? 1, setOp: o => vecOpacity(g, o),
+    zoom: () => { const b = groupBounds(g); if (b) map.fitBounds(b, { padding: [30, 30], maxZoom: 16 }); }, attrs: extra.attrs || null, src: () => src, leg: extra.leg }); };
+  vg('harv', SAT.harvLyr, 'Resultados', 'Áreas cosechadas estimadas', 'Heurística ΔNDVI/ΔNBR/ΔEVI entre dos escenas (estimación)', { attrs: SAT.harvest ? () => tvAttrDlg('Áreas cosechadas estimadas', SAT.harvest) : null, meta: SAT.harvest ? fmt(SAT.harvest.features.length, 0) + ' polígonos' : '' });
+  vg('dwvec', DW.vecLyr, 'Resultados', 'Dynamic World: cambios y cosecha', 'Google Dynamic World V1 vía Earth Engine', { attrs: () => tvAttrDlg('Dynamic World: polígonos', groupFC(DW.vecLyr)) });
+  vg('aoi', SAT.aoiLyr, 'Áreas de interés', 'Área de interés (Imágenes)', SAT.aoi ? esc(SAT.aoi.src) : '', { meta: SAT.aoi ? fmtHa(SAT.aoi.area / 1e4) : '' });
+  vg('dwaoi', DW.aoiLyr, 'Áreas de interés', 'Área de interés (Dynamic World)', DW.aoi ? esc(DW.aoi.src) : '');
+  vg('dist', D.distLayer, 'Resultados', 'Distancia y ruta', 'Geodésica (Vincenty) y ruta OSRM');
+  vg('dest', DEST.layer, 'Resultados', 'Destinos', 'Tabla de destinos (pestaña Distancias)');
+  vg('routes', DEST.routes, 'Resultados', 'Rutas a destinos', 'OSRM (servidor público)');
+  vg('labels', labelLayer, 'Referencia', 'Etiquetas de predios', 'Atributo elegido en Resumen');
+  for (const p of Object.keys(PANE_GROUP)) { if (!paneHas(p) && !TV.paneHidden.has(p)) continue; const el = map.getPane(p); if (!el) continue;
+    E.push({ id: 'pane:' + p, g: 'Imágenes y ráster', name: PANE_GROUP[p], kind: 'ras', pane: p, meta: `capa ${p} · orden ${el.style.zIndex}`,
+      vis: () => !TV.paneHidden.has(p), setVis: v => { if (v) TV.paneHidden.delete(p); else TV.paneHidden.add(p); el.style.display = v ? '' : 'none'; },
+      op: () => TV.paneOp[p] ?? 1, setOp: o => { TV.paneOp[p] = o; el.style.opacity = o; },
+      zoom: p === 'satPane' && SAT.active ? () => map.fitBounds(SAT.active.g.bounds) : p === 'dwPane' && DW.aoi ? () => map.fitBounds(L.geoJSON(turf.feature(DW.aoi.geom)).getBounds()) : null,
+      leg: () => p === 'dwPane' && $('#dwLegend') ? $('#dwLegend').innerHTML : (p === 'satPane' || p === 'satPaneB') && $('#vLegend') ? $('#vLegend').innerHTML : '',
+      src: () => p === 'satPane' && SAT.active ? `${esc(SAT.active.item.sat)} · ${fmtDate(SAT.active.item.date)} · ${esc(SAT.active.item.prov === 'pc' ? 'Planetary Computer' : 'Earth Search (AWS)')}` : p === 'dwPane' ? 'Google Dynamic World V1 (10 m) vía Earth Engine' : p === 'dtmPane' ? 'Modelo de elevación (teselas Terrarium, AWS)' : p === 'tvSwPane' ? esc(TV.swLabel || '') : '' });
+  }
+  return E;
+}
+// Orden visual entre grupos ráster (z-index de la capa del mapa)
+function paneMove(p, dir) {
+  const ps = Object.keys(PANE_GROUP).filter(x => map.getPane(x)).sort((a, b) => (+map.getPane(a).style.zIndex) - (+map.getPane(b).style.zIndex));
+  const i = ps.indexOf(p), j = i + dir; if (i < 0 || j < 0 || j >= ps.length) return;
+  const a = map.getPane(ps[i]), b = map.getPane(ps[j]), z = a.style.zIndex; a.style.zIndex = b.style.zIndex; b.style.zIndex = z;
+  TV.paneOrder = Object.fromEntries(ps.map(x => [x, map.getPane(x).style.zIndex])); store.set('pane_order', TV.paneOrder); lyrRender(true);
+}
+if (TV.paneOrder) for (const [p, z] of Object.entries(TV.paneOrder)) { const el = map.getPane(p); if (el && +z >= 250 && +z < 400) el.style.zIndex = z; }
+TV.lyrE = [];
+function lyrRender(force) {
+  if (!force && !$('#p-lyr').classList.contains('on')) { TV.lyrDirty = true; return; }
+  TV.lyrDirty = false; const E = TV.lyrE = lyrEntries(); $('#lyrCount').textContent = `(${E.length})`;
+  if (!E.length) { $('#lyrList').innerHTML = '<p class="small muted">No hay capas propias en el mapa. Cargue una cobertura, busque capas o vea una imagen satelital. El mapa base se elige arriba a la derecha.</p>'; return; }
+  let g0 = null;
+  $('#lyrList').innerHTML = E.map((e, k) => { const v = e.vis(), op = e.op ? e.op() : null;
+    const h = (e.g !== g0 ? `<div class="lyrg">${esc(e.g)}</div>` : '') + `<div class="lyr ${v ? '' : 'off'}" data-k="${k}"><div class="top"><input type="checkbox" data-lv ${v ? 'checked' : ''} aria-label="Mostrar ${esc(e.name)}"><b title="${esc(e.name)}">${e.demo ? '<span class="tvbadge warn">EJEMPLO</span> ' : ''}${esc(e.name)}</b><span class="tvbadge">${e.kind === 'ras' ? 'ráster' : 'vector'}</span></div>
+      ${e.meta ? `<div class="meta">${esc(e.meta)}</div>` : ''}
+      ${op != null ? `<label class="op">Opacidad <input type="range" min="5" max="100" step="5" value="${Math.round(op * 100)}" data-lo aria-label="Opacidad de ${esc(e.name)}"><span>${Math.round(op * 100)} %</span></label>` : ''}
+      <div class="acts">${e.zoom ? '<button class="btn" data-la="zoom">Zoom</button>' : ''}${e.attrs ? '<button class="btn" data-la="attrs">Atributos</button>' : ''}${e.filter ? '<button class="btn" data-la="filter">Filtrar</button>' : ''}${e.front ? '<button class="btn" data-la="front" title="Dibujar sobre los demás vectores">Al frente</button>' : ''}${e.pane ? '<button class="btn" data-la="up" title="Subir en el orden de dibujo">▲</button><button class="btn" data-la="down" title="Bajar en el orden de dibujo">▼</button>' : ''}${e.leg ? '<button class="btn" data-la="leg">Leyenda</button>' : ''}${e.src ? '<button class="btn" data-la="src">Fuente</button>' : ''}</div>
+      <div class="leg" hidden></div></div>`; g0 = e.g; return h; }).join('');
+}
+const lyrSync = debounce(() => lyrRender(), 250);
+map.on('layeradd layerremove', e => {
+  const p = e.layer && e.layer.options && e.layer.options.pane;   // una capa nueva en un grupo oculto vuelve a mostrar el grupo (evita «no aparece nada»)
+  if (e.type === 'layeradd' && p && TV.paneHidden.has(p)) { TV.paneHidden.delete(p); const el = map.getPane(p); if (el) el.style.display = ''; toast(`«${esc(PANE_GROUP[p] || p)}» estaba oculto en Capas activas y se volvió a mostrar.`, 'info', 4000); }
+  lyrSync();
+});
+$('#lyrList').addEventListener('change', e => { const row = e.target.closest('[data-k]'); if (!row || !e.target.matches('[data-lv]')) return; const en = TV.lyrE[+row.dataset.k]; if (!en) return; en.setVis(e.target.checked); lyrRender(); });
+$('#lyrList').addEventListener('input', e => { const row = e.target.closest('[data-k]'); if (!row || !e.target.matches('[data-lo]')) return; const en = TV.lyrE[+row.dataset.k]; if (!en || !en.setOp) return; const o = +e.target.value / 100; en.setOp(o); e.target.nextElementSibling.textContent = Math.round(o * 100) + ' %'; });
+$('#lyrList').addEventListener('click', e => { const b = e.target.closest('[data-la]'); if (!b) return; const row = b.closest('[data-k]'), en = TV.lyrE[+row.dataset.k]; if (!en) return; const a = b.dataset.la, box = row.querySelector('.leg');
+  if (a === 'zoom') en.zoom(); else if (a === 'attrs') en.attrs(); else if (a === 'filter') en.filter(); else if (a === 'front') en.front();
+  else if (a === 'up' || a === 'down') paneMove(en.pane, a === 'up' ? 1 : -1);
+  else if (a === 'leg' || a === 'src') { const html = a === 'leg' ? en.leg() : en.src(); box.innerHTML = html || '<span class="muted">Sin información.</span>'; box.hidden = box.dataset.w === a ? !box.hidden : false; box.dataset.w = a; } });
+$('#lyrIdent').onclick = () => setMode('identify');
+$('#lyrRefresh').onclick = () => lyrRender(true);
+
+/* Visor de atributos con filtro (y filtro aplicable al mapa para capas buscadas) */
+const dlg = document.createElement('dialog'); dlg.id = 'tvDlg'; dlg.setAttribute('aria-label', 'Tabla de atributos'); document.body.appendChild(dlg);
+function tvAttrDlg(name, fc, L0) {
+  const F = fc.features || [], cols = [...new Set(F.slice(0, 500).flatMap(f => Object.keys(f.properties || {}).filter(k => { const v = f.properties[k]; return v == null || typeof v !== 'object'; })))].slice(0, 30);
+  dlg.innerHTML = `<div class="hd"><h2>${esc(name)} · ${fmt(F.length, 0)} elementos</h2><button class="btn" data-dx aria-label="Cerrar">✕</button></div><div class="bd">
+    <div class="row"><select class="i" id="dlgF" style="width:auto" aria-label="Campo"><option value="">Cualquier campo</option>${cols.map(c => `<option>${esc(c)}</option>`).join('')}</select><input class="i" id="dlgQ" placeholder="Contiene…" style="flex:1" aria-label="Texto a buscar"></div>
+    <div class="btns">${L0 && L0.fc ? '<button class="btn" data-dm>Aplicar filtro al mapa</button><button class="btn" data-dr>Quitar filtro del mapa</button>' : ''}<button class="btn" data-dcsv>CSV (filas visibles)</button><button class="btn" data-dgeo>GeoJSON (filas visibles)</button></div>
+    <p class="small muted" id="dlgN"></p><div style="overflow:auto"><table><thead><tr><th>#</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody id="dlgB"></tbody></table></div></div>`;
+  const rows = () => { const f = $('#dlgF', dlg).value, q = norm($('#dlgQ', dlg).value.trim()); if (!q) return F; return F.filter(x => { const p = x.properties || {}; return (f ? [p[f]] : cols.map(c => p[c])).some(v => v != null && norm(v).includes(q)); }); };
+  const draw = () => { const R = rows(); $('#dlgN', dlg).textContent = `${fmt(R.length, 0)} de ${fmt(F.length, 0)} filas${R.length > 500 ? ' (se muestran las primeras 500)' : ''}`;
+    $('#dlgB', dlg).innerHTML = R.slice(0, 500).map((x, i) => `<tr data-r="${F.indexOf(x)}"><td>${i + 1}</td>${cols.map(c => { const v = (x.properties || {})[c]; return `<td title="${esc(v ?? '')}">${esc(v ?? '')}</td>`; }).join('')}</tr>`).join(''); };
+  const sub = () => ({ type: 'FeatureCollection', features: rows() });
+  dlg.oninput = debounce(draw, 150); dlg.onchange = draw;
+  dlg.onclick = e => { const t = e.target;
+    if (t.closest('[data-dx]')) return dlg.close();
+    if (t.closest('[data-dcsv]')) { const R = rows(); downloadText(fileSafe(name) + '_atributos.csv', toCSV(cols, R.map(x => cols.map(c => (x.properties || {})[c]))), 'text/csv'); return; }
+    if (t.closest('[data-dgeo]')) return tvExportFC(sub(), fileSafe(name) + '_filtrado', 'geojson');
+    if (t.closest('[data-dm]') && L0) { if (!L0.fAll) L0.fAll = L0.fc; const s = sub(); L0.fc = s; L0.layer.clearLayers(); L0.layer.addData(s); setLayerOpacity(L0); lyrRender(); toast(`Filtro aplicado: ${fmt(s.features.length, 0)} de ${fmt(L0.fAll.features.length, 0)} elementos en el mapa.`, 'ok', 3500); return; }
+    if (t.closest('[data-dr]') && L0 && L0.fAll) { L0.fc = L0.fAll; L0.fAll = null; L0.layer.clearLayers(); L0.layer.addData(L0.fc); setLayerOpacity(L0); lyrRender(); toast('Filtro quitado.', 'info', 2500); return; }
+    const tr = t.closest('tr[data-r]'); if (tr) { const f = F[+tr.dataset.r]; try { const b = L.geoJSON(f).getBounds(); if (b.isValid()) { map.fitBounds(b, { padding: [40, 40], maxZoom: 17 }); dlg.close(); } } catch (er) { } } };
+  draw(); dlg.showModal(); setTimeout(() => $('#dlgQ', dlg).focus(), 0);
+}
+
+/* ---------- 22.5 Comparador: cortina deslizante genérica, mapas sincronizados y análisis multitemporal ---------- */
+// Fuentes de mapa base comparables. Wayback = archivo histórico de Esri World Imagery por fecha de publicación del mosaico.
+const WB_CFG = 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json';
+TV.wb = null;
+async function wbList() {
+  if (TV.wb) return TV.wb;
+  const j = await fetchJSON(WB_CFG, 15000);
+  const out = [];
+  for (const [k, v] of Object.entries(j || {})) {
+    const m = /(\d{4}-\d{2}-\d{2})/.exec(v && v.itemTitle || ''), u = v && v.itemURL;
+    if (!m || !/^\d{1,7}$/.test(k) || typeof u !== 'string') continue;
+    try { const x = new URL(u.replace(/\{(level|row|col)\}/g, '0')); if (x.protocol !== 'https:' || x.hostname !== 'wayback.maptiles.arcgis.com') continue; } catch (e) { continue; }
+    out.push({ id: k, date: m[1], url: u.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}') });
+  }
+  out.sort((a, b) => b.date.localeCompare(a.date));
+  if (!out.length) throw new Error('el catálogo Wayback llegó vacío');
+  return (TV.wb = out);
+}
+const BASE_OPTS = [['sat', 'Esri satélite (actual)'], ['topo', 'Esri topográfico'], ['street', 'Esri calles'], ['gray', 'Esri gris claro']];
+const baseTile = (k, pane) => { const svc = { sat: 'World_Imagery', topo: 'World_Topo_Map', street: 'World_Street_Map', gray: 'Canvas/World_Light_Gray_Base' }[k]; return esri(svc, k === 'sat' ? ATT_IMG : '© Esri', pane ? { pane, max: k === 'gray' ? 16 : 19 } : { max: k === 'gray' ? 16 : 19 }); };
+function tileFromChoice(v, pane) {
+  if (v.startsWith('wb:')) { const w = (TV.wb || []).find(x => x.id === v.slice(3)); if (!w) throw new Error('Fecha Wayback no disponible; vuelva a abrir la lista.'); return [L.tileLayer(w.url, { pane, maxZoom: 22, maxNativeZoom: 19, attribution: `Esri World Imagery Wayback ${w.date}` }), `Esri Wayback ${w.date}`]; }
+  const b = BASE_OPTS.find(x => x[0] === v); if (b) return [baseTile(v, pane), b[1]];
+  throw new Error('Opción no válida');
+}
+async function fillCmpSelects() {
+  const sw = $('#swSrc'), sy = $('#syB'), keepSw = sw.value, keepSy = sy.value;
+  const rasters = [['pane:satPane', 'Escena satelital activa (Imágenes)', paneHas('satPane')], ['pane:dwPane', 'Dynamic World', paneHas('dwPane')], ['pane:mosPane', 'Mis mosaicos', paneHas('mosPane')], ['pane:dtmPane', 'Relieve (DTM)', paneHas('dtmPane')]];
+  let wbOpt = '<option disabled>Wayback: cargando fechas…</option>';
+  try { const W = await wbList(); wbOpt = `<optgroup label="Imagen Esri en otra fecha (Wayback, ${W.length} fechas)">${W.map(w => `<option value="wb:${esc(w.id)}">Esri Wayback ${esc(w.date)}</option>`).join('')}</optgroup>`; }
+  catch (e) { wbOpt = `<option disabled>Wayback no disponible (${esc(e.message)})</option>`; }
+  const bases = `<optgroup label="Mapas base">${BASE_OPTS.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</optgroup>`;
+  sw.innerHTML = `<optgroup label="Capas del mapa (deben estar cargadas)">${rasters.map(([v, n, ok]) => `<option value="${v}" ${ok ? '' : 'disabled'}>${esc(n)}${ok ? '' : ' (no cargada)'}</option>`).join('')}</optgroup>${bases}${wbOpt}`;
+  sy.innerHTML = bases + wbOpt;
+  if ([...sw.options].some(o => o.value === keepSw && !o.disabled)) sw.value = keepSw; else sw.value = 'topo';
+  if ([...sy.options].some(o => o.value === keepSy)) sy.value = keepSy; else { const w = sy.querySelector('option[value^="wb:"]'); sy.value = w ? w.value : 'topo'; }
+}
+// Cortina: recorta con clip-path la capa (pane) de la derecha; se recalcula al mover o hacer zoom
+map.createPane('tvSwPane'); map.getPane('tvSwPane').style.zIndex = 260; map.getPane('tvSwPane').style.pointerEvents = 'none';
+const tvSwBar = document.createElement('div'); tvSwBar.id = 'tvSwBar'; tvSwBar.tabIndex = 0; tvSwBar.setAttribute('role', 'slider'); tvSwBar.setAttribute('aria-label', 'Posición de la cortina (flechas izquierda/derecha)'); tvSwBar.setAttribute('aria-valuemin', 0); tvSwBar.setAttribute('aria-valuemax', 100);
+const tvSwL = document.createElement('div'), tvSwR = document.createElement('div'); tvSwL.className = tvSwR.className = 'tvSwLab';
+map.getContainer().append(tvSwBar, tvSwL, tvSwR);
+TV.sw = null;   // { pane, layer, x }
+function tvSwUpdate() {
+  const sw = TV.sw; if (!sw) return;
+  const W = map.getSize().x; sw.x = Math.max(0, Math.min(W, sw.x ?? W / 2));
+  tvSwBar.style.left = sw.x + 'px'; tvSwBar.setAttribute('aria-valuenow', Math.round(sw.x / W * 100));
+  const lx = map.containerPointToLayerPoint([sw.x, 0]).x;
+  map.getPane(sw.pane).style.clipPath = `polygon(${lx}px -1000000px, 1000000px -1000000px, 1000000px 1000000px, ${lx}px 1000000px)`;
+  tvSwL.style.right = (W - sw.x + 10) + 'px'; tvSwL.style.left = 'auto'; tvSwR.style.left = (sw.x + 10) + 'px';
+}
+function tvSwOff(quiet) {
+  const sw = TV.sw; if (!sw) return; TV.sw = null;
+  map.getPane(sw.pane).style.clipPath = ''; if (sw.layer) map.removeLayer(sw.layer);
+  tvSwBar.style.display = tvSwL.style.display = tvSwR.style.display = 'none'; $('#swInfo').textContent = '';
+  map.off('move zoom zoomend resize viewreset', tvSwUpdate); TV.swLabel = '';
+  if (!quiet) actLog('Cortina deslizante desactivada', 'ok', '', 'tarea');
+}
+function tvSwOn() {
+  if (swipeBar.style.display === 'block') return toast('Ya hay una comparación «antes/después» de Imágenes en pantalla. Ciérrela antes de usar esta cortina.', 'warn');
+  const v = $('#swSrc').value; if (!v) return;
+  tvSwOff(true);
+  let pane, layer = null, lab;
+  if (v.startsWith('pane:')) { pane = v.slice(5); if (!paneHas(pane)) return toast('Esa capa no está cargada en el mapa.', 'warn'); lab = $('#swSrc').selectedOptions[0].textContent; if (TV.paneHidden.has(pane)) { TV.paneHidden.delete(pane); map.getPane(pane).style.display = ''; } }
+  else { try { [layer, lab] = tileFromChoice(v, 'tvSwPane'); } catch (e) { return toast(esc(e.message), 'warn'); } pane = 'tvSwPane'; layer.addTo(map); }
+  TV.sw = { pane, layer, x: map.getSize().x / 2 }; TV.swLabel = lab;
+  tvSwL.textContent = 'Mapa actual'; tvSwR.textContent = lab;
+  tvSwBar.style.display = tvSwL.style.display = tvSwR.style.display = 'block';
+  map.on('move zoom zoomend resize viewreset', tvSwUpdate); tvSwUpdate();
+  $('#swInfo').innerHTML = `Cortina activa: izquierda <b>mapa actual</b>, derecha <b>${esc(lab)}</b>.${v.startsWith('wb:') ? ' La fecha Wayback es la de publicación del mosaico; la fecha de toma de cada zona puede ser anterior.' : ''}`;
+  actLog('Cortina deslizante: ' + lab, 'ok', '', 'tarea'); lyrSync();
+}
+tvSwBar.addEventListener('pointerdown', e => {
+  e.preventDefault(); tvSwBar.setPointerCapture(e.pointerId); map.dragging.disable();
+  const mv = ev => { if (!TV.sw) return; TV.sw.x = ev.clientX - map.getContainer().getBoundingClientRect().left; tvSwUpdate(); };
+  const up = () => { tvSwBar.removeEventListener('pointermove', mv); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => tvSwBar.removeEventListener(t, up)); map.dragging.enable(); };
+  tvSwBar.addEventListener('pointermove', mv); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => tvSwBar.addEventListener(t, up));
+});
+tvSwBar.addEventListener('keydown', e => { if (!TV.sw) return; const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); TV.sw.x += e.shiftKey ? d * 4 : d; tvSwUpdate(); } else if (e.key === 'Escape') tvSwOff(); });
+$('#swOn').onclick = tvSwOn; $('#swOff').onclick = () => tvSwOff();
+// Mapas sincronizados (segundo mapa independiente del comparador de escenas)
+const mapBDiv = document.createElement('div'); mapBDiv.id = 'mapB'; mapBDiv.setAttribute('aria-label', 'Mapa sincronizado de la derecha'); $('#map').after(mapBDiv);
+TV.mapB = null; TV.syncing = false;
+function syncFromA() { if (TV.syncing || !TV.mapB || !document.body.classList.contains('tvsync')) return; TV.syncing = true; TV.mapB.setView(map.getCenter(), map.getZoom(), { animate: false }); TV.syncing = false; }
+function syOn() {
+  if (document.body.classList.contains('split')) return toast('Ya hay «dos mapas» del comparador de Imágenes abiertos. Ciérrelos primero.', 'warn');
+  let lyr, lab; try { [lyr, lab] = tileFromChoice($('#syB').value); } catch (e) { return toast(esc(e.message), 'warn'); }
+  document.body.classList.add('tvsync');
+  if (!TV.mapB) {
+    TV.mapB = L.map('mapB', { zoomControl: false, attributionControl: true, boxZoom: false, maxZoom: 22 });
+    TV.mapB.on('move', () => { if (TV.syncing) return; TV.syncing = true; map.setView(TV.mapB.getCenter(), TV.mapB.getZoom(), { animate: false }); TV.syncing = false; });
+    map.on('move', syncFromA);
+    TV.mapBLab = L.DomUtil.create('div', 'mapBLab', TV.mapB.getContainer());
+    TV.mapBVec = L.layerGroup().addTo(TV.mapB);
+  }
+  if (TV.mapBBase) TV.mapB.removeLayer(TV.mapBBase);
+  TV.mapBBase = lyr.addTo(TV.mapB); TV.mapBLab.textContent = lab;
+  TV.mapBVec.clearLayers();
+  if ($('#syVec').checked) { const st = { color: '#00e5ff', weight: 2.5, dashArray: '7 5', fill: false, interactive: false };
+    if (SAT.aoi) L.geoJSON(turf.feature(SAT.aoi.geom), { style: st }).addTo(TV.mapBVec);
+    if (DRAW.items.length) L.geoJSON(drawFC(), { style: f => ({ color: f.properties.color || '#e63946', weight: 2.5, fillOpacity: 0.15, interactive: false }), pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6, color: '#fff', weight: 2, fillColor: f.properties.color || '#e63946', fillOpacity: 1, interactive: false }) }).addTo(TV.mapBVec); }
+  setTimeout(() => { map.invalidateSize(); TV.mapB.invalidateSize(); TV.mapB.setView(map.getCenter(), map.getZoom(), { animate: false }); placeCmpExit(); tvSwUpdate(); }, 40);
+  $('#syInfo').innerHTML = `Izquierda: <b>mapa principal</b> · derecha: <b>${esc(lab)}</b>. Zoom y desplazamiento sincronizados.`;
+  actLog('Mapas sincronizados: ' + lab, 'ok', '', 'tarea');
+}
+function syOff() { if (!document.body.classList.contains('tvsync')) return; document.body.classList.remove('tvsync'); $('#syInfo').textContent = ''; setTimeout(() => { map.invalidateSize(); placeCmpExit(); tvSwUpdate(); }, 40); }
+$('#syOn').onclick = syOn; $('#syOff').onclick = syOff;
+// Análisis multitemporal: reutiliza el motor existente (búsqueda STAC + lectura COG + Δ índice) o Dynamic World
+{ const now = new Date(), b = now.toISOString().slice(0, 7), a = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), 15)).toISOString().slice(0, 7); $('#mtA').value = a; $('#mtB').value = b; $('#mtA').max = $('#mtB').max = b; }
+function tvAreaFromChoice(kind) {
+  if (kind === 'sel') { if (!S.sel.size) throw new Error('No hay predios seleccionados: seleccione uno en el mapa o elija otra opción.'); $$('input[name=aoiSrc]').forEach(r => { r.checked = r.value === 'sel'; }); return aoiFromChoice(); }
+  if (kind === 'draw') { const it = [...DRAW.items].reverse().find(x => x.type === 'Polygon'); if (!it) throw new Error('No hay polígonos dibujados: dibuje uno en Gestionar › Dibujo o elija otra opción.');
+    // también se fija la opción del formulario de Imágenes: la búsqueda STAC recalcula el área desde ese formulario
+    $$('input[name=aoiSrc]').forEach(r => { r.checked = r.value === 'draw'; }); refreshAoiDrawList(); $('#aoiDraw').value = String(it.id); return aoiFromChoice(); }
+  $$('input[name=aoiSrc]').forEach(r => { r.checked = r.value === 'view'; }); return aoiFromChoice();
+}
+async function mtRun(o = {}) {
+  const kind = o.area || $('input[name=mtArea]:checked').value, A = o.a || $('#mtA').value, B = o.b || $('#mtB').value, idx = o.idx || $('#mtIdx').value, out = $('#mtOut');
+  if (!/^\d{4}-\d{2}$/.test(A) || !/^\d{4}-\d{2}$/.test(B)) throw new Error('Indique las dos fechas (mes y año).');
+  if (A >= B) throw new Error('La fecha inicial debe ser anterior a la final.');
+  if (B > new Date().toISOString().slice(0, 7)) throw new Error('La fecha final está en el futuro.');
+  const a = tvAreaFromChoice(kind);
+  if (idx === 'DW') {
+    if (A < '2015-07') throw new Error('Dynamic World comienza en junio de 2015.');
+    const last = new Date(Date.UTC(+B.slice(0, 4), +B.slice(5, 7), 0)), fin = isoDay(Math.min(last.getTime(), Date.now() - 864e5));
+    $('#dwIni').value = A + '-01'; $('#dwFin').value = fin;
+    const r = $(`input[name=dwSrc][value="${kind}"]`); if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
+    tvTab('dw');
+    if (DW.st !== 'on') { out.innerHTML = `<div class="valid bad">Dynamic World requiere conectar su cuenta de Google Earth Engine (pestaña Dynamic World, sección «Conexión»). Ya dejé el área (${esc(a.src)}) y las fechas ${esc(A)} → ${esc(fin)} listas; después de conectar presione «Comparar período inicial y final».</div>`; return; }
+    await actRun('Dynamic World: comparar ' + A + ' y ' + B, async () => { $('#dwCmp').click(); }, { key: 'mt' });
+    out.innerHTML = '<div class="valid">Comparación enviada a Earth Engine. El resultado aparece en Dynamic World › «Comparar período inicial y final».</div>'; return;
+  }
+  if (!IDX_BIZ[idx]) throw new Error('Indicador no disponible: ' + idx);
+  if (A < '2017-01') throw new Error('Para índices se usa Sentinel-2 L2A (desde 2017). Elija una fecha inicial posterior.');
+  tvTab('sat');   // primero la pestaña: al abrirse puede reaplicar la selección como área
+  setAOI(a); WIZ.src = kind === 'draw' ? 'draw' : null; if (kind === 'view' && S.sel.size) toast('Se usa la vista del mapa aunque haya predios seleccionados.', 'info', 3000);
+  wizSetIdx(idx);
+  out.innerHTML = `<div class="valid">Buscando y leyendo imágenes Sentinel-2 de ${mesTxt(A)} y ${mesTxt(B)} para «${esc(a.src)}»… El avance se ve en Imágenes satelitales y en el Centro de actividad.</div>`;
+  await actRun(`Multitemporal ${idx}: ${A} → ${B}`, async () => {
+    if (kind === 'view' || kind === 'draw') { WIZ.src = 'draw'; }   // el asistente conserva el área recién definida
+    SAT.delta = null;   // sin esto, un fallo dejaría a la vista el resultado de una comparación anterior
+    try { await wizAsk('cosecha', { a: A, b: B }); } finally { if (kind === 'view') WIZ.src = null; }
+  }, { key: 'mt', det: a.src });
+  const card = $('#wizOut .wcard'); const r = SAT.delta;
+  if (!r) { out.innerHTML = `<div class="valid bad">No se obtuvo resultado. ${card ? esc(tvStrip(card.innerHTML).slice(0, 400)) : ''}</div>`; return; }
+  let n = 0, s = 0, lo = 0, hi = 0; const D = r.D, g = r.B.g, th = r.idx === 'GCI' ? 1 : 0.1;
+  for (let p = 0; p < D.length; p++) { if (!g.inside[p] || !isFinite(D[p])) continue; n++; s += D[p]; if (D[p] <= -th) lo++; else if (D[p] >= th) hi++; }
+  TV.lastMT = { idx: r.idx, A: r.A && r.A.item ? r.A.item.date : A, B: r.B && r.B.item ? r.B.item.date : B, n, mean: n ? s / n : NaN, lo: n ? lo / n : NaN, hi: n ? hi / n : NaN, th, area: a.src, demo: !!((r.A && r.A.item && r.A.item.demo) || (r.B && r.B.item && r.B.item.demo)) };
+  const M = TV.lastMT;
+  out.innerHTML = `<div class="valid ${M.demo ? 'bad' : ''}">${M.demo ? '<b>EJEMPLO: escenas sintéticas, no son datos del servicio.</b><br>' : ''}<b>${esc(M.idx)}</b> entre ${fmtDate(M.A)} y ${fmtDate(M.B)} · ${esc(M.area)}<br>
+    Δ medio <b>${n ? sgn(M.mean, 3) : '–'}</b> · descenso ≥ ${fmt(th, 1)} en <b>${n ? fmt(M.lo * 100, 1) : '–'} %</b> del área · aumento ≥ ${fmt(th, 1)} en <b>${n ? fmt(M.hi * 100, 1) : '–'} %</b> · ${fmt(n, 0)} píxeles válidos en ambas fechas.<br>
+    <span class="muted">Diferencias medidas entre dos imágenes; no indican por sí solas la causa (cosecha, fenología, nubes residuales, sequía). Detalle, mapa Δ y descargas en Imágenes satelitales.</span></div>`;
+}
+$('#mtRun').onclick = () => mtRun().catch(e => { $('#mtOut').innerHTML = `<div class="valid bad">${esc(e.message)}</div>`; });
+
+/* ---------- 22.6 Asistente GIS: lenguaje natural → herramienta real, con plan, validación y confirmación ---------- */
+// Intérprete local de reglas (no requiere servicio externo ni claves). Si el Motor IA está configurado y la petición no
+// corresponde a ninguna herramienta, se ofrece consultarlo (respuesta de texto rotulada como generada por IA).
+const AS_EX = ['Busca plantaciones forestales en Biobío', 'Calcula el NDVI de este polígono', 'Compara el NDVI entre 2025-01 y 2026-01', 'Exporta el resultado a GeoJSON', 'Ir a Los Ángeles', 'Mide el área del predio seleccionado', 'Oculta la capa Industria Forestal', 'Guarda el proyecto como Temporada 2026'];
+const AS_MES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+function asMonths(t) {
+  const out = [];
+  for (const m of t.matchAll(/\b(20\d\d)[-/](0?[1-9]|1[0-2])\b|\b(0?[1-9]|1[0-2])[-/](20\d\d)\b|\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+(?:de\s+|del\s+)?(20\d\d)\b|\b(?:ano|año)?\s*(20\d\d)\b/g)) {
+    if (m[1]) out.push(`${m[1]}-${String(m[2]).padStart(2, '0')}`); else if (m[4]) out.push(`${m[4]}-${String(m[3]).padStart(2, '0')}`);
+    else if (m[5]) out.push(`${m[6]}-${String(AS_MES[m[5]]).padStart(2, '0')}`); else if (m[7]) out.push(`${m[7]}-01`);
+  }
+  return [...new Set(out)];
+}
+function asArea(t) {
+  if (/poligono|dibuj/.test(t)) return 'draw';
+  if (/predio|seleccion/.test(t)) return 'sel';
+  if (/vista|pantalla|mapa actual/.test(t)) return 'view';
+  return S.sel.size ? 'sel' : DRAW.items.some(x => x.type === 'Polygon') ? 'draw' : 'view';
+}
+const AREA_TXT = { sel: 'predio(s) seleccionado(s)', draw: 'último polígono dibujado', view: 'vista actual del mapa' };
+function asAreaCheck(k) { try { const a = tvAreaFromChoice(k); return { n: 'Área', v: a.src, ok: true, a }; } catch (e) { return { n: 'Área', v: AREA_TXT[k], ok: false, msg: e.message }; } }
+function lastResultFC() {
+  if (SAT.harvest && SAT.harvest.features.length) return ['Áreas cosechadas estimadas (último análisis de Imágenes)', SAT.harvest];
+  if (DW.vecLyr.getLayers().length) return ['Polígonos de Dynamic World', groupFC(DW.vecLyr)];
+  const L0 = QS.layers.filter(l => l.fc).slice(-1)[0]; if (L0) return ['Capa buscada «' + L0.name + '»', L0.fc];
+  if (DRAW.items.length) return ['Dibujos', drawFC()];
+  if (S.feats.length) { const idx = exportIdx(); return [S.sel.size ? 'Predios seleccionados' : 'Predios (filtrados)', { type: 'FeatureCollection', features: idx.map(i => ({ type: 'Feature', properties: { ...S.feats[i].properties, area_calc_ha: +S.area[i].toFixed(4) }, geometry: S.feats[i].geometry })) }]; }
+  return [null, null];
+}
+async function asGeocode(q) {
+  const t = norm(q).trim(); const R = REGIONS.find(r => r.re.test(t));
+  if (R && /regi|^(biobio|bio bio|nuble|maule|araucania|los rios|los lagos)$/.test(t)) return { name: 'Región de ' + R.n, b: R.b };
+  const j = await fetchJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cl&q=${encodeURIComponent(q.slice(0, 120))}`, 10000, { headers: { 'Accept-Language': 'es' } });
+  if (!Array.isArray(j) || !j.length) throw new Error(`No encontré «${q}» en OpenStreetMap (Chile).`);
+  const x = j[0], bb = (x.boundingbox || []).map(Number);
+  if (bb.length === 4 && bb.every(isFinite)) return { name: x.display_name, b: [bb[2], bb[0], bb[3], bb[1]] };
+  const la = +x.lat, lo = +x.lon; if (!isFinite(la) || !isFinite(lo)) throw new Error('Respuesta de OpenStreetMap sin coordenadas.');
+  return { name: x.display_name, b: [lo - 0.02, la - 0.02, lo + 0.02, la + 0.02] };
+}
+function asParse(q) {
+  const t = norm(q).replace(/[¿?¡!.,;]/g, ' ').replace(/\s+/g, ' ').trim();
+  const P = { q, t, params: [], data: [] };
+  const idx = (t.match(/\b(ndvi|evi|gci|msavi|ndmi|nbr|savi|ibi)\b/) || [])[1];
+  const fmtx = (t.match(/\b(geojson|kml|csv)\b/) || [])[1];
+  // 1) exportar
+  if (/\b(export|descarg|baj(a|ar)|guarda(r)? (el |los |la )?(resultado|capa|seleccion|predios|dibujos))/.test(t) && !/proyecto/.test(t)) {
+    const f = fmtx || 'geojson'; let name, fc;
+    if (/dibujo/.test(t)) [name, fc] = DRAW.items.length ? ['Dibujos', drawFC()] : ['Dibujos', null];
+    else if (/predio|seleccion/.test(t)) { if (S.feats.length) { const ix = exportIdx(); name = S.sel.size ? 'Predios seleccionados' : 'Predios (filtrados)'; fc = { type: 'FeatureCollection', features: ix.map(i => ({ type: 'Feature', properties: { ...S.feats[i].properties, area_calc_ha: +S.area[i].toFixed(4) }, geometry: S.feats[i].geometry })) }; } else name = 'Predios'; }
+    else if (/cosech/.test(t)) [name, fc] = SAT.harvest ? ['Áreas cosechadas estimadas', SAT.harvest] : ['Áreas cosechadas', null];
+    else [name, fc] = lastResultFC();
+    Object.assign(P, { intent: 'Exportar datos', tool: 'Exportar › ' + f.toUpperCase() + ' validado (EPSG:4326)' });
+    P.params.push({ n: 'Formato', v: f.toUpperCase(), ok: true }, { n: 'Qué', v: name || 'último resultado', ok: !!fc, msg: fc ? '' : 'No hay nada que exportar todavía.' });
+    if (fc) P.data.push({ n: 'Elementos', v: fmt(fc.features.length, 0), ok: fc.features.length > 0 });
+    P.run = () => { const r = tvExportFC(fc, fileSafe(name || 'resultado'), f === 'csv' ? 'csv' : f); return r; };
+    return P;
+  }
+  // 2) proyecto
+  const pm = t.match(/\bguarda(r)?\s+(el\s+)?proyecto(\s+(como|llamado))?\s*(.*)$/);
+  if (pm) { const nm = q.replace(/^.*?proyecto(\s+(como|llamado))?\s*/i, '').trim() || $('#prjName').value.trim() || 'Proyecto ' + new Date().toLocaleDateString('es-CL');
+    Object.assign(P, { intent: 'Guardar proyecto', tool: 'Gestionar › Proyectos' }); P.params.push({ n: 'Nombre', v: nm.slice(0, 80), ok: true });
+    P.run = async () => { const r = await prjSave(nm.slice(0, 80)); return `Proyecto «${esc(r.name)}» guardado (versión ${r.v}).`; }; return P; }
+  // 3) comparar fechas
+  if (/\b(compar|cambio|diferencia|antes y despues|evoluci)/.test(t) && (idx || /imagen|fecha|ndvi|cobertura|dynamic/.test(t))) {
+    const ms = asMonths(t), k = asArea(t), A = asAreaCheck(k), ind = /dynamic|cobertura|uso de suelo/.test(t) ? 'DW' : (idx && idx !== 'ibi' ? idx.toUpperCase() : 'NDVI');
+    Object.assign(P, { intent: 'Comparar dos fechas', tool: ind === 'DW' ? 'Comparar › multitemporal (Dynamic World)' : 'Comparar › multitemporal (Sentinel-2)' });
+    P.params.push({ n: 'Indicador', v: ind, ok: true }, A);
+    const ok2 = ms.length >= 2 && ms[0] < ms[1]; P.params.push({ n: 'Fechas', v: ms.length ? ms.join(' → ') : 'no indicadas', ok: ok2, msg: ok2 ? '' : 'Indique dos meses, por ejemplo «entre 2025-01 y 2026-01» o «enero 2025 y enero 2026».' });
+    P.data.push({ n: 'Fuente', v: ind === 'DW' ? (DW.st === 'on' ? 'Earth Engine conectado' : 'requiere conectar Earth Engine') : 'Earth Search / Planetary Computer (en línea)', ok: ind !== 'DW' || DW.st === 'on' });
+    P.run = async () => { await mtRun({ area: k, a: ms[0], b: ms[1], idx: ind }); return $('#mtOut').innerHTML; }; return P;
+  }
+  // 4) índice de un área
+  if (idx || /\b(vigor|salud|estado)\b.*\b(predio|poligono|plantacion)/.test(t)) {
+    const I = (idx || 'ndvi').toUpperCase(), k = asArea(t), A = asAreaCheck(k);
+    Object.assign(P, { intent: `Calcular ${I}`, tool: 'Analizar › Imágenes satelitales (asistente «¿Cómo está hoy?»)' });
+    P.params.push({ n: 'Índice', v: I, ok: !!IDX_BIZ[I], msg: IDX_BIZ[I] ? IDX_INFO[I] && IDX_INFO[I].f || '' : 'Índice no disponible' }, A);
+    P.data.push({ n: 'Imagen', v: 'Sentinel-2 L2A más despejada de los últimos 30 días (lectura real)', ok: true });
+    P.run = async () => { tvTab('sat'); setAOI(A.a); WIZ.src = 'draw'; wizSetIdx(I); /* primero la pestaña: al abrirse puede reaplicar la selección como área */ try { await wizAsk('hoy'); } finally { if (k !== 'draw') WIZ.src = null; } const c = $('#wizOut .wcard'); return c ? esc(tvStrip(c.innerHTML).slice(0, 600)) + '<br><span class="muted">Detalle, mapa y descargas en Imágenes satelitales.</span>' : 'Sin resultado.'; };
+    return P;
+  }
+  // 5) medir
+  if (/\b(mide|medir|calcula|cual es)\b.*\b(area|superficie|perimetro)\b/.test(t)) {
+    const k = asArea(t), A = asAreaCheck(k); Object.assign(P, { intent: 'Medir área y perímetro', tool: 'Analizar › medición geodésica (Turf, elipsoide aproximado por esfera)' }); P.params.push(A);
+    P.run = () => { const f = turf.feature(A.a.geom), ha = turf.area(f) / 1e4; let per = 0; for (const r of ringsOf(A.a.geom)) per += turf.length(turf.lineString(r)) * 1000;
+      return `${esc(A.a.src)}: <b>${fmtHa(ha)}</b> · perímetro <b>${fmtDist(per)}</b>. <span class="muted">Cálculo geodésico esférico (error &lt; 0,1 % en Biobío respecto del elipsoide WGS84).</span>`; };
+    return P;
+  }
+  // 6) capas: mostrar/ocultar/transparencia
+  const lm = t.match(/\b(oculta|ocultar|apaga|apagar|quita|muestra|mostrar|enciende|encender|activa|activar)\b\s+(la\s+)?capa\s+(.+)$/) || t.match(/\b(transparencia|opacidad)\b.*?(\d{1,3})\s*%?\s*(?:a|en|de|para)?\s*(?:la\s+)?(?:capa\s+)?(.*)$/);
+  if (lm) {
+    const E = lyrEntries(), isOp = /transparencia|opacidad/.test(lm[1]), name = norm(isOp ? lm[3] : lm[3]).trim(), en = E.find(e => norm(e.name).includes(name) || name.includes(norm(e.name)));
+    Object.assign(P, { intent: isOp ? 'Cambiar opacidad de capa' : (/oculta|apaga|quita/.test(lm[1]) ? 'Ocultar capa' : 'Mostrar capa'), tool: 'Explorar › Capas activas' });
+    P.params.push({ n: 'Capa', v: en ? en.name : (name || '?'), ok: !!en, msg: en ? '' : 'No hay una capa con ese nombre en el mapa. Capas: ' + (E.map(e => e.name).join(', ') || 'ninguna') });
+    if (isOp) { const v = Math.max(5, Math.min(100, +lm[2])); P.params.push({ n: 'Opacidad', v: v + ' %', ok: !!(en && en.setOp) }); P.run = () => { en.setOp(v / 100); lyrRender(); return `Opacidad de «${esc(en.name)}» en ${v} %.`; }; }
+    else { const on = !/oculta|apaga|quita/.test(lm[1]); P.run = () => { en.setVis(on); lyrRender(); return `«${esc(en.name)}» ${on ? 'visible' : 'oculta'}.`; }; }
+    return P;
+  }
+  // 7) ir a un lugar
+  const gm = q.match(/^\s*(?:ir|ve|vamos|viaja|zoom|acercar?|centra(?:r)?|ubica(?:r)?|muestra(?:me)?|llevame|llévame)\b(?:\s+(?:a|al|en|hasta|sobre|el mapa en))?\s+(.+)$/i);
+  if (gm && !/\bcapa|\bplantaci|\bimagen/.test(t)) {
+    const place = gm[1].trim().replace(/^(la ciudad de|la comuna de|el sector de)\s+/i, '');
+    Object.assign(P, { intent: 'Ir a un lugar', tool: 'Explorar › búsqueda geográfica (regiones locales u OpenStreetMap Nominatim)' }); P.params.push({ n: 'Lugar', v: place, ok: place.length >= 2 });
+    P.data.push({ n: 'Servicio', v: 'OpenStreetMap Nominatim (se envía solo el nombre del lugar)', ok: true });
+    P.run = async () => { const g = await asGeocode(place); map.fitBounds([[g.b[1], g.b[0]], [g.b[3], g.b[2]]], { maxZoom: 15 }); return `Mapa centrado en <b>${esc(g.name)}</b>.`; };
+    return P;
+  }
+  // 8) Dynamic World / cobertura de suelo
+  if (/dynamic world|cobertura de suelo|uso de suelo|cobertura del suelo/.test(t)) {
+    const k = asArea(t), A = asAreaCheck(k); Object.assign(P, { intent: 'Superficie por clase de cobertura', tool: 'Analizar › Dynamic World' }); P.params.push(A);
+    P.data.push({ n: 'Earth Engine', v: DW.st === 'on' ? 'conectado' : 'no conectado (requiere cuenta Google con Earth Engine)', ok: DW.st === 'on' });
+    P.run = async () => { const r = $(`input[name=dwSrc][value="${k}"]`); if (r) { r.checked = true; r.dispatchEvent(new Event('change')); } tvTab('dw'); $('#dwStats').click(); return 'Consulta enviada a Earth Engine: el resultado aparece en Dynamic World › Superficies por clase.'; };
+    return P;
+  }
+  // 9) buscar capas / datos
+  if (/\b(busca|buscar|encuentra|encontrar|muestra|mostrar|carga|cargar|donde hay|quiero ver)\b/.test(t)) {
+    Object.assign(P, { intent: 'Buscar capas geográficas', tool: 'Explorar › Buscar capas (ArcGIS Online, datos.gob.cl, OpenStreetMap, INFOR, Natural Earth)' });
+    let I = null; try { I = interpret(q); } catch (e) { }
+    P.params.push({ n: 'Consulta', v: q.slice(0, 120), ok: true }); if (I && I.place) P.params.push({ n: 'Lugar interpretado', v: I.place.n || I.place.name || String(I.place), ok: true });
+    P.data.push({ n: 'Fuentes', v: 'catálogos públicos en línea', ok: true });
+    P.run = async () => { await runQuery(q); return 'Búsqueda ejecutada: resultados en Explorar › Buscar capas.'; };
+    return P;
+  }
+  return null;
+}
+function asRenderPlan(P) {
+  const ok = P.params.every(p => p.ok) && P.data.every(d => d.ok !== false);
+  TV.asPlan = P;
+  $('#asOut').innerHTML = `<div class="plan"><b>Plan</b><ol>
+    <li>Intención: <b>${esc(P.intent)}</b></li><li>Herramienta: ${esc(P.tool)}</li>
+    <li>Parámetros: ${P.params.map(p => `<div>${p.ok ? '<span class="okc">✓</span>' : '<span class="bad">✗</span>'} ${esc(p.n)}: ${esc(p.v || '–')}${p.msg ? ` <span class="muted">· ${esc(p.msg)}</span>` : ''}</div>`).join('') || '—'}</li>
+    <li>Datos: ${P.data.map(d => `<div>${d.ok === false ? '<span class="bad">✗</span>' : '<span class="okc">✓</span>'} ${esc(d.n)}: ${esc(d.v)}</div>`).join('') || 'no requiere datos externos'}</li></ol>
+    <div class="btns"><button class="btn green" id="asGo" ${ok ? '' : 'disabled'}>Ejecutar</button><button class="btn" id="asNo">Descartar</button></div>
+    ${ok ? '' : '<p class="small muted">Corrija lo marcado con ✗ y vuelva a interpretar.</p>'}<div class="res" id="asRes" hidden></div></div>`;
+}
+async function asInterpret(q) {
+  q = String(q || '').trim().slice(0, 300); if (!q) return;
+  const P = asParse(q);
+  if (P) { actLog('Asistente: ' + P.intent, 'ok', q, 'tarea'); return asRenderPlan(P); }
+  const hasAI = !!(AI && AI.url);
+  $('#asOut').innerHTML = `<div class="plan"><b>No reconocí una operación GIS en «${esc(q)}».</b><p class="small">Puedo: buscar capas, calcular índices (NDVI, EVI, GCI, MSAVI, NDMI, NBR, SAVI) de un área, comparar dos fechas, medir áreas, mostrar u ocultar capas, ir a un lugar, consultar Dynamic World, exportar resultados y guardar proyectos.</p>
+    ${hasAI ? '<button class="btn" id="asAI">Preguntar al Motor IA (respuesta de texto)</button><div class="res" id="asRes" hidden></div>' : '<p class="small muted">El Motor IA no está configurado (módulo IA › dirección del servicio); sin él, solo se interpretan operaciones.</p>'}</div>`;
+  TV.asPlan = { q };
+}
+$('#asEx').innerHTML = AS_EX.map(x => `<button type="button" data-ex="${esc(x)}">${esc(x)}</button>`).join('');
+$('#asEx').onclick = e => { const b = e.target.closest('[data-ex]'); if (b) { $('#asQ').value = b.dataset.ex; asInterpret(b.dataset.ex); } };
+$('#asForm').onsubmit = e => { e.preventDefault(); asInterpret($('#asQ').value); };
+$('#asOut').addEventListener('click', async e => {
+  const P = TV.asPlan; if (!P) return;
+  if (e.target.id === 'asNo') { $('#asOut').innerHTML = ''; TV.asPlan = null; return; }
+  const res = $('#asRes');
+  if (e.target.id === 'asAI') { res.hidden = false; res.textContent = 'Consultando…'; try { const x = await aiCall('asistente', P.q); res.innerHTML = `<div class="aiout">${esc(x || '(respuesta vacía)')}</div><p class="small muted">Texto generado por su servicio de IA; verifíquelo. No ejecuta operaciones.</p>`; } catch (er) { res.textContent = 'No se pudo consultar: ' + er.message; } return; }
+  if (e.target.id !== 'asGo' || !P.run) return;
+  e.target.disabled = true; res.hidden = false; res.innerHTML = '<span class="spin"></span> Ejecutando…';
+  try { const out = await actRun('Asistente: ' + P.intent, async () => P.run(), { key: 'asistente', det: P.q }); res.innerHTML = out || 'Listo.'; }
+  catch (er) { res.innerHTML = `<span class="bad">No se pudo completar:</span> ${esc(er.message || String(er))}`; }
+  finally { e.target.disabled = false; }
+});
+
+/* ---------- 22.7 Búsqueda universal ampliada: áreas, herramientas, índices, capas activas y lugares ---------- */
+ACTIONS.push(
+  ...AREAS.map((a, j) => ({ t: `Área ${a.n}`, g: 'Área', k: norm(a.n + ' ' + a.d), f: () => { showMod('gis', true); document.body.classList.remove('tv-allTabs'); setArea(a.k); } })),
+  { t: 'Capas activas (administrador de capas)', g: 'GIS', k: 'capas activas administrador transparencia opacidad orden leyenda atributos zoom extension visibilidad', f: () => tvTab('lyr') },
+  { t: 'Comparador deslizante (cortina)', g: 'Comparar', k: 'comparar cortina deslizante swipe wayback fecha imagen antigua', f: () => tvTab('cmp') },
+  { t: 'Mapas sincronizados', g: 'Comparar', k: 'dos mapas sincronizados lado a lado split comparar', f: () => tvTab('cmp') },
+  { t: 'Análisis multitemporal (dos fechas)', g: 'Comparar', k: 'multitemporal dos fechas cambio antes despues ndvi comparar', f: () => { tvTab('cmp'); setTimeout(() => $('#mtA').focus(), 50); } },
+  { t: 'Proyectos: guardar o abrir', g: 'Gestionar', k: 'proyecto guardar abrir sesion recuperar version importar', f: () => tvTab('proy') },
+  { t: 'Exportar datos e informes', g: 'Exportar', k: 'exportar descargar geojson kml csv informe reporte', f: () => tvTab('exp') },
+  { t: 'Configuración y rendimiento', g: 'Configurar', k: 'configurar preferencias rendimiento cache memoria atajos teclado', f: () => tvTab('cfg') },
+  { t: 'Centro de actividad (procesos y errores)', g: 'Acción', k: 'actividad procesos errores historial cancelar descargas', f: () => actOpen(true) },
+  { t: 'Asistente GIS (lenguaje natural)', g: 'Acción', k: 'asistente gis lenguaje natural pedir operacion ayuda', f: () => { showMod('ia', true); setTimeout(() => $('#asQ').focus(), 50); } },
+  { t: 'Medir distancia', g: 'Herramienta', k: 'medir distancia regla linea', f: () => { showMod('gis', true); setMode('measure'); } },
+  { t: 'Medir área', g: 'Herramienta', k: 'medir area superficie poligono hectareas', f: () => { showMod('gis', true); setMode('area'); } },
+  ...['NDVI', 'EVI', 'GCI', 'MSAVI', 'NDMI', 'NBR', 'SAVI'].map(n => ({ t: `Índice ${n}: ${IDX_BIZ[n] || ''}`, g: 'Índice', k: norm(n + ' indice espectral ' + (IDX_BIZ[n] || '') + ' ' + ((IDX_INFO[n] || {}).f || '')), f: () => { wizSetIdx(n); tvTab('sat'); } })),
+);
+{ const _cs = cmdSearch;
+  cmdSearch = q => {
+    const out = _cs(q), t = norm(q).trim(); if (t.length < 2) return out;
+    const toks = t.split(/\s+/).filter(x => x.length > 1);
+    for (const e of lyrEntries()) if (toks.every(k => norm(e.name).includes(k))) out.push({ t: e.name, g: 'Capa en el mapa', s: 3, f: () => { tvTab('lyr'); if (e.zoom) e.zoom(); } });
+    for (const r of REGIONS) if (r.re.test(t) || norm(r.n).includes(t)) out.push({ t: 'Región de ' + r.n, g: 'Lugar', s: 2.6, f: () => map.fitBounds([[r.b[1], r.b[0]], [r.b[3], r.b[2]]]) });
+    if (t.length >= 3) out.push({ t: `Buscar el lugar «${q.trim().slice(0, 60)}» en OpenStreetMap`, g: 'Lugar', s: 0.5, f: async () => { try { const g = await asGeocode(q.trim()); showMod('gis', true); map.fitBounds([[g.b[1], g.b[0]], [g.b[3], g.b[2]]], { maxZoom: 15 }); toast('Mapa en ' + esc(g.name), 'ok', 4000); } catch (e) { toast(esc(e.message), 'warn'); } } });
+    out.push({ t: `Pedir al asistente: «${q.trim().slice(0, 60)}»`, g: 'Asistente', s: 0.4, f: () => { showMod('ia', true); $('#asQ').value = q.trim(); asInterpret(q.trim()); } });
+    return out.sort((a, b) => b.s - a.s).slice(0, 16);
+  };
+}
+
+/* ---------- 22.8 Exportaciones validadas (geometrías, coordenadas, CRS, atributos, extensión) ---------- */
+function tvValidateFC(fc) {
+  const r = { n: 0, nullGeom: 0, badCoord: 0, openRing: 0, shortRing: 0, kinks: 0, kinkChecked: 0, types: {}, bbox: [Infinity, Infinity, -Infinity, -Infinity], outChile: 0 };
+  const F = (fc && fc.features) || []; r.n = F.length;
+  const pt = c => { if (!Array.isArray(c) || !isFinite(c[0]) || !isFinite(c[1]) || Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90) { r.badCoord++; return; } if (c[0] < r.bbox[0]) r.bbox[0] = c[0]; if (c[1] < r.bbox[1]) r.bbox[1] = c[1]; if (c[0] > r.bbox[2]) r.bbox[2] = c[0]; if (c[1] > r.bbox[3]) r.bbox[3] = c[1]; };
+  const ring = rg => { if (!Array.isArray(rg) || rg.length < 4) { r.shortRing++; } else { const a = rg[0], b = rg[rg.length - 1]; if (!a || !b || a[0] !== b[0] || a[1] !== b[1]) r.openRing++; } (rg || []).forEach(pt); };
+  const step = Math.max(1, Math.ceil(F.length / 1500));
+  F.forEach((f, i) => { const g = f && f.geometry; if (!g) { r.nullGeom++; return; } r.types[g.type] = (r.types[g.type] || 0) + 1;
+    const c = g.coordinates;
+    if (g.type === 'Point') pt(c); else if (g.type === 'MultiPoint' || g.type === 'LineString') (c || []).forEach(pt); else if (g.type === 'MultiLineString') (c || []).flat().forEach(pt);
+    else if (g.type === 'Polygon') (c || []).forEach(ring); else if (g.type === 'MultiPolygon') (c || []).forEach(p => (p || []).forEach(ring));
+    if ((g.type === 'Polygon' || g.type === 'MultiPolygon') && i % step === 0) { r.kinkChecked++; try { if (turf.kinks(f).features.length) r.kinks++; } catch (e) { } } });
+  if (isFinite(r.bbox[0]) && (r.bbox[0] < -110 || r.bbox[2] > -66 || r.bbox[1] < -56.5 || r.bbox[3] > -17)) r.outChile = 1;
+  r.ok = r.n > 0 && !r.badCoord && !r.openRing && !r.shortRing;
+  return r;
+}
+function tvValidHtml(v, name, fmtx) {
+  const t = Object.entries(v.types).map(([k, n]) => `${fmt(n, 0)} ${k}`).join(', ') || 'sin geometrías';
+  const bb = isFinite(v.bbox[0]) ? v.bbox.map(x => fmt(x, 5)).join(', ') : '–';
+  return `<div class="valid ${v.ok && !v.kinks ? '' : 'bad'}"><b>${esc(name)}.${esc(fmtx)}</b> · ${fmt(v.n, 0)} elementos (${esc(t)})<br>
+    CRS: EPSG:4326 (WGS84 lon/lat) · extensión [O, S, E, N]: ${bb}${v.outChile ? ' · <b>fuera del territorio chileno continental</b>' : ''}<br>
+    Coordenadas inválidas: ${fmt(v.badCoord, 0)} · anillos abiertos: ${fmt(v.openRing, 0)} · anillos con menos de 4 vértices: ${fmt(v.shortRing, 0)} · sin geometría: ${fmt(v.nullGeom, 0)}<br>
+    Autointersecciones: ${fmt(v.kinks, 0)} de ${fmt(v.kinkChecked, 0)} polígonos revisados${v.kinkChecked < (v.types.Polygon || 0) + (v.types.MultiPolygon || 0) ? ' (muestra)' : ''}${v.kinks ? ' · <b>revise esas geometrías en su SIG</b>' : ''}</div>`;
+}
+function tvExportFC(fc, base, f) {
+  if (!fc || !fc.features || !fc.features.length) throw new Error('No hay elementos para exportar.');
+  const v = tvValidateFC(fc), name = fileSafe(base);
+  if (v.badCoord) throw new Error(`${fmt(v.badCoord, 0)} coordenadas fuera de rango o no numéricas: no se exporta para no generar un archivo inválido.`);
+  if (f === 'kml') downloadText(name + '.kml', geojsonToKML(fc, base), 'application/vnd.google-earth.kml+xml');
+  else if (f === 'csv') {
+    const keys = [...new Set(fc.features.slice(0, 2000).flatMap(x => Object.keys(x.properties || {}).filter(k => typeof x.properties[k] !== 'object' || x.properties[k] == null)))].slice(0, 60);
+    const rows = fc.features.map(x => { let c = null; try { c = x.geometry ? turf.centroid(x).geometry.coordinates : null; } catch (e) { } const u = c ? toUTM(c[0], c[1]) : null;
+      const d6 = v => v.toFixed(6).replace('.', ',');   // texto: toCSV redondea los números a 4 decimales (≈ 11 m)
+      return [...keys.map(k => (x.properties || {})[k]), c ? d6(c[1]) : null, c ? d6(c[0]) : null, u ? u.z + 'S' : null, u ? String(Math.round(u.e)) : null, u ? String(Math.round(u.n)) : null]; });
+    downloadText(name + '.csv', toCSV([...keys, 'centroide_lat', 'centroide_lon', 'utm_huso_wgs84', 'utm_este_m', 'utm_norte_m'], rows), 'text/csv');
+  } else downloadText(name + '.geojson', JSON.stringify(fc), 'application/geo+json');
+  const html = tvValidHtml(v, name, f === 'kml' ? 'kml' : f === 'csv' ? 'csv' : 'geojson');
+  const vb = $('#expValid'); if (vb) vb.innerHTML = html;
+  actLog(`Exportación ${f.toUpperCase()}: ${name}`, v.ok && !v.kinks ? 'ok' : 'warn', `${v.n} elementos${v.kinks ? ', ' + v.kinks + ' con autointersección' : ''}`, 'tarea');
+  return html;
+}
+const predFC = () => { const ix = exportIdx(); return { type: 'FeatureCollection', features: ix.map(i => ({ type: 'Feature', properties: { ...S.feats[i].properties, area_calc_ha: +S.area[i].toFixed(4) }, geometry: S.feats[i].geometry })) }; };
+function expRender() {
+  const rows = [];
+  const R = (name, info, acts) => rows.push(`<div class="expRow"><b>${esc(name)}</b><span class="small muted" style="flex:1 1 100%">${info}</span>${acts}</div>`);
+  const B = (id, t, dis) => `<button class="btn" data-x="${id}" ${dis ? 'disabled' : ''}>${t}</button>`;
+  const np = S.feats.length ? exportIdx().length : 0;
+  R('Predios', S.feats.length ? `${fmt(np, 0)} ${S.sel.size ? 'seleccionados' : 'que cumplen los filtros'} de ${fmt(S.feats.length, 0)}` : 'Cargue una cobertura primero.', B('p:geojson', 'GeoJSON', !np) + B('p:kml', 'KML', !np) + B('p:csv', 'CSV + UTM', !np) + B('p:csvorig', 'CSV original', !np));
+  R('Dibujos', DRAW.items.length ? fmt(DRAW.items.length, 0) + ' elementos' : 'Sin dibujos.', B('d:geojson', 'GeoJSON', !DRAW.items.length) + B('d:kml', 'KML (con estilos)', !DRAW.items.length));
+  QS.layers.filter(l => l.fc).forEach(l => R('Capa: ' + l.name, `${fmt(l.fc.features.length, 0)} elementos${l.demo ? ' · EJEMPLO' : ''}`, B('q' + l.id + ':geojson', 'GeoJSON') + B('q' + l.id + ':kml', 'KML') + B('q' + l.id + ':csv', 'CSV')));
+  R('Áreas cosechadas estimadas', SAT.harvest ? `${fmt(SAT.harvest.features.length, 0)} polígonos (estimación heurística)` : 'Sin resultado: use Imágenes › «¿Hubo cosecha o pérdida?» o Comparar › multitemporal.', B('h:geojson', 'GeoJSON', !SAT.harvest) + B('h:kml', 'KML', !SAT.harvest));
+  const sx = [['xTif', 'GeoTIFF'], ['xPng', 'PNG + PGW'], ['xJson', 'JSON'], ['xCsv', 'CSV']].filter(([id]) => $('#' + id));
+  R('Imagen satelital activa', SAT.active ? `${esc(SAT.active.item.sat)} ${fmtDate(SAT.active.item.date)} · recorte del área, índices y estadísticas` : 'Vea primero una escena en Imágenes satelitales.', sx.map(([id, t]) => B('s:' + id, t, !SAT.active || $('#' + id).disabled)).join(''));
+  R('Dynamic World', DW.st === 'on' ? 'Resultados en la sección «Exportar» de la pestaña' : 'Requiere conexión a Earth Engine', B('dw', 'Ir a sus exportaciones'));
+  R('Proyecto', 'Archivo .terravista.json para respaldar o compartir', B('prj', 'Exportar proyecto actual'));
+  R('Historial de actividad', `${fmt(ACT.hist.length, 0)} registros de esta sesión`, B('act', 'CSV', !ACT.hist.length));
+  R('Mapa', 'Imagen para imprimir o guardar como PDF (diálogo de impresión del navegador)', B('print', 'Imprimir mapa'));
+  $('#expList').innerHTML = rows.join('');
+}
+$('#expList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x, [k, f] = x.split(':');
+  try {
+    if (k === 'p') { if (f === 'csvorig') return exportCSV(); tvExportFC(predFC(), baseName() + '_seleccion', f); }
+    else if (k === 'd') { if (f === 'kml') { exportDrawKML(); $('#expValid').innerHTML = tvValidHtml(tvValidateFC(drawFC()), 'dibujos_gis_biomasa', 'kml'); } else tvExportFC(drawFC(), 'dibujos_terravista', 'geojson'); }
+    else if (k.startsWith('q')) { const L0 = QS.layers.find(l => 'q' + l.id === k); if (L0) tvExportFC(L0.fc, L0.name, f); }
+    else if (k === 'h') tvExportFC(SAT.harvest, 'areas_cosechadas_estimadas', f);
+    else if (k === 's') { const el = $('#' + f); if (el && !el.disabled) el.click(); }
+    else if (k === 'dw') { tvTab('dw'); const d = $('#dwExpOut'); if (d) d.scrollIntoView({ block: 'center' }); }
+    else if (k === 'prj') { const d = await prjSnapshot($('#prjName').value.trim() || 'proyecto'); downloadText(fileSafe(d.name) + '.terravista.json', JSON.stringify(d), 'application/json'); actLog('Proyecto exportado: ' + d.name, 'ok', tvBytes(JSON.stringify(d).length), 'tarea'); }
+    else if (k === 'act') $('#actCsv').click();
+    else if (k === 'print') { const p = $('#btnPrint') || [...document.querySelectorAll('.leaflet-control button,.leaflet-control a')].find(a => /imprim/i.test(a.title || '')); p ? p.click() : window.print(); }
+  } catch (er) { $('#expValid').innerHTML = `<div class="valid bad">${esc(er.message)}</div>`; }
+});
+// Informe de análisis (solo lo calculado en la sesión; mapa vectorial SVG sin teselas de terceros)
+function aoiSvg(geoms, W = 640, H = 420) {
+  const all = geoms.filter(Boolean); if (!all.length) return '';
+  const bb = turf.bbox(turf.featureCollection(all.map(g => turf.feature(g.g)))), lat0 = (bb[1] + bb[3]) / 2, kx = Math.cos(lat0 * Math.PI / 180);
+  const w = (bb[2] - bb[0]) * kx || 1e-6, h = (bb[3] - bb[1]) || 1e-6, s = Math.min((W - 40) / w, (H - 40) / h), ox = (W - w * s) / 2, oy = (H - h * s) / 2;
+  const P = c => `${(ox + (c[0] - bb[0]) * kx * s).toFixed(1)},${(H - oy - (c[1] - bb[1]) * s).toFixed(1)}`;
+  const path = g => { const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []; return polys.map(p => p.map(r => 'M' + r.map(P).join('L') + 'Z').join('')).join(''); };
+  const km = w * s > 0 ? (() => { const tot = turf.distance([bb[0], lat0], [bb[2], lat0]); const t = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(v => v >= tot / 4) || tot / 4; return { t, px: t / tot * w * s }; })() : null;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="border:1px solid #ccc;background:#f7f7f2">${all.map(o => `<path d="${path(o.g)}" fill="${o.fill || 'none'}" fill-opacity="${o.fo ?? 0.25}" stroke="${o.c}" stroke-width="${o.w || 2}" ${o.dash ? 'stroke-dasharray="6 4"' : ''}/>`).join('')}
+    <g transform="translate(${W - 30},34)"><path d="M0,-18 L7,6 L0,1 L-7,6Z" fill="#222"/><text y="20" text-anchor="middle" font-size="12" font-family="sans-serif">N</text></g>
+    ${km ? `<g transform="translate(20,${H - 18})"><rect width="${km.px.toFixed(1)}" height="5" fill="#222"/><text y="-4" font-size="11" font-family="sans-serif">${km.t >= 1 ? km.t + ' km' : km.t * 1000 + ' m'}</text></g>` : ''}</svg>`;
+}
+function tvReport() {
+  const name = $('#repName').value.trim() || 'Análisis territorial', A = SAT.aoi || (DW.aoi ? { ...DW.aoi } : null), now = new Date();
+  const geoms = []; if (A) geoms.push({ g: A.geom, c: '#0077b6', dash: 1, fill: 'none' });
+  if (SAT.harvest) SAT.harvest.features.slice(0, 2000).forEach(f => geoms.push({ g: f.geometry, c: '#d00000', fill: '#ff1744', w: 1 }));
+  DRAW.items.filter(i => i.type === 'Polygon').slice(0, 200).forEach(i => geoms.push({ g: dGeo(i).geometry, c: i.color, fill: i.color, w: 1.5, fo: 0.15 }));
+  const sec = [], src = [];
+  if (A) sec.push(`<h2>Área estudiada</h2><table><tr><th>Área</th><td>${esc(A.src)}</td></tr><tr><th>Superficie</th><td>${fmtHa(A.area / 1e4)}</td></tr><tr><th>Perímetro</th><td>${A.per ? fmtDist(A.per) : '–'}</td></tr><tr><th>Extensión (O,S,E,N)</th><td>${(A.bbox || turf.bbox(turf.feature(A.geom))).map(v => fmt(v, 5)).join(', ')}</td></tr><tr><th>CRS</th><td>WGS84 (EPSG:4326); superficies geodésicas</td></tr></table>`);
+  if (S.feats.length) { const ix = exportIdx(), ha = ix.reduce((a, i) => a + S.area[i], 0); sec.push(`<h2>Cobertura cargada</h2><p>${esc(S.src ? S.src.name : '')}: ${fmt(S.feats.length, 0)} polígonos; ${fmt(ix.length, 0)} ${S.sel.size ? 'seleccionados' : 'activos'} (${fmtHa(ha)}).</p>`); src.push('Cobertura del usuario: ' + esc(S.src ? S.src.name + ' (' + S.src.crs + ')' : '')); }
+  const wc = $('#wizOut .wcard:not(.run)'); if (wc) { sec.push(`<h2>Resultado del asistente de Imágenes</h2><div class="card">${esc(tvStrip(wc.innerHTML)).slice(0, 1600)}</div>`); }
+  if (SAT.active) { src.push(`${esc(SAT.active.item.sat)} ${fmtDate(SAT.active.item.date)} (${SAT.active.item.prov === 'pc' ? 'Microsoft Planetary Computer' : 'Earth Search, AWS'})${SAT.active.item.demo ? ' · EJEMPLO SINTÉTICO' : ''}`);
+    try { const ids = ['NDVI', 'EVI', 'GCI', 'MSAVI', 'NDMI', 'NBR', 'SAVI']; const rows = ids.map(n => { const st = statsOf(indexArr(SAT.active, n), SAT.active.g); return st && st.n ? `<tr><td>${n}</td><td>${fmt(st.mean, 3)}</td><td>${fmt(st.median ?? st.p50 ?? NaN, 3)}</td><td>${fmt(st.p10, 3)}</td><td>${fmt(st.p90, 3)}</td><td>${fmt(st.n, 0)}</td></tr>` : ''; }).join('');
+      if (rows) sec.push(`<h2>Indicadores espectrales · escena ${fmtDate(SAT.active.item.date)}</h2><table><thead><tr><th>Índice</th><th>Media</th><th>Mediana</th><th>P10</th><th>P90</th><th>Píxeles válidos</th></tr></thead><tbody>${rows}</tbody></table><p class="m">Solo píxeles dentro del área, sin nubes ni sombras (máscara SCL/QA) y con reflectancia válida; resolución nativa 10–20 m remuestreada a la grilla de análisis.</p>`); } catch (e) { } }
+  if (TV.lastMT) { const M = TV.lastMT; sec.push(`<h2>Comparación entre fechas</h2><p>${esc(M.idx)} entre ${fmtDate(M.A)} y ${fmtDate(M.B)} · ${esc(M.area)}: Δ medio ${isFinite(M.mean) ? sgn(M.mean, 3) : '–'}; descenso ≥ ${fmt(M.th, 1)} en ${isFinite(M.lo) ? fmt(M.lo * 100, 1) : '–'} % y aumento en ${isFinite(M.hi) ? fmt(M.hi * 100, 1) : '–'} % de ${fmt(M.n, 0)} píxeles válidos.${M.demo ? ' <b>EJEMPLO SINTÉTICO.</b>' : ''}</p>`); }
+  if (SAT.harvest) sec.push(`<h2>Áreas cosechadas estimadas</h2><p>${fmt(SAT.harvest.features.length, 0)} polígonos, ${fmtHa(SAT.harvest.features.reduce((a, f) => a + (f.properties.superficie_ha || 0), 0))} (estimación heurística, ver limitaciones).</p>`);
+  if (DW.res && DW.res.stats) { sec.push('<h2>Dynamic World</h2>' + ($('#dwStatsOut') ? $('#dwStatsOut').innerHTML : '')); src.push('Google Dynamic World V1 (10 m) vía Earth Engine'); }
+  if (!sec.length) throw new Error('Aún no hay área ni resultados para informar. Defina un área o ejecute un análisis.');
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(name)} · TerraVista</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:880px;margin:24px auto;color:#1e2a22;padding:0 16px}h1{color:#1d3a29;margin-bottom:0}.m{color:#666;font-size:12.5px}h2{color:#2c5a3c;border-bottom:1px solid #ddd;padding-bottom:3px;margin-top:22px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #ddd;padding:4px 7px;text-align:left}th{background:#f2efe6}.card{background:#f7f7f2;border:1px solid #ddd;padding:8px 10px;border-radius:6px}@media print{body{margin:0}}</style></head><body>
+<h1>${esc(name)}</h1><div class="m">TerraVista v${TV.ver} · Prop. Jorge Requena R. · generado ${esc(now.toLocaleString('es-CL'))}</div>
+${geoms.length ? `<h2>Mapa</h2>${aoiSvg(geoms)}<p class="m">Azul discontinuo: área estudiada · rojo: áreas cosechadas estimadas · colores: dibujos. Proyección equirectangular local (solo ilustrativa).</p>` : ''}
+${sec.join('\n')}
+<h2>Fuentes de datos</h2><ul>${src.length ? src.map(s => `<li>${s}</li>`).join('') : '<li>Sin fuentes externas en este informe.</li>'}</ul>
+<h2>Limitaciones metodológicas</h2><ul><li>Los índices espectrales son mediciones de reflectancia; la biomasa, el estrés y las áreas cosechadas son estimaciones heurísticas sin calibración de terreno.</li><li>Un cambio entre dos fechas no identifica su causa (cosecha, fenología, sequía, nubes residuales o diferencias de iluminación).</li><li>Superficies calculadas sobre esfera geodésica (diferencia &lt; 0,1 % respecto del elipsoide WGS84 en la zona centro-sur).</li><li>Resolución: Sentinel-2 10 m (bandas visibles/NIR) y 20 m (SWIR); Dynamic World 10 m.</li></ul>
+</body></html>`;
+  downloadText(fileSafe(name) + '_informe.html', html, 'text/html'); actLog('Informe: ' + name, 'ok', sec.length + ' secciones', 'tarea');
+  return html;
+}
+$('#repGo').onclick = () => { try { tvReport(); toast('Informe descargado (ábralo y use Imprimir › Guardar como PDF).', 'ok', 5000); } catch (e) { toast(esc(e.message), 'warn'); } };
+
+/* ---------- 22.9 Proyectos (IndexedDB, 10 versiones), áreas de interés guardadas y recuperación de sesión ---------- */
+const IDB = { db: null };
+function idb() {
+  if (IDB.db) return Promise.resolve(IDB.db);
+  return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('Este navegador no ofrece IndexedDB (¿modo privado?).'));
+    const q = indexedDB.open('terravista', 1);
+    q.onupgradeneeded = () => { const d = q.result; if (!d.objectStoreNames.contains('prj')) d.createObjectStore('prj', { keyPath: 'id' }); if (!d.objectStoreNames.contains('aoi')) d.createObjectStore('aoi', { keyPath: 'id' }); };
+    q.onsuccess = () => res(IDB.db = q.result); q.onerror = () => rej(q.error || new Error('IndexedDB no disponible')); });
+}
+const idbAll = st => idb().then(d => new Promise((res, rej) => { const r = d.transaction(st).objectStore(st).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); }));
+const idbPut = (st, v) => idb().then(d => new Promise((res, rej) => { const tx = d.transaction(st, 'readwrite'); tx.objectStore(st).put(v); tx.oncomplete = () => res(v); tx.onerror = () => rej(tx.error || new Error('No se pudo guardar (¿cuota llena?)')); }));
+const idbDel = (st, id) => idb().then(d => new Promise((res, rej) => { const tx = d.transaction(st, 'readwrite'); tx.objectStore(st).delete(id); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }));
+const PRJ_SCHEMA = 'terravista-proyecto', PRJ_VER = 1, PRJ_MAXV = 10, QS_MAX = 5 * 1048576;
+async function prjSnapshot(name, light) {
+  const c = map.getCenter();
+  const qs = light ? [] : QS.layers.filter(l => l.fc).map(l => ({ name: l.name, color: l.color, op: l.op, on: l.on, demo: !!l.demo, fc: l.fAll || l.fc })).filter(x => JSON.stringify(x.fc).length <= QS_MAX);
+  return { schema: PRJ_SCHEMA, version: PRJ_VER, app: 'TerraVista v' + TV.ver, name: String(name).slice(0, 80), saved: new Date().toISOString(),
+    view: { lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6), z: map.getZoom() }, base: curBaseKey, dark: document.body.classList.contains('dark'), area: TV.area,
+    draw: drawFC(), aoi: SAT.aoi ? { src: SAT.aoi.src, geom: SAT.aoi.geom } : null, dwAoi: DW.aoi ? { src: DW.aoi.src, geom: DW.aoi.geom } : null,
+    cover: S.feats.length ? { name: S.src ? S.src.name : '', n: S.feats.length, sel: [...S.sel].slice(0, 20000) } : null,
+    search: qs, idx: gIdx(), pane: { hidden: [...TV.paneHidden], op: TV.paneOp },
+    log: ACT.hist.filter(t => t.kind !== 'red').slice(0, 60).map(t => ({ t: new Date(t.t0).toISOString(), n: t.name, st: t.st })) };
+}
+function prjCheck(d) {
+  if (!d || d.schema !== PRJ_SCHEMA) throw new Error('El archivo no es un proyecto de TerraVista.');
+  if (!(d.version >= 1 && d.version <= PRJ_VER)) throw new Error('Versión de proyecto no compatible: ' + esc(String(d.version)));
+  const v = d.view || {}; if (!(isFinite(v.lat) && Math.abs(v.lat) <= 90 && isFinite(v.lng) && Math.abs(v.lng) <= 180 && isFinite(v.z) && v.z >= 0 && v.z <= 22)) throw new Error('Vista del mapa no válida en el proyecto.');
+  for (const k of ['aoi', 'dwAoi']) if (d[k] && !validPolyGeom(d[k].geom)) throw new Error('Área de interés no válida en el proyecto.');
+  if (d.draw && (d.draw.type !== 'FeatureCollection' || !Array.isArray(d.draw.features))) throw new Error('Dibujos no válidos en el proyecto.');
+  if (d.draw && tvValidateFC(d.draw).badCoord) throw new Error('Los dibujos del proyecto tienen coordenadas fuera de rango.');
+  if (d.search && !Array.isArray(d.search)) throw new Error('Capas del proyecto no válidas.');
+  return d;
+}
+async function prjApply(d) {
+  prjCheck(d); const notes = [];
+  if (d.base && basemaps[d.base]) setBase(d.base);
+  if (!!d.dark !== document.body.classList.contains('dark')) $('#btnTheme').click();
+  map.setView([d.view.lat, d.view.lng], d.view.z, { animate: false });
+  if (d.draw && d.draw.features.length) {
+    if (DRAW.items.length) notes.push(`se agregaron ${d.draw.features.length} dibujos a los ${DRAW.items.length} existentes`);
+    await importDraw(new File([JSON.stringify(d.draw)], 'proyecto.geojson', { type: 'application/geo+json' }));
+    map.setView([d.view.lat, d.view.lng], d.view.z, { animate: false });
+  }
+  if (d.aoi) try { setAOI(d.aoi); } catch (e) { notes.push('área de Imágenes no aplicada: ' + e.message); }
+  if (d.dwAoi) try { dwSetAoi(d.dwAoi); } catch (e) { notes.push('área de Dynamic World no aplicada: ' + e.message); }
+  for (const x of (d.search || [])) { try { tvValidateFC(x.fc); const color = /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#2b6cb0';
+    const L0 = { id: ++QS.seq, rid: 'prj' + QS.seq, name: String(x.name || 'Capa').slice(0, 120), color, on: x.on !== false, op: Math.min(1, Math.max(0.05, +x.op || 0.85)), demo: !!x.demo, fc: x.fc };
+    L0.layer = L.geoJSON(x.fc, { renderer: canvasR, style: () => ({ color, weight: 2, opacity: 0.9, fillColor: color, fillOpacity: 0.25 }), pointToLayer: (f, ll) => L.circleMarker(ll, { renderer: canvasR, radius: 6, color: '#fff', weight: 1.5, fillColor: color, fillOpacity: 0.95 }), onEachFeature: (f, l) => l.bindPopup(() => featHtml(L0, f)) });
+    if (L0.on) L0.layer.addTo(map); QS.layers.push(L0); setLayerOpacity(L0); } catch (e) { notes.push('capa omitida: ' + (x.name || '')); } }
+  if ((d.search || []).length) renderLayers();
+  if (d.cover && d.cover.sel && d.cover.sel.length) {
+    if (S.feats.length === d.cover.n && (!S.src || S.src.name === d.cover.name)) { S.sel = new Set(d.cover.sel.filter(i => Number.isInteger(i) && i >= 0 && i < S.feats.length)); refreshStyles(); notes.push(`${fmt(S.sel.size, 0)} predios seleccionados`); }
+    else notes.push(`cargue «${d.cover.name}» (${fmt(d.cover.n, 0)} polígonos) y vuelva a abrir el proyecto para recuperar la selección`);
+  }
+  if (d.idx) wizSetIdx(d.idx);
+  if (d.area) setArea(d.area, false);
+  actLog('Proyecto abierto: ' + d.name, 'ok', notes.join('; '), 'tarea');
+  return notes;
+}
+async function prjSave(name) {
+  if (!name) throw new Error('Escriba un nombre para el proyecto.');
+  const d = await prjSnapshot(name), id = 'p_' + norm(name).replace(/[^a-z0-9]+/g, '_').slice(0, 60);
+  const all = await idbAll('prj'), cur = all.find(x => x.id === id) || { id, name: d.name, versions: [] };
+  const v = (cur.versions[0] ? cur.versions[0].v : 0) + 1;
+  cur.versions.unshift({ v, saved: d.saved, size: JSON.stringify(d).length, data: d }); cur.versions = cur.versions.slice(0, PRJ_MAXV); cur.updated = d.saved; cur.name = d.name;
+  await idbPut('prj', cur); actLog(`Proyecto guardado: ${d.name} (v${v})`, 'ok', tvBytes(cur.versions[0].size), 'tarea'); prjRender();
+  return { name: d.name, v };
+}
+async function prjRender() {
+  let P = []; try { P = await idbAll('prj'); } catch (e) { $('#prjList').innerHTML = `<p class="small muted">${esc(e.message)}</p>`; return; }
+  const auto = P.find(p => p.id === '__auto'); P = P.filter(p => p.id !== '__auto').sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+  $('#prjAuto').innerHTML = auto && auto.versions[0] ? `<div class="valid">Sesión anterior guardada automáticamente el ${esc(new Date(auto.versions[0].saved).toLocaleString('es-CL'))}. <button class="btn" data-pa="__auto:0" style="height:24px">Recuperar</button></div>` : '';
+  $('#prjList').innerHTML = P.length ? P.map(p => `<div class="tvprj" data-p="${esc(p.id)}"><div class="top"><b>${esc(p.name)}</b><span class="small muted">${esc(new Date(p.updated).toLocaleString('es-CL'))}</span></div>
+    <div class="btns"><select class="i" data-pv style="width:auto;height:26px" aria-label="Versión">${p.versions.map((v, i) => `<option value="${i}">v${v.v} · ${esc(new Date(v.saved).toLocaleString('es-CL'))} · ${tvBytes(v.size)}</option>`).join('')}</select><button class="btn" data-pa>Abrir</button><button class="btn" data-pe>Exportar</button><button class="btn warn" data-pd>Eliminar</button></div></div>`).join('') : '<p class="small muted">Aún no hay proyectos guardados.</p>';
+  const A = await idbAll('aoi').catch(() => []);
+  $('#aoiList').innerHTML = A.length ? A.sort((a, b) => String(b.saved).localeCompare(String(a.saved))).map(a => `<div class="tvprj" data-a="${esc(a.id)}"><div class="top"><b>${esc(a.name)}</b><span class="small muted">${fmtHa(a.ha)}</span></div><div class="btns"><button class="btn" data-ai="sat">Usar en Imágenes</button><button class="btn" data-ai="dw">Usar en Dynamic World</button><button class="btn" data-ai="zoom">Zoom</button><button class="btn" data-ai="geo">GeoJSON</button><button class="btn warn" data-ai="del">Eliminar</button></div></div>`).join('') : '<p class="small muted">Sin áreas guardadas.</p>';
+}
+$('#prjSave').onclick = async () => { try { const r = await prjSave($('#prjName').value.trim()); toast(`Proyecto «${esc(r.name)}» guardado (versión ${r.v}).`, 'ok', 4000); } catch (e) { toast(esc(e.message), 'warn'); } };
+$('#prjImp').onclick = () => $('#prjFile').click();
+$('#prjFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { if (f.size > 50 * 1048576) throw new Error('El archivo supera 50 MB.'); const d = JSON.parse(await f.text()); const n = await prjApply(d); $('#prjName').value = d.name; toast(`Proyecto «${esc(d.name)}» abierto${n.length ? ': ' + esc(n.join('; ')) : ''}.`, 'ok', 7000); }
+  catch (er) { toast('No se pudo importar el proyecto: ' + esc(er.message), 'error'); } };
+$('#p-proy').addEventListener('click', async e => {
+  const t = e.target;
+  try {
+    if (t.id === 'prjAct') return actOpen(true);
+    const pa = t.closest('[data-pa]'), row = t.closest('[data-p]');
+    if (pa && pa.dataset.pa) { const P = await idbAll('prj'), a = P.find(x => x.id === '__auto'); if (a) { const n = await prjApply(a.versions[0].data); toast('Sesión recuperada' + (n.length ? ': ' + esc(n.join('; ')) : '.'), 'ok', 6000); } return; }
+    if (row) { const P = await idbAll('prj'), p = P.find(x => x.id === row.dataset.p); if (!p) return; const v = p.versions[+row.querySelector('[data-pv]').value] || p.versions[0];
+      if (t.closest('[data-pa]')) { const n = await prjApply(v.data); $('#prjName').value = p.name; toast(`Proyecto «${esc(p.name)}» v${v.v} abierto${n.length ? ': ' + esc(n.join('; ')) : ''}.`, 'ok', 7000); }
+      else if (t.closest('[data-pe]')) downloadText(fileSafe(p.name) + `_v${v.v}.terravista.json`, JSON.stringify(v.data), 'application/json');
+      else if (t.closest('[data-pd]')) { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = '¿Seguro? Clic otra vez'; setTimeout(() => { t.dataset.sure = ''; t.textContent = 'Eliminar'; }, 4000); return; } await idbDel('prj', p.id); actLog('Proyecto eliminado: ' + p.name, 'ok', '', 'tarea'); prjRender(); }
+      return; }
+    const ar = t.closest('[data-a]'), ai = t.closest('[data-ai]');
+    if (ar && ai) { const A = (await idbAll('aoi')).find(x => x.id === ar.dataset.a); if (!A) return; const k = ai.dataset.ai;
+      if (k === 'sat') { setAOI({ src: A.name, geom: A.geom }); tvTab('sat'); toast('Área aplicada en Imágenes satelitales.', 'ok', 3000); }
+      else if (k === 'dw') { dwSetAoi({ src: A.name, geom: A.geom }); tvTab('dw'); toast('Área aplicada en Dynamic World.', 'ok', 3000); }
+      else if (k === 'zoom') map.fitBounds(L.geoJSON(turf.feature(A.geom)).getBounds(), { padding: [20, 20] });
+      else if (k === 'geo') tvExportFC({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { nombre: A.name, ha: +A.ha.toFixed(4) }, geometry: A.geom }] }, 'aoi_' + A.name, 'geojson');
+      else if (k === 'del') { if (ai.dataset.sure !== '1') { ai.dataset.sure = '1'; ai.textContent = '¿Seguro?'; setTimeout(() => { ai.dataset.sure = ''; ai.textContent = 'Eliminar'; }, 4000); return; } await idbDel('aoi', A.id); prjRender(); } }
+  } catch (er) { toast(esc(er.message), 'error'); }
+});
+$('#aoiKeep').onclick = async () => {
+  let a = null; try { a = SAT.aoi || DW.aoi || tvAreaFromChoice(S.sel.size ? 'sel' : 'draw'); } catch (e) { return toast('No hay área actual: defina un área en Imágenes o Dynamic World, seleccione predios o dibuje un polígono.', 'warn'); }
+  const name = (prompt('Nombre del área de interés:', a.src || 'Área') || '').trim().slice(0, 80); if (!name) return;
+  try { await idbPut('aoi', { id: 'a_' + Date.now(), name, geom: a.geom, ha: turf.area(turf.feature(a.geom)) / 1e4, saved: new Date().toISOString() }); prjRender(); toast('Área guardada.', 'ok', 2500); } catch (e) { toast(esc(e.message), 'error'); }
+};
+// Autoguardado liviano (vista, mapa base, dibujos y áreas) cada 60 s si cambió, y al salir
+TV.autoSig = '';
+async function autoSave() { try { const d = await prjSnapshot('Sesión anterior', true); const sig = JSON.stringify([d.view, d.base, d.draw, d.aoi, d.dwAoi, d.area]); if (sig === TV.autoSig) return; TV.autoSig = sig; await idbPut('prj', { id: '__auto', name: 'Sesión anterior', updated: d.saved, versions: [{ v: 1, saved: d.saved, size: sig.length, data: d }] }); } catch (e) { } }
+if (location.hash !== '#test') { TV.autoT = setInterval(autoSave, 60000); window.addEventListener('pagehide', autoSave); }
+
+/* ---------- 22.10 Rendimiento: geometría de dibujo optimizada para coberturas grandes ---------- */
+// Leaflet proyecta TODOS los vértices en cada zoom. Con coberturas grandes (p. ej. 11.599 polígonos y 2,2 millones de
+// vértices) se dibuja una copia simplificada (tolerancia 0,5 m: invisible a escala de trabajo). Los datos originales
+// (S.feats) no se tocan: superficies, filtros, selección, Identificar, exportaciones y análisis usan siempre la geometría exacta.
+const DISP_TOL = 0.0000045, DISP_MIN_VERT = 300000;
+TV.disp = { id: -1, feats: null, vIn: 0, vOut: 0, ms: 0, on: false };
+function countVerts(g) { if (!g) return 0; const c = g.coordinates; return g.type === 'Polygon' ? c.reduce((a, r) => a + r.length, 0) : g.type === 'MultiPolygon' ? c.reduce((a, p) => a + p.reduce((b, r) => b + r.length, 0), 0) : g.type === 'LineString' ? c.length : 1; }
+function tvDispFeats() {
+  const mode = store.get('draw_q', 'auto');
+  if (TV.disp.id === S.loadId && TV.disp.mode === mode && TV.disp.n === S.feats.length) return TV.disp.feats || S.feats;
+  let vIn = 0; for (const f of S.feats) vIn += countVerts(f.geometry);
+  TV.disp = { id: S.loadId, mode, n: S.feats.length, feats: null, vIn, vOut: vIn, ms: 0, on: false };
+  if (mode === 'exact' || vIn < DISP_MIN_VERT) return S.feats;
+  const t0 = performance.now(); let vOut = 0;
+  const out = S.feats.map(f => { const g = f.geometry; if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) { vOut += countVerts(g); return f; }
+    try { const s = turf.simplify(turf.feature(g), { tolerance: DISP_TOL, highQuality: false, mutate: false }).geometry; vOut += countVerts(s); return { type: 'Feature', properties: f.properties, geometry: s }; }
+    catch (e) { vOut += countVerts(g); return f; } });
+  Object.assign(TV.disp, { feats: out, vOut, ms: Math.round(performance.now() - t0), on: true });
+  actLog('Dibujo optimizado de la cobertura', 'ok', `${fmt(vIn, 0)} → ${fmt(vOut, 0)} vértices dibujados (${fmt(TV.disp.ms, 0)} ms)`, 'tarea');
+  return out;
+}
+
+/* ---------- 22.11 Configurar: preferencias, rendimiento, caché y atajos ---------- */
+function lsUsage() { let tot = 0, stac = 0, dwc = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('tp4_')) continue; const n = (localStorage.getItem(k) || '').length * 2; tot += n; if (k.startsWith('tp4_stac_')) stac += n; if (k.startsWith('tp4_dwc_')) dwc += n; } return { tot, stac, dwc }; }
+function cfgRender() {
+  const U = lsUsage(), mem = performance.memory ? tvBytes(performance.memory.usedJSHeapSize) : 'no disponible en este navegador', dq = store.get('draw_q', 'auto');
+  const nScn = (SAT.sceneCache && SAT.sceneCache.size) || 0, nS1 = (S1.cache && S1.cache.size) || 0;
+  $('#cfgBody').innerHTML = `<h2>Apariencia y navegación</h2>
+    <div class="btns"><button class="btn" data-c="theme">Tema claro / oscuro</button><button class="btn" data-c="side">Ancho del panel por defecto</button></div>
+    <label class="small"><input type="checkbox" data-c="all" ${document.body.classList.contains('tv-allTabs') ? 'checked' : ''}> Mostrar todas las pestañas juntas (sin áreas de trabajo)</label>
+    <h2>Rendimiento</h2>
+    <label class="f" for="cfgDq">Dibujo de coberturas grandes</label>
+    <select class="i" id="cfgDq"><option value="auto" ${dq === 'auto' ? 'selected' : ''}>Optimizado (simplifica solo el dibujo sobre ${fmt(DISP_MIN_VERT, 0)} vértices, tolerancia 0,5 m)</option><option value="exact" ${dq === 'exact' ? 'selected' : ''}>Exacto (todos los vértices; más lento al hacer zoom)</option></select>
+    <p class="small muted">${S.feats.length ? `Cobertura actual: ${fmt(TV.disp.vIn, 0)} vértices${TV.disp.on ? `, se dibujan ${fmt(TV.disp.vOut, 0)} (${fmt(100 - TV.disp.vOut / TV.disp.vIn * 100, 0)} % menos; cálculo ${fmt(TV.disp.ms, 0)} ms)` : ' (dibujo exacto)'}. Superficies, filtros, exportaciones y análisis usan siempre la geometría original.` : 'Sin cobertura cargada.'}</p>
+    <table class="tbl"><tbody><tr><td>Memoria JavaScript en uso</td><td>${mem}</td></tr><tr><td>Datos locales de TerraVista (localStorage)</td><td>${tvBytes(U.tot)}</td></tr><tr><td>· caché de búsquedas de imágenes (6 h)</td><td>${tvBytes(U.stac)}</td></tr><tr><td>· caché de Dynamic World</td><td>${tvBytes(U.dwc)}</td></tr><tr><td>Escenas en memoria (máx. 5)</td><td>${fmt(nScn, 0)} ópticas · ${fmt(nS1, 0)} radar</td></tr><tr><td>Procesos en curso / historial</td><td>${fmt(ACT.live.size, 0)} / ${fmt(ACT.hist.length, 0)} (máx. ${ACT.max})</td></tr></tbody></table>
+    <div class="btns"><button class="btn" data-c="stac">Vaciar caché de búsquedas</button><button class="btn" data-c="dwc">Vaciar caché Dynamic World</button><button class="btn" data-c="scn">Liberar escenas en memoria</button></div>
+    <h2>Atajos de teclado</h2>
+    <table class="tbl"><tbody><tr><td><span class="kbd">Ctrl</span>+<span class="kbd">K</span></td><td>Búsqueda universal (herramientas, capas, lugares, predios)</td></tr><tr><td><span class="kbd">Alt</span>+<span class="kbd">1</span>…<span class="kbd">6</span></td><td>Explorar · Analizar · Comparar · Gestionar · Exportar · Configurar</td></tr><tr><td><span class="kbd">Alt</span>+<span class="kbd">0</span></td><td>Mostrar u ocultar el panel (más espacio para el mapa)</td></tr><tr><td><span class="kbd">Alt</span>+<span class="kbd">A</span></td><td>Centro de actividad</td></tr><tr><td><span class="kbd">←</span> <span class="kbd">→</span></td><td>Moverse entre pestañas o áreas; ajustar el ancho del panel o la cortina con foco en ellos</td></tr><tr><td><span class="kbd">Esc</span></td><td>Cerrar ventanas y cancelar el modo de dibujo o medición</td></tr></tbody></table>
+    <h2>Datos guardados</h2>
+    <p class="small muted">Proyectos y áreas: IndexedDB de este navegador. No se guardan contraseñas ni claves: la conexión a Earth Engine usa el inicio de sesión de Google y el Motor IA solo guarda la dirección del servicio.</p>
+    <div class="btns"><button class="btn warn" data-c="wipePrj">Borrar todos los proyectos y áreas guardados</button></div>`;
+}
+$('#p-cfg').addEventListener('change', e => {
+  if (e.target.id === 'cfgDq') { store.set('draw_q', e.target.value); if (S.feats.length) { buildLayer(); refreshStyles(); } cfgRender(); toast(e.target.value === 'exact' ? 'Dibujo exacto activado.' : 'Dibujo optimizado activado.', 'ok', 3000); }
+  if (e.target.dataset.c === 'all') { const on = e.target.checked; store.set('all_tabs', on); document.body.classList.toggle('tv-allTabs', on); setArea(TV.area, false); }
+});
+$('#p-cfg').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return; const c = b.dataset.c;
+  if (c === 'theme') $('#btnTheme').click();
+  else if (c === 'side') { setSideW(SIDE_DEF); sideDone(); }
+  else if (c === 'stac' || c === 'dwc') { const p = 'tp4_' + c + '_'; Object.keys(localStorage).filter(k => k.startsWith(p)).forEach(k => localStorage.removeItem(k)); if (c === 'dwc' && DW.mem) DW.mem.clear(); toast('Caché vaciada.', 'ok', 2500); }
+  else if (c === 'scn') { SAT.sceneCache && SAT.sceneCache.clear(); S1.cache && S1.cache.clear(); toast('Escenas en memoria liberadas (la escena visible se mantiene).', 'ok', 3000); }
+  else if (c === 'wipePrj') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro? No se puede deshacer: clic otra vez'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Borrar todos los proyectos y áreas guardados'; }, 5000); return; }
+    try { const P = await idbAll('prj'), A = await idbAll('aoi'); for (const p of P) await idbDel('prj', p.id); for (const a of A) await idbDel('aoi', a.id); toast('Proyectos y áreas borrados.', 'ok', 3000); } catch (er) { toast(esc(er.message), 'error'); } }
+  cfgRender();
+});
+
+/* ---------- 22.12 Despacho de paneles nuevos y arranque ---------- */
+function tvPanelRender(k) {
+  try {
+    if (k === 'lyr') lyrRender(true); else if (k === 'cmp') fillCmpSelects(); else if (k === 'proy') prjRender(); else if (k === 'exp') expRender(); else if (k === 'cfg') cfgRender();
+  } catch (e) { console.error(e); actLog('Panel ' + k, 'error', e.message, 'sistema'); }
+}
+// Los paneles nuevos se refrescan cuando cambian los datos de los que dependen
+document.addEventListener('click', debounce(() => { const on = tabsNav.querySelector('button.on'); if (!on || document.body.dataset.mod !== 'gis') return; const k = on.dataset.tab; if (k === 'exp') expRender(); else if (k === 'lyr' && TV.lyrDirty) lyrRender(true); }, 400));
+tabsA11y();
+
 // Gancho solo para pruebas automatizadas (se activa abriendo la página con #test); no expone datos del usuario
 if (location.hash === '#test') window.GISB_TEST = { DW, DWV, dwGeoFromJSON, dwParts, dwSetAoi, dwPeriods, dwJSON, dwCSV, map, store, showMod, opsCalc, parseCSV, validateRows, licState, prodRange, plantsNear, ACL, OPS, OPSD, cmdSearch, placeCmpExit, aclCan, loadCSV, natMemCheck, natGrid, maskNative, CMP, SceneLayer, DTM, dtmElev, dtmTile, V3D, open3D, close3D, interpret, SAT, indexArr, statsOf, IDX_FN, writeGeoTIFF, satParseText, satIntent, gridFor, ibiOf, stressCat };
+if (location.hash === '#test') Object.assign(window.GISB_TEST, { S, QS, DRAW, SAT, TV, ACT, AREAS, setArea, lyrEntries, lyrRender, tvValidateFC, tvExportFC, asParse, asInterpret, mtRun, prjSnapshot, prjApply, prjSave, prjCheck, prjRender, tvDispFeats, tvReport, wbList, tvSwOn, tvSwOff, syOn, syOff, actRun, actOpen, idbAll, setSideW, addDrawItem, fillCmpSelects, expRender, cfgRender, csvFormula, exportIdx, drawFC }); if (location.hash === '#test') Object.defineProperty(window.GISB_TEST, 'gLayer', { get: () => gLayer });   // v6.4
 
 }
 </script>
