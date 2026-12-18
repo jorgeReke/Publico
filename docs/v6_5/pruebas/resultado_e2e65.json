@@ -1,6 +1,6 @@
 {
  "archivo": "v65.html",
- "fecha": "2026-12-18T00:23:05.209Z",
+ "fecha": "2026-12-18T20:42:33.059Z",
  "resultados": [
   {
    "id": "V1",
@@ -165,6 +165,18 @@
    "detalle": "{\"inLic\":true,\"btn\":true,\"sec8\":false}"
   },
   {
+   "id": "T1",
+   "caso": "«Ver análisis» con Transparencia 95 %: avisa «casi invisible», vuelve a 0 % y la capa NDVI queda en el mapa con opacidad 1",
+   "estado": "APROBADA",
+   "detalle": "{\"demo\":true,\"active\":true,\"hint\":\"95 % · casi invisible\",\"ovOp95\":0.050000000000000044,\"mode\":\"NDVI\",\"op\":\"0\",\"layerOp\":1,\"onMap\":true,\"hint2\":\"0 %\",\"toast\":true,\"keep50\":\"50\",\"mode2\":\"EVI\",\"layerOp50\":0.5}"
+  },
+  {
+   "id": "T2",
+   "caso": "Una transparencia elegida bajo 80 % (50 %) se respeta al cambiar de índice",
+   "estado": "APROBADA",
+   "detalle": "{\"demo\":true,\"active\":true,\"hint\":\"95 % · casi invisible\",\"ovOp95\":0.050000000000000044,\"mode\":\"NDVI\",\"op\":\"0\",\"layerOp\":1,\"onMap\":true,\"hint2\":\"0 %\",\"toast\":true,\"keep50\":\"50\",\"mode2\":\"EVI\",\"layerOp50\":0.5}"
+  },
+  {
    "id": "I1",
    "caso": "Datos INFOR 2025 íntegros tras compactarlos (1.207 plantas, mismos textos)",
    "estado": "APROBADA",
@@ -174,7 +186,7 @@
    "id": "I2",
    "caso": "El archivo pesa menos que v6.4.1 (1.239.842 bytes)",
    "estado": "APROBADA",
-   "detalle": "1078488 bytes"
+   "detalle": "1080322 bytes"
   },
   {
    "id": "Z1",

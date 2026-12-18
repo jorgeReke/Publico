@@ -118,6 +118,21 @@ const ok = (id, name, cond, detail = '') => { results.push({ id, caso: name, est
   const pl = await G(() => ({ inLic: !!document.querySelector('#p-sat #otherSrc #plBox'), btn: !!document.querySelector('#otherSrc #plCoords'), sec8: [...document.querySelectorAll('#p-sat h2')].some(h => /^8\. Planet/.test(h.textContent)) }));
   ok('X3', 'Los enlaces de Planet y otras fuentes quedan en «Otras fuentes» (sin sección propia)', pl.inLic && pl.btn && !pl.sec8, JSON.stringify(pl));
 
+  // ---------- 9b. Transparencia: la capa pedida no queda invisible (corrección 2026-12-18) ----------
+  const op = await G(async () => { const T = GISB_TEST, $ = s => document.querySelector(s); T.showMod('gis'); document.querySelector('[data-tab=sat]').click();
+    if (!T.SAT.items.length) await T.satSearch({}); const it = T.SAT.items[0]; if (!it) return { err: 'sin escenas' };
+    $('#vOp').value = 0; $('#vOp').dispatchEvent(new Event('input'));
+    document.querySelector('#sRes .scard [data-sv]') ? document.querySelector('#sRes .scard [data-sv]').click() : null; await new Promise(r => setTimeout(r, 2500));
+    const r = { demo: !!it.demo, active: !!T.SAT.active };
+    $('#vOp').value = 95; $('#vOp').dispatchEvent(new Event('input')); r.hint = $('#vOpV').textContent; r.ovOp95 = T.SAT.ov ? T.SAT.ov.options.opacity : T.SAT.nat ? T.SAT.nat.options.opacity : null;
+    $('#vIdx').value = 'NDVI'; $('#vIdxGo').click(); await new Promise(r => setTimeout(r, 2500));
+    const L = T.SAT.nat || T.SAT.ov; r.mode = $('#vMode').value; r.op = $('#vOp').value; r.layerOp = L ? L.options.opacity : null; r.onMap = !!(L && T.map.hasLayer(L)); r.hint2 = $('#vOpV').textContent;
+    r.toast = [...document.querySelectorAll('#toasts .toast')].some(t => /transparencia estaba en 95/.test(t.textContent));
+    $('#vOp').value = 50; $('#vOp').dispatchEvent(new Event('input')); $('#vIdx').value = 'EVI'; $('#vIdxGo').click(); await new Promise(r => setTimeout(r, 2000));
+    r.keep50 = $('#vOp').value; const L2 = T.SAT.nat || T.SAT.ov; r.mode2 = $('#vMode').value; r.layerOp50 = L2 ? L2.options.opacity : null; return r; });
+  ok('T1', '«Ver análisis» con Transparencia 95 %: avisa «casi invisible», vuelve a 0 % y la capa NDVI queda en el mapa con opacidad 1', op.active && /casi invisible/.test(op.hint) && op.mode === 'NDVI' && op.op === '0' && op.layerOp === 1 && op.onMap && op.toast && !/casi/.test(op.hint2), JSON.stringify(op));
+  ok('T2', 'Una transparencia elegida bajo 80 % (50 %) se respeta al cambiar de índice', op.keep50 === '50' && op.mode2 === 'EVI' && Math.abs(op.layerOp50 - 0.5) < 1e-9, JSON.stringify(op));
+
   // ---------- 10. INFOR compactado ----------
   const inf = await G(() => ({ n: GISB_TEST.IND.data.length, r0: GISB_TEST.IND.data[0], last: GISB_TEST.IND.data[GISB_TEST.IND.data.length - 1] }));
   ok('I1', 'Datos INFOR 2025 íntegros tras compactarlos (1.207 plantas, mismos textos)', inf.n === 1207 && inf.r0[3][0] === 'Papelera Dos S.A.' && inf.r0[4] === 'Biobío' && inf.last[3][0] === 'Agropostes' && inf.last[3].length === 8, inf.n + ' · ' + inf.r0[3][0]);

@@ -177,3 +177,21 @@ tvAoiChip();
     renderDash = function () { if (el.parentElement) el.remove(); try { return _rd.apply(this, arguments); } finally { $('#dBody').appendChild(el); } };
     if (host && host.id !== 'dBody') host.remove(); $('#dBody').appendChild(el); }
 }
+
+/* ---------- 23.9 Transparencia de la escena: una capa pedida nunca queda invisible ----------
+   «Transparencia» al máximo (95 %) deja la escena o el índice con opacidad 0,05: la leyenda aparece pero la capa no se ve.
+   Al pedir una capa (Ver, mosaico RGB, Ver análisis, cambio de índice) con transparencia ≥ 80 % se vuelve a 0 % y se avisa;
+   junto al control se advierte cuando la capa queda casi invisible. */
+function tvOpHint() { const r = $('#vOp'), v = $('#vOpV'); if (!r || !v) return; const hi = +r.value >= 80;
+  v.textContent = r.value + ' %' + (hi ? ' · casi invisible' : ''); v.classList.toggle('tvOpWarn', hi); }
+function tvOpReset(what) { const r = $('#vOp'); if (!r || +r.value < 80) return false; const was = r.value;
+  r.value = 0; if (r.oninput) r.oninput(); tvOpHint();
+  toast(`La transparencia estaba en ${was} % y la capa casi no se veía: se dejó en 0 % para mostrar ${what}. Puede ajustarla en «Transparencia».`, 'info', 9000);
+  try { actLog(`Transparencia ${was} % → 0 %`, 'warn', 'Imágenes: se restableció para mostrar ' + what, 'tarea'); } catch (e) { }
+  return true; }
+$('#vOp') && $('#vOp').addEventListener('input', tvOpHint);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#vIdxGo, #vBoxRgb [data-vm]'); if (!b) return;
+  tvOpReset(b.id === 'vIdxGo' ? ($('#vIdx').selectedOptions[0] || {}).textContent || 'el índice' : b.textContent.trim() || 'la escena'); }, true);
+$('#vIdx') && $('#vIdx').addEventListener('change', () => { if (!['tc', 'fc'].includes($('#vMode').value)) tvOpReset(($('#vIdx').selectedOptions[0] || {}).textContent || 'el índice'); }, true);
+{ const _vs = viewScene; viewScene = function () { tvOpReset('la escena'); return _vs.apply(this, arguments); }; }
+tvOpHint();

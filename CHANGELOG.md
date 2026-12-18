@@ -6,6 +6,10 @@ Prop. Jorge Requena R.
 
 Sin quitar funciones: cada función repetida queda en un solo lugar. Los bloques se movieron con sus mismos controles, así que todo lo anterior sigue funcionando.
 
+### Corrección — 2026-12-18 (misma versión v6.5)
+- Imágenes › «Ver análisis» (NDVI y demás índices): con «Transparencia» en 95 % la capa quedaba con opacidad 0,05; la leyenda aparecía pero la capa no se veía. Ahora, al pedir una capa (Ver, mosaico RGB, Ver análisis o cambio de índice) con transparencia de 80 % o más, se vuelve a 0 % con aviso, y junto al control se lee «casi invisible». Una transparencia menor se respeta.
+- Validación: pruebas T1 y T2 nuevas (33/33), 72/72, 98/98 y 1.022 controles sin errores; prueba con escena Sentinel-2C real del 08-11-2026 sobre un polígono. Versión anterior en versiones/v6_5_inicial.html.
+
 ### v6.4.1 PLUS — 2026-12-17 · Corrección de mapas sincronizados con Esri Wayback
 
 ### Corregido
