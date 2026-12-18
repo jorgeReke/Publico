@@ -1,0 +1,192 @@
+{
+ "archivo": "v65.html",
+ "fecha": "2026-12-18T00:23:05.209Z",
+ "resultados": [
+  {
+   "id": "V1",
+   "caso": "Versión 6.5 visible, «Prop. Jorge Requena R.» y riel sin Usuarios (pasa a Configurar); IA se llama «Asistente»",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "C1",
+   "caso": "La pestaña «Buscar capas» ya no se muestra; abrirla lleva a Capas activas con la búsqueda desplegada (consola, voz, URL e historial incluidos)",
+   "estado": "APROBADA",
+   "detalle": "{\"hidden\":true,\"lyrOn\":true,\"capOn\":false,\"open\":true,\"form\":true,\"mic\":true,\"hist\":true,\"url\":true,\"visTabs\":\"resumen,tabla,lyr\"}"
+  },
+  {
+   "id": "C2",
+   "caso": "La búsqueda en catálogos funciona desde Capas activas (resultados listados)",
+   "estado": "APROBADA",
+   "detalle": "3 resultados"
+  },
+  {
+   "id": "C3",
+   "caso": "La capa buscada aparece en la única lista «Capas en el mapa» con GeoJSON, KML y Quitar",
+   "estado": "APROBADA",
+   "detalle": "{\"k\":2,\"btns\":\"geojson,kml,rm\",\"lists\":1}"
+  },
+  {
+   "id": "C4",
+   "caso": "Descarga GeoJSON de la capa buscada desde Capas activas; el registro INFOR con coordenadas imposibles se omite con aviso (1.206 de 1.207)",
+   "estado": "APROBADA",
+   "detalle": "Industria_Forestal_INFOR_2025_incluida_en_el_tablero_.geojson · 1206"
+  },
+  {
+   "id": "C5",
+   "caso": "Descarga KML de la capa buscada desde Capas activas",
+   "estado": "APROBADA",
+   "detalle": "Industria_Forestal_INFOR_2025_incluida_en_el_tablero_.kml"
+  },
+  {
+   "id": "C6",
+   "caso": "«Quitar» saca la capa buscada del mapa",
+   "estado": "APROBADA",
+   "detalle": "[1,0]"
+  },
+  {
+   "id": "A1",
+   "caso": "Las 5 preguntas rápidas están en el Asistente junto al Asistente GIS (no en Imágenes); Imágenes abre el modo paso a paso",
+   "estado": "APROBADA",
+   "detalle": "{\"wizInIa\":true,\"wizInSat\":false,\"qs\":5,\"tv\":true,\"title\":\"Asistente\",\"expert\":true}"
+  },
+  {
+   "id": "A2",
+   "caso": "«¿Cómo está mi predio hoy?» funciona desde el Asistente: usa el predio seleccionado, rotula EJEMPLO sin red y deja la respuesta visible en el Asistente",
+   "estado": "APROBADA",
+   "detalle": "{\"mod\":\"ia\",\"out\":\"¿Cómo está mi predio hoy?EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO\\n    Vigor de la plantación (NDVI): 0,68 en promedio (vegetación densa) · vegetación en 92 % del área · biomasa relativa (IBI) altaIma\",\"aoi\":\"Predio P-004 · Parcela La Quebrada\"}"
+  },
+  {
+   "id": "U1",
+   "caso": "El área elegida en Imágenes/Asistente pasa sola a Dynamic World y se muestra en la barra «Área de interés»",
+   "estado": "APROBADA",
+   "detalle": "{\"satSrc\":\"Predio P-004 · Parcela La Quebrada\",\"dwSame\":true,\"radio\":\"sat\",\"chip\":\"📍 Área de interés: Predio P-004 · Parcela La Quebrada · 704,0 ha Zoom · Guardar\"}"
+  },
+  {
+   "id": "U2",
+   "caso": "Un área definida en Dynamic World llega a Imágenes y la búsqueda de escenas la respeta (antes la cambiaba por la vista del mapa)",
+   "estado": "APROBADA",
+   "detalle": "{\"same\":true,\"ext\":true,\"src\":\"Desde DW prueba\",\"afterSearch\":\"Desde DW prueba\",\"keep\":true,\"extAfterUser\":false}"
+  },
+  {
+   "id": "U3",
+   "caso": "Si el usuario elige otra opción de área en Imágenes, vuelve a mandar su elección",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "K1",
+   "caso": "Comparar contiene Antes/Después, cambios, cosecha, series (Imágenes y Dynamic World); ya no están repetidos en Imágenes ni en Dynamic World",
+   "estado": "APROBADA",
+   "detalle": "{\"sat\":true,\"chg\":true,\"dw\":true,\"notInSat\":true,\"notInDw\":true,\"st\":\"2 escenas encontradas en Imágenes satelitales para «Desde DW prueba». Elija «Antes» y «Después». | Requiere conexión a Google Earth Engine: Dynamic World › 0. Conexión.\",\"notes\":3}"
+  },
+  {
+   "id": "K2",
+   "caso": "Comparar informa qué falta para cada fuente (escenas, conexión a Earth Engine)",
+   "estado": "APROBADA",
+   "detalle": "2 escenas encontradas en Imágenes satelitales para «Desde DW prueba». Elija «Antes» y «Después». | Requiere conexión a Google Earth Engine: Dynamic World › 0. Conexión."
+  },
+  {
+   "id": "K3",
+   "caso": "El aviso en Imágenes abre Comparar en la sección correcta",
+   "estado": "APROBADA",
+   "detalle": "{\"on\":true,\"open\":true}"
+  },
+  {
+   "id": "K4",
+   "caso": "La ayuda de las secciones de Dynamic World sigue funcionando fuera de su pestaña",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "B1",
+   "caso": "Dynamic World calcula el estado de biomasa con el mismo IBI que Imágenes (pesos y rangos idénticos; 2.000 valores al azar coinciden)",
+   "estado": "APROBADA",
+   "detalle": "diferencias=0"
+  },
+  {
+   "id": "B2",
+   "caso": "Los textos de Dynamic World explican que es el IBI de Imágenes sobre superficie arbolada",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "E1",
+   "caso": "La exportación GeoJSON de Filtros queda validada y registrada en el Centro de actividad",
+   "estado": "APROBADA",
+   "detalle": "Exportación validada: Datos_de_ejemplo_ficticios__seleccion.geojson · 10 elementos · EPSG:4326"
+  },
+  {
+   "id": "E2",
+   "caso": "Descargas rápidas: los elementos con coordenadas imposibles se omiten con aviso; si no queda ninguno válido, no se descarga",
+   "estado": "APROBADA",
+   "detalle": "{\"rech\":true,\"omit\":true}"
+  },
+  {
+   "id": "E3",
+   "caso": "Cada sección con descargas enlaza a la pestaña Exportar",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "H1",
+   "caso": "Búsquedas y auditoría quedan también en el Centro de actividad (un solo historial)",
+   "estado": "APROBADA",
+   "detalle": "{\"b\":true,\"a\":true}"
+  },
+  {
+   "id": "Q1",
+   "caso": "Ctrl+K ofrece buscar en catálogos públicos e imágenes, tiene micrófono y encuentra Usuarios",
+   "estado": "APROBADA",
+   "detalle": "{\"has\":true,\"t\":\"Buscar capas en catálogos públicos (texto o voz)\",\"mic\":true,\"users\":true}"
+  },
+  {
+   "id": "Q2",
+   "caso": "La acción de Ctrl+K abre Capas activas y lanza la búsqueda",
+   "estado": "APROBADA",
+   "detalle": "{\"lyr\":true,\"open\":true,\"q\":\"humedales\"}"
+  },
+  {
+   "id": "X1",
+   "caso": "El panel ejecutivo forestal de Dynamic World está en el módulo Ejecutivo (no repetido en la pestaña)",
+   "estado": "APROBADA",
+   "detalle": "{\"exec\":true,\"notInDw\":true}"
+  },
+  {
+   "id": "X2",
+   "caso": "Configurar reúne rendimiento de Dynamic World, ayudas y acceso a Usuarios y licencias (demostración)",
+   "estado": "APROBADA",
+   "detalle": "{\"perf\":true,\"perfTxt\":410,\"help\":4,\"users\":true}"
+  },
+  {
+   "id": "X3",
+   "caso": "Los enlaces de Planet y otras fuentes quedan en «Otras fuentes» (sin sección propia)",
+   "estado": "APROBADA",
+   "detalle": "{\"inLic\":true,\"btn\":true,\"sec8\":false}"
+  },
+  {
+   "id": "I1",
+   "caso": "Datos INFOR 2025 íntegros tras compactarlos (1.207 plantas, mismos textos)",
+   "estado": "APROBADA",
+   "detalle": "1207 · Papelera Dos S.A."
+  },
+  {
+   "id": "I2",
+   "caso": "El archivo pesa menos que v6.4.1 (1.239.842 bytes)",
+   "estado": "APROBADA",
+   "detalle": "1078488 bytes"
+  },
+  {
+   "id": "Z1",
+   "caso": "Sin errores de JavaScript en toda la prueba",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "Z2",
+   "caso": "Sin violaciones de CSP ni de integridad (SRI)",
+   "estado": "APROBADA",
+   "detalle": ""
+  }
+ ]
+}

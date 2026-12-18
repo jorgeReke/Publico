@@ -1,0 +1,12 @@
+/* ===== v6.5 PLUS: módulos depurados ===== */
+.tabs button.tvGone,.tabs button[data-tab="capas"]{display:none!important}
+#rail [data-mod="users"]{display:none!important}
+#tvAoiChip{margin:4px 0 2px;padding:4px 8px;border:1px dashed var(--line);border-radius:8px;background:var(--panel2,transparent)}
+#tvAoiChip[hidden]{display:none}
+.tvMoved{margin:6px 0;padding:5px 8px;border-left:3px solid var(--leaf,#7cb342);background:rgba(124,179,66,.08);border-radius:4px}
+.tvExpLink{margin:4px 0 0}
+#tvWizHost{margin-top:10px}
+#m-ia #tvWizHost .wiz{margin-top:0}
+#cmdk .box{position:relative}#cmdMic{position:absolute;right:10px;top:9px;height:28px;padding:0 8px}
+#cmdk #cmdQ{padding-right:48px}
+#cfgDw{margin-top:8px}

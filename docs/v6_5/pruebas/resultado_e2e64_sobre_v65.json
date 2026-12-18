@@ -1,0 +1,440 @@
+{
+ "fecha": "2026-12-18T00:22:33.379Z",
+ "archivo": "v65.html",
+ "aprobadas": 72,
+ "total": 72,
+ "resultados": [
+  {
+   "id": "R1",
+   "caso": "Marca, versión 6.5 y «Prop. Jorge Requena R.» visibles",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "R2",
+   "caso": "Las 8 pestañas anteriores siguen y se agregan 5 (lyr, cmp, proy, exp, cfg)",
+   "estado": "APROBADA",
+   "detalle": "resumen,filtros,tabla,dist,dibujo,capas,sat,dw,lyr,cmp,proy,exp,cfg"
+  },
+  {
+   "id": "R3",
+   "caso": "Cada pestaña abre su panel (13/13; «Buscar capas» abre Capas activas)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "R4",
+   "caso": "Datos de ejemplo cargados",
+   "estado": "APROBADA",
+   "detalle": "10 predios"
+  },
+  {
+   "id": "R5",
+   "caso": "Módulos del riel siguen operativos (Ejecutivo, Operaciones, IA, Usuarios)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "R6",
+   "caso": "Exportación GeoJSON existente (pestaña Filtros) sigue válida",
+   "estado": "APROBADA",
+   "detalle": "Datos_de_ejemplo_ficticios__seleccion.geojson"
+  },
+  {
+   "id": "R7",
+   "caso": "Dynamic World sin conexión sigue sin inventar valores",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "N1",
+   "caso": "Seis áreas en orden: Explorar, Analizar, Comparar, Gestionar, Exportar, Configurar",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "N2",
+   "caso": "Cada área muestra solo sus pestañas y abre una de ellas",
+   "estado": "APROBADA",
+   "detalle": "[[\"explorar\",\"resumen+tabla+lyr\",\"resumen\",true],[\"analizar\",\"filtros+dist+sat+dw\",\"filtros\",true],[\"comparar\",\"cmp\",\"cmp\",true],[\"gestionar\",\"dibujo+proy\",\"proy\",true],[\"exportar\",\"exp\",\"exp\",true],[\"configurar\",\"cfg\",\"cfg\",true]]"
+  },
+  {
+   "id": "N3",
+   "caso": "Abrir una pestaña desde otra herramienta ajusta el área (Imágenes → Analizar)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "N4",
+   "caso": "ARIA: role=tab, una sola aria-selected=true, paneles role=tabpanel enlazados",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "N5",
+   "caso": "Teclado: flecha derecha pasa a la pestaña visible siguiente (Imágenes → Dynamic World)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "N6",
+   "caso": "Alt+3 abre el área Comparar",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "N7",
+   "caso": "Configurar › «todas las pestañas» muestra las 13 sin áreas, y se puede volver",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "P1",
+   "caso": "Ancho del panel ajustable (600 px), mínimo 300 px y el mapa se redimensiona",
+   "estado": "APROBADA",
+   "detalle": "{\"w\":600,\"wMin\":300,\"m0\":1370,\"m1\":770,\"st\":\"300\"}"
+  },
+  {
+   "id": "P2",
+   "caso": "Separador accesible: flechas cambian el ancho (+40 px) y queda guardado",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "P3",
+   "caso": "Arrastre con el ratón del separador (+150 px)",
+   "estado": "APROBADA",
+   "detalle": "488"
+  },
+  {
+   "id": "P4",
+   "caso": "Doble clic restablece 410 px",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "P5",
+   "caso": "Alt+0 oculta y muestra el panel (espacio para el mapa)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "U1",
+   "caso": "Búsqueda universal encuentra índices, herramientas nuevas, regiones, capas del mapa y lugares",
+   "estado": "APROBADA",
+   "detalle": "{\"ndvi\":[\"GIS:Imágenes satelitales\",\"Comparar:Análisis multitemporal (dos fechas)\",\"Índice:Índice NDVI: Vigor de la plantación (NDVI)\",\"Lugar:Buscar el lugar «ndvi» en OpenStreetMap\",\"Buscar:Buscar «ndvi» en catálogos públicos e imágenes satelitales\",\"Asistente:Pedir al asistente: «ndvi»\"],\"capas\":[\"GIS:Capas activas (administrador de capas)\",\"Módulo:Ir a GIS corporativo\",\"GIS:"
+  },
+  {
+   "id": "U2",
+   "caso": "Ctrl+K → «mapas sincronizados» → Enter abre Comparar",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "L1",
+   "caso": "Lista la cobertura cargada y la capa INFOR",
+   "estado": "APROBADA",
+   "detalle": "Datos de ejemplo (ficticios) | Industria Forestal (INFOR 2025)"
+  },
+  {
+   "id": "L2",
+   "caso": "Ocultar/mostrar INFOR desde Capas activas sincroniza el control del mapa",
+   "estado": "APROBADA",
+   "detalle": "{\"indOnAfterOff\":false,\"off\":true,\"on\":true,\"indOn\":true}"
+  },
+  {
+   "id": "L3",
+   "caso": "Opacidad de la cobertura = control existente (#rngOp) y estado S.opac",
+   "estado": "APROBADA",
+   "detalle": "[0.4,\"40\"]"
+  },
+  {
+   "id": "L4",
+   "caso": "Ocultar la cobertura la quita del mapa y volver a mostrarla la repone",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "L5",
+   "caso": "Un dibujo nuevo aparece solo en Capas activas (sincronía con el mapa)",
+   "estado": "APROBADA",
+   "detalle": "Datos de ejemplo (ficticios) | Industria Forestal (INFOR 2025) | Dibujos"
+  },
+  {
+   "id": "L6",
+   "caso": "Atributos de Dibujos en tabla (2 filas) y filtro por texto",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "L7",
+   "caso": "Filtro de atributos aplicado al mapa (3 de 5) y quitado (5)",
+   "estado": "APROBADA",
+   "detalle": "[3,5]"
+  },
+  {
+   "id": "L8",
+   "caso": "Ráster: orden (▲ sube z-index), ocultar grupo, reaparición automática al agregar una capa nueva y opacidad",
+   "estado": "APROBADA",
+   "detalle": "{\"z0\":\"350\",\"z1\":\"351\",\"hid\":true,\"back\":true,\"opv\":\"0.5\"}"
+  },
+  {
+   "id": "L9",
+   "caso": "Leyenda dinámica de INFOR (5 categorías)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "C1",
+   "caso": "Wayback (catálogo simulado con la forma real): fechas válidas listadas, host no oficial descartado",
+   "estado": "APROBADA",
+   "detalle": "Esri Wayback 2026-02-26 | Esri Wayback 2014-02-20"
+  },
+  {
+   "id": "C2",
+   "caso": "Cortina activa: capa Wayback 2014 recortada a la derecha, barra y rótulos visibles",
+   "estado": "APROBADA",
+   "detalle": "{\"clip\":\"polygon(480px -1e+06px, 1e+06px -1e+06px, 1e+06px 1e+06px, 480px 1e+06px)\",\"bar\":\"block\",\"lab\":[\"Mapa actual\",\"Esri Wayback 2014-02-20\"],\"tiles\":20}"
+  },
+  {
+   "id": "C3",
+   "caso": "Cortina con teclado (← mueve 40 px)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "C4",
+   "caso": "Quitar cortina limpia el recorte y la capa",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "C5",
+   "caso": "Mapas sincronizados en ambos sentidos (centro y zoom) y dibujos repetidos a la derecha",
+   "estado": "APROBADA",
+   "detalle": "{\"r1\":[true,true,true],\"back\":[true,true],\"vis\":\"block\",\"vec\":1}"
+  },
+  {
+   "id": "C6",
+   "caso": "Cerrar mapas sincronizados",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "C6b",
+   "caso": "Mapas sincronizados con fecha Wayback: la capa se dibuja en el mapa derecho y no hay error de JavaScript",
+   "estado": "APROBADA",
+   "detalle": "{\"lab\":\"Esri Wayback 2026-02-26\",\"pane\":\"tilePane\",\"enDom\":true,\"teselas\":12} errores nuevos=0"
+  },
+  {
+   "id": "C7",
+   "caso": "Multitemporal valida fechas invertidas, futuras y área sin selección",
+   "estado": "APROBADA",
+   "detalle": "La fecha inicial debe ser anterior a la final. / La fecha final está en el futuro. / No hay predios seleccionados: seleccione uno en el mapa o elija otra opción."
+  },
+  {
+   "id": "C8",
+   "caso": "Multitemporal EVI 2025-01 → 2026-01 sobre el polígono: usa ese polígono, calcula Δ y, sin red, rotula EJEMPLO",
+   "estado": "APROBADA",
+   "detalle": "{\"out\":\"EJEMPLO: escenas sintéticas, no son datos del servicio.EVI entre 31-01-2025 y 31-01-2026 · Polígono dibujado: Rodal multitemporal\\n    Δ medio +0,000 · descenso ≥ 0,1 en 0,0 % del área · aumento ≥ 0,1 en 0,0 % · 118.570 píxeles válidos en ambas fechas.\\n    Diferencias medidas entre dos imág"
+  },
+  {
+   "id": "A1",
+   "caso": "Interpreta las 10 peticiones de ejemplo con la herramienta correcta y no inventa una para «hola»",
+   "estado": "APROBADA",
+   "detalle": "[\"Buscar capas geográficas\",\"Calcular NDVI\",\"Comparar dos fechas\",\"Exportar datos\",\"Ir a un lugar\",\"Medir área y perímetro\",\"Ocultar capa\",\"Guardar proyecto\",\"Comparar dos fechas\",\"Cambiar opacidad de capa\",null]"
+  },
+  {
+   "id": "A2",
+   "caso": "Extrae parámetros: meses en texto, índice y área",
+   "estado": "APROBADA",
+   "detalle": "Indicador=NDVI | Área=Polígono dibujado: Rodal multitemporal | Fechas=2025-03 → 2026-03"
+  },
+  {
+   "id": "A3",
+   "caso": "Sin predio seleccionado el plan marca ✗ y «Ejecutar» queda deshabilitado (no ejecuta a ciegas)",
+   "estado": "APROBADA",
+   "detalle": "Plan\n    Intención: Medir área y perímetroHerramienta: Analizar › medición geodésica (Turf, elipsoide aproximado por esfera)\n    Parámetros: ✗ Área: predio(s) seleccionado(s) · No hay predios seleccio"
+  },
+  {
+   "id": "A4",
+   "caso": "Medir área del predio: resultado coincide con la superficie calculada de la cobertura",
+   "estado": "APROBADA",
+   "detalle": "Predio P-004 · Parcela La Quebrada: 704,0 ha · perímetro 10,27 km. Cálculo geodésico esférico (error < 0,1 % en Biobío respecto del elipsoide WGS84). · S.area=704.0196783334794"
+  },
+  {
+   "id": "A5",
+   "caso": "«Oculta la capa Industria Forestal» la oculta de verdad",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "A6",
+   "caso": "«Muestra la capa…» la vuelve a mostrar",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "A7",
+   "caso": "«Ir a Los Ángeles» geocodifica (Nominatim simulado) y centra el mapa; solo envía el nombre",
+   "estado": "APROBADA",
+   "detalle": "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cl&q=Los%20%C3%81ngeles"
+  },
+  {
+   "id": "A8",
+   "caso": "«Exporta el resultado a GeoJSON» descarga un GeoJSON válido del último resultado disponible",
+   "estado": "APROBADA",
+   "detalle": "Capa_buscada_Plantas_simuladas_.geojson · 5 elementos"
+  },
+  {
+   "id": "A9",
+   "caso": "«Guarda el proyecto como Temporada 2026» lo guarda en IndexedDB",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "A10",
+   "caso": "Petición no reconocida: lo dice y lista lo que sabe hacer (sin chatbot decorativo)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "A11",
+   "caso": "«Calcula el NDVI de este polígono»: usa el último polígono como área y ejecuta el asistente de Imágenes (sin red → rotula EJEMPLO, no inventa datos reales)",
+   "estado": "APROBADA",
+   "detalle": "Polígono dibujado: Rodal multitemporal · ¿Cómo está el área dibujada hoy?EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO Vigor de la plantación (NDVI): 0,70 en promedio (vegetación densa) · vegetación en 89 % del área · biomasa relativa (IBI) altaImagen Sentinel-2 (E"
+  },
+  {
+   "id": "PR1",
+   "caso": "Guardar dos veces crea versiones (v2) con dibujos y selección",
+   "estado": "APROBADA",
+   "detalle": "{\"nv\":2,\"v\":2,\"hasDraw\":3,\"sel\":[3]}"
+  },
+  {
+   "id": "PR2",
+   "caso": "Exportar proyecto: archivo .terravista.json con esquema y versión",
+   "estado": "APROBADA",
+   "detalle": "proyecto.terravista.json"
+  },
+  {
+   "id": "PR3",
+   "caso": "Importación validada: acepta el válido; rechaza esquema, versión, vista, coordenadas y área inválidos",
+   "estado": "APROBADA",
+   "detalle": "aceptado,rechazado,rechazado,rechazado,rechazado,rechazado"
+  },
+  {
+   "id": "PR4",
+   "caso": "Abrir proyecto restaura vista, selección (misma cobertura) y dibujos",
+   "estado": "APROBADA",
+   "detalle": "{\"notes\":[\"se agregaron 3 dibujos a los 3 existentes\",\"1 predios seleccionados\"],\"z\":13,\"c\":[-37.469954,-72.354927],\"view\":{\"lat\":-37.469954,\"lng\":-72.354927,\"z\":13},\"sel\":[3],\"draws\":3}"
+  },
+  {
+   "id": "PR5",
+   "caso": "Panel Proyectos lista proyectos con selector de versiones",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "PR6",
+   "caso": "Guardar área de interés con nombre y reutilizarla en Imágenes",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "E1",
+   "caso": "Predios a KML: XML bien formado, 3 Placemark (selección), coordenadas lon,lat",
+   "estado": "APROBADA",
+   "detalle": "Datos_de_ejemplo_ficticios__seleccion.kml"
+  },
+  {
+   "id": "E2",
+   "caso": "CSV con centroide y UTM (huso, este, norte)",
+   "estado": "APROBADA",
+   "detalle": "centroide_lat;centroide_lon;utm_huso_wgs84;utm_este_m;utm_norte_m"
+  },
+  {
+   "id": "E3",
+   "caso": "UTM del CSV = pyproj (EPSG:327xx) al metro",
+   "estado": "APROBADA",
+   "detalle": "app 18S 728232 5853162 · pyproj 18 728232 5853162"
+  },
+  {
+   "id": "E4",
+   "caso": "Seguridad CSV: «=HYPERLINK…» sale con apóstrofo (no se ejecuta en Excel); «-37,5» se mantiene",
+   "estado": "APROBADA",
+   "detalle": "\"'=HYPERLINK(\"\"http://"
+  },
+  {
+   "id": "E5",
+   "caso": "Validación tras exportar: muestra CRS, extensión y conteos",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "E6",
+   "caso": "Validador detecta anillo abierto, coordenada fuera de rango, autointersección, geometría nula y se niega a exportar coordenadas inválidas",
+   "estado": "APROBADA",
+   "detalle": "{\"ok\":true,\"open\":1,\"bad\":2,\"kink\":1,\"nul\":1,\"refuse\":\"rechazó\"}"
+  },
+  {
+   "id": "E7",
+   "caso": "Informe HTML: nombre, área, fuentes, mapa SVG con norte y escala, limitaciones",
+   "estado": "APROBADA",
+   "detalle": "Informe_de_prueba_informe.html · 3507 bytes"
+  },
+  {
+   "id": "ACT1",
+   "caso": "Las descargas de red quedan registradas con estado y sin la consulta (token/firmas no se muestran)",
+   "estado": "APROBADA",
+   "detalle": "{\"st\":\"error\",\"det\":\"GET /ruta/datos\",\"msg\":\"HTTP 503\"}"
+  },
+  {
+   "id": "ACT2",
+   "caso": "Cancelar una descarga en curso desde el Centro de actividad (AbortError, estado «cancelada»)",
+   "estado": "APROBADA",
+   "detalle": "[\"AbortError\",\"cancel\"]"
+  },
+  {
+   "id": "ACT3",
+   "caso": "Operaciones duplicadas bloqueadas (misma clave en curso → se ejecuta una vez)",
+   "estado": "APROBADA",
+   "detalle": "ejecuciones=1"
+  },
+  {
+   "id": "ACT4",
+   "caso": "Los avisos de error/advertencia quedan en el historial (R7 lo generó)",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "ACT5",
+   "caso": "Historial exportable a CSV",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "CF1",
+   "caso": "Configurar muestra memoria, almacenamiento local, cachés y atajos",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "CF2",
+   "caso": "Vaciar caché de búsquedas elimina solo tp4_stac_*",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "Z1",
+   "caso": "Sin errores de JavaScript en toda la prueba",
+   "estado": "APROBADA",
+   "detalle": ""
+  },
+  {
+   "id": "Z2",
+   "caso": "Sin violaciones de CSP ni de integridad (SRI)",
+   "estado": "APROBADA",
+   "detalle": ""
+  }
+ ]
+}

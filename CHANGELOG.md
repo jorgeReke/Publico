@@ -2,7 +2,11 @@
 
 Prop. Jorge Requena R.
 
-## v6.4.1 PLUS — 2026-12-17 · Corrección de mapas sincronizados con Esri Wayback
+## v6.5 PLUS — 2026-12-18 · Depuración de módulos redundantes
+
+Sin quitar funciones: cada función repetida queda en un solo lugar. Los bloques se movieron con sus mismos controles, así que todo lo anterior sigue funcionando.
+
+### v6.4.1 PLUS — 2026-12-17 · Corrección de mapas sincronizados con Esri Wayback
 
 ### Corregido
 - Comparar › Mapas sincronizados con una fecha Wayback: la capa se creaba con panel indefinido, el mapa derecho quedaba en blanco y cada movimiento del mapa registraba «Uncaught TypeError: Cannot read properties of undefined (reading 'appendChild')» en el Centro de actividad. Ahora la capa usa el panel de teselas normal.
