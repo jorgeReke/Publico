@@ -1,0 +1,170 @@
+[
+ {
+  "id": "U1",
+  "caso": "Versión 6.6 visible; Capas activas tiene «Capas forestales» y «Mapa de calor» antes de «Agregar capas»; botón Compartir en Capas activas y en la barra superior",
+  "estado": "APROBADA",
+  "detalle": "{\"ver\":\"v6.6 PLUS\",\"title\":\"TerraVista v6.6 PLUS\",\"forSec\":true,\"hexSec\":true,\"share\":true,\"years\":25,\"before\":\"lyrAdd\"}"
+ },
+ {
+  "id": "F1",
+  "caso": "La capa de pérdida de bosque se dibuja en su propia capa (forPane) con las teselas públicas de Hansen v1.13",
+  "estado": "APROBADA",
+  "detalle": "{\"left\":[255,255,0,249],\"right\":[255,85,0,249],\"n\":20} teselas 45"
+ },
+ {
+  "id": "F2",
+  "caso": "Decodificación del año desde el canal verde: G=255→2001, G=85→2017, G=0→2025, G=11→2024",
+  "estado": "APROBADA",
+  "detalle": ""
+ },
+ {
+  "id": "F3",
+  "caso": "Filtro 2010–2025: desaparecen los píxeles de 2001 y quedan los de 2017; la leyenda muestra 16 años",
+  "estado": "APROBADA",
+  "detalle": "{\"left\":[0,0,0,0],\"right\":[255,85,0,249],\"n\":20}"
+ },
+ {
+  "id": "F4",
+  "caso": "Capas activas lista la pérdida de bosque en «Capas forestales» con opacidad, leyenda y fuente",
+  "estado": "APROBADA",
+  "detalle": "{\"k\":1,\"g\":\"Capas forestales\",\"name\":\"Pérdida de bosque 2001–2025 (Hansen/UMD)\",\"op\":0.5,\"row\":true}"
+ },
+ {
+  "id": "F5",
+  "caso": "Nombre del archivo de Hansen para el Biobío = 30S_080W; para Santiago = 30S_080W; para 5°N 75°W = 10N_080W",
+  "estado": "APROBADA",
+  "detalle": ""
+ },
+ {
+  "id": "F6",
+  "caso": "Sin área de interés: aviso claro y sin cálculo",
+  "estado": "APROBADA",
+  "detalle": ""
+ },
+ {
+  "id": "F7",
+  "caso": "Hectáreas por año en el área = cálculo independiente con rasterio sobre el mismo GeoTIFF (error total < 1 %, por año < 3 %)",
+  "estado": "APROBADA",
+  "detalle": "área app 16405.0 ha vs ref 16405.0 · pérdida app 8032.4 vs ref 8032.4 · error máx. por año 0.00 % · 4 lecturas, 1.38 MB de 34 MB · 844 ms"
+ },
+ {
+  "id": "F8",
+  "caso": "Resultado con indicadores (pérdida total, % del área, año con más pérdida) y gráfico por año",
+  "estado": "APROBADA",
+  "detalle": "8.032,4 haperdidas 2001–202549,0 %del área2020año con más pérdida"
+ },
+ {
+  "id": "F9",
+  "caso": "CSV por año: 25 filas (2001–2025) con hectáreas y % del área",
+  "estado": "APROBADA",
+  "detalle": "perdida_bosque_Poligono_de_prueba.csv · anio;perdida_ha;pct_area | 2001;141,37;0,862 | 2002;156,13;0,952"
+ },
+ {
+  "id": "F10",
+  "caso": "Área demasiado extensa (3°×3°): aviso con el límite y sin descargar",
+  "estado": "APROBADA",
+  "detalle": "El área es demasiado extensa para leer a 30 m (144,0 millones de píxeles; máximo 25). Use un área más pequeña, por ejemplo una comuna o un grupo de predios."
+ },
+ {
+  "id": "C1",
+  "caso": "Sin Earth Engine conectado: la altura de dosel no se activa y explica qué falta",
+  "estado": "APROBADA",
+  "detalle": "{\"on\":false,\"chk\":false,\"m\":\"No se pudo mostrar la altura de dosel: requiere conectar Google Earth Engine (Dynamic World › 0. Conexión)\"}"
+ },
+ {
+  "id": "C2",
+  "caso": "Con Earth Engine: capa de altura de dosel (colección Meta) en chmPane, URL validada de earthengine.googleapis.com, listada en Capas activas",
+  "estado": "APROBADA",
+  "detalle": "{\"on\":true,\"url\":\"https://earthengine.googleapis.com/v1/projects/prueba/maps/chm/tiles/{z}/{x}/{y}\",\"pane\":\"chmPane\",\"asset\":true,\"list\":true}"
+ },
+ {
+  "id": "C3",
+  "caso": "Alturas en el área: media 14,2 m, percentil 90 24,6 m, 76 % con más de 5 m, gráfico por clase",
+  "estado": "APROBADA",
+  "detalle": "{\"mean\":14.2,\"p90\":24.6,\"tot\":672.5,\"k\":\"14,2 maltura media24,6 mpercentil 9076 %con más de 5 m\",\"chart\":true}"
+ },
+ {
+  "id": "C4",
+  "caso": "CSV de alturas: 7 clases con superficie y %",
+  "estado": "APROBADA",
+  "detalle": "altura_dosel_Poligono_de_prueba.csv"
+ },
+ {
+  "id": "H1",
+  "caso": "Fuentes disponibles: predios cargados e INFOR 2025; para predios ofrece sumar campos numéricos (superficie_ha)",
+  "estado": "APROBADA",
+  "detalle": "{\"src\":[\"predios\",\"infor\"],\"w\":[\"\",\"SUP_HA\",\"ANO_PLANT\",\"superficie_ha\"]}"
+ },
+ {
+  "id": "H2",
+  "caso": "INFOR en hexágonos de 10 km: cada planta cuenta una sola vez (suma = plantas con coordenadas válidas) y leyenda por clases",
+  "estado": "APROBADA",
+  "detalle": "{\"n\":1206,\"sum\":1206,\"hex\":327,\"leg\":5,\"msg\":\"1.206 elementos en 327 hexágonos de 10,0 km de lado. Máximo por hexágono: 47.\"}"
+ },
+ {
+  "id": "H3",
+  "caso": "Geometría correcta: cada punto revisado cae dentro de exactamente un hexágono (sin huecos ni traslapes)",
+  "estado": "APROBADA",
+  "detalle": "{\"chk\":173,\"bad\":0}"
+ },
+ {
+  "id": "H4",
+  "caso": "Predios con peso «superficie_ha»: la suma de los hexágonos = superficie total de los predios",
+  "estado": "APROBADA",
+  "detalle": "{\"s\":4330.647,\"tot\":4330.646416888013,\"n\":10,\"np\":10}"
+ },
+ {
+  "id": "H5",
+  "caso": "El mapa de calor aparece en Capas activas (Resultados) con atributos, leyenda y opacidad",
+  "estado": "APROBADA",
+  "detalle": "{\"g\":\"Resultados\",\"name\":\"Mapa de calor: Predios cargados (10)\",\"vis\":true}"
+ },
+ {
+  "id": "H6",
+  "caso": "Exporta el mapa de calor en GeoJSON válido",
+  "estado": "APROBADA",
+  "detalle": "mapa_calor_Predios_cargados_10_.geojson · 10"
+ },
+ {
+  "id": "H7",
+  "caso": "«Quitar» borra el mapa de calor y su fila en Capas activas",
+  "estado": "APROBADA",
+  "detalle": "{\"n\":0,\"e\":false}"
+ },
+ {
+  "id": "S1",
+  "caso": "El enlace guarda vista, mapa base, módulo, pestaña y capas públicas; no lleva datos de predios",
+  "estado": "APROBADA",
+  "detalle": "v=1&ll=-37.50000%2C-72.60000&z=11&b=sat&m=gis&t=lyr&loss=2001-2025&ind=1"
+ },
+ {
+  "id": "S2",
+  "caso": "Valores inválidos o maliciosos en el enlace se descartan sin error",
+  "estado": "APROBADA",
+  "detalle": "{\"d\":[],\"base\":\"sat\",\"z\":11}"
+ },
+ {
+  "id": "S3",
+  "caso": "«Compartir vista» muestra el enlace en un recuadro (y lo copia si el navegador lo permite)",
+  "estado": "APROBADA",
+  "detalle": "https://tablero.test/index.html#v=1&ll=-37.50000%2C-72.60000&z=11&b=sat&m=gis&t=lyr&loss=2001-2025&ind=1"
+ },
+ {
+  "id": "Z1",
+  "caso": "Sin errores de JavaScript ni violaciones de CSP/SRI durante las pruebas nuevas",
+  "estado": "APROBADA",
+  "detalle": " · red sin respuesta: https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap https://server.arcgisonline.com/ArcGIS/rest https://earthengine.googleapis.com/v1/projects"
+ },
+ {
+  "id": "S4",
+  "caso": "Al abrir un enlace compartido se restauran mapa base, módulo, pestaña, pérdida de bosque 2015–2020 e INFOR, con aviso; sin gancho de pruebas",
+  "estado": "APROBADA",
+  "detalle": "{\"base\":\"topo\",\"mod\":\"gis\",\"tab\":\"lyr\",\"forOn\":true,\"y\":\"2015-2020\",\"ind\":true,\"toast\":true,\"hook\":false}"
+ },
+ {
+  "id": "S5",
+  "caso": "Sin errores de JavaScript ni de CSP/SRI al abrir el enlace compartido",
+  "estado": "APROBADA",
+  "detalle": ""
+ }
+]

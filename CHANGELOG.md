@@ -2,6 +2,23 @@
 
 Prop. Jorge Requena R.
 
+## v6.6 PLUS — 2026-12-18 · Capas forestales, mapa de calor y enlace para compartir
+
+Todo se agrega como módulo nuevo (sección 24 del código); no se modificó ninguna función existente.
+
+### Nuevo (Capas activas)
+- **Pérdida de bosque 2001–2025** (Hansen/UMD, Global Forest Change v1.13, 30 m, CC BY 4.0). Sin cuenta. Color por año de pérdida, filtro «Desde/Hasta» aplicado en el navegador y **hectáreas perdidas por año dentro del área de interés**, leídas del GeoTIFF original por rangos (≈1,4 MB para ~16.000 ha), con gráfico y CSV.
+- **Altura de dosel 1 m** (Meta y WRI, CC BY 4.0) vía la conexión a Earth Engine de Dynamic World: capa en el mapa y estadística del área (media, percentiles 50/90/95 y hectáreas por clase de altura), con CSV.
+- **Mapa de calor por hexágonos**: predios cargados (centroides, conteo o suma de un campo numérico como superficie_ha), plantas INFOR 2025, capas buscadas o dibujos; lado de 1 a 20 km, leyenda por quintiles, exportación GeoJSON.
+- **Compartir vista**: botón en la barra superior y en Capas activas. El enlace guarda ubicación, zoom, mapa base, módulo, pestaña y capas públicas (pérdida de bosque con sus años, INFOR, altura de dosel). Nunca incluye predios ni archivos del usuario. Los valores del enlace se validan al abrirlo.
+
+### Validación
+- Línea base v6.5 antes del cambio: 33/33, 72/72, 98/98 y 1.022 controles sin error.
+- v6.6: las mismas suites 33/33, 72/72, 98/98 (solo cambia el número de versión esperado), 1.085 controles sin error y 28/28 pruebas nuevas (docs/v6_6/pruebas/e2e66.js). Ningún id ni función de v6.5 desaparece (inventario 553 → 582 id, 511 → 539 funciones).
+- Hectáreas por año = cálculo independiente con rasterio sobre el mismo GeoTIFF (diferencia 0,00 %). Teselas y GeoTIFF de Hansen verificados desde jorgereke.github.io en el navegador del propietario (CORS y lecturas por rango OK; conteos idénticos a rasterio).
+- Altura de dosel probada con Earth Engine simulado; falta probarla con una cuenta real.
+- Versión anterior en versiones/v6_5.html y rama respaldo-v6.5.
+
 ## v6.5 PLUS — 2026-12-18 · Depuración de módulos redundantes
 
 Sin quitar funciones: cada función repetida queda en un solo lugar. Los bloques se movieron con sus mismos controles, así que todo lo anterior sigue funcionando.

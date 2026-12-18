@@ -1,0 +1,14 @@
+/* ===== v6.6 PLUS: capas forestales, mapa de calor y enlace para compartir ===== */
+#tvFor h3,#tvHex h3{margin:12px 0 4px;font-size:13.5px}
+#tvFor .row,#tvHex .row{display:flex;gap:8px}#tvFor .row>label,#tvHex .row>label{flex:1}
+#tvFor .chk{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px;cursor:pointer}
+.tvForBar{display:flex;height:10px;border-radius:3px;overflow:hidden;margin-top:6px;border:1px solid rgba(0,0,0,.15)}.tvForBar i{flex:1}
+.tvForLab{display:flex;justify-content:space-between;font-size:11px;opacity:.75}
+.tvKpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.tvKpis>div{border:1px solid rgba(127,127,127,.3);border-radius:8px;padding:6px;display:flex;flex-direction:column}
+.tvKpis b{font-size:15px}.tvKpis span{font-size:11px;opacity:.75}
+.tvMsg{margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(63,166,91,.12)}
+.tvMsg.warn{background:rgba(201,146,46,.18)}.tvMsg.err{background:rgba(200,40,27,.15)}
+.tvHexLeg div{display:flex;align-items:center;gap:6px;font-size:12px}.tvHexLeg i{width:14px;height:10px;display:inline-block;border:1px solid rgba(0,0,0,.25)}
+#shareBox{margin:6px 0;display:flex;flex-direction:column;gap:4px}#shareBox[hidden]{display:none}
+.warnTxt{color:#b4561b;font-weight:600}
