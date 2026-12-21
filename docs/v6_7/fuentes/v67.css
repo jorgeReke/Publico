@@ -53,3 +53,5 @@ body.dark .cliL.t{background:#c98a30}body.dark .cliL.p{background:#5aa0e6}
 @media (max-width:600px){.cliFichas{grid-template-columns:repeat(2,1fr)}.cliTemp{font-size:52px}.cliDia{grid-template-columns:70px 28px 60px 30px 1fr 30px}}
 .cliMk.izq{flex-direction:row-reverse;padding:1px 3px 1px 7px;transform:translateX(calc(-100% + 28px))}
 .cliCmp .cliTb td{white-space:nowrap}.cliCmp .cliTb thead th{font-size:11px;line-height:1.2}
+.cliPopBtn{display:block;width:100%;margin-top:8px;font-size:12.5px}
+.cliMk.pto{border-color:#2f6db0}

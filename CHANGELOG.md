@@ -2,6 +2,13 @@
 
 Prop. Jorge Requena R.
 
+## v6.7.1 PLUS — 2026-12-21 · Pronóstico del clima de un predio
+
+- Al pinchar un predio, su ficha trae el botón **«🌤 Pronóstico del clima aquí»**. Con el módulo Clima abierto, pinchar un predio carga su pronóstico de inmediato. Antes, el panel solo mostraba las 10 ciudades y pinchar un predio no hacía nada en Clima.
+- Se consulta Open-Meteo en el centroide del predio (mismas variables, 7 días). El encabezado muestra el nombre del predio, sus coordenadas y la ciudad más cercana; el predio aparece en el selector (📍) y en el mapa.
+- Meteoblue solo cubre las 10 ciudades (cupo del plan gratis): con Meteoblue o Comparar elegido, el predio muestra Open-Meteo con aviso, sin cambiar el modelo elegido.
+- Validación: 16/16 pruebas nuevas (docs/v6_7/pruebas/e2e671.js, incluido clic real sobre el polígono), 37/37 Clima, 72/72, 98/98, 32/33 (criterio de tamaño de v6.5) y 1.119 controles sin error. v6.7 respaldada en versiones/v6_7.html.
+
 ## v6.7 PLUS — 2026-12-21 · Clima en vivo
 
 Módulo nuevo (sección 25 del código); no se modificó ninguna función existente.

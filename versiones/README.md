@@ -4,6 +4,7 @@ Respaldo de versiones publicadas. Cada archivo es un HTML único que se abre en 
 
 | Archivo | Versión | Fecha | Ver en línea |
 |---|---|---|---|
+| v6_7.html | v6.7 PLUS (Clima en vivo, 10 ciudades) | 2026-12-21 | https://jorgereke.github.io/Publico/versiones/v6_7.html |
 | v6_6.html | v6.6 PLUS (pérdida de bosque, altura de dosel, mapa de calor, compartir) | 2026-12-18 | https://jorgereke.github.io/Publico/versiones/v6_6.html |
 | v6_5.html | v6.5 PLUS (módulos depurados, con corrección de transparencia) | 2026-12-18 | https://jorgereke.github.io/Publico/versiones/v6_5.html |
 | v6_4.html | v6.4 PLUS (seis áreas, comparador, asistente GIS, proyectos) | 2026-12-17 | https://jorgereke.github.io/Publico/versiones/v6_4.html |

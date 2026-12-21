@@ -1,0 +1,82 @@
+[
+ {
+  "ok": true,
+  "m": "G0 versión 6.7.1 visible",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G1 la ficha del predio tiene «Pronóstico del clima aquí»",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G2 el botón abre Clima con el pronóstico del predio",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G3 encabezado con el nombre del predio, coordenadas y ciudad más cercana",
+  "x": " P-001 · Fundo El RobleLat -37,4403 · Lon -72,4202 · a 88 km de ConcepciónNublado 18° Nublado · Máx. 23° · Mín. 11° Fuente: Open-Meteo "
+ },
+ {
+  "ok": true,
+  "m": "G4 consulta Open-Meteo en el centroide del predio",
+  "x": "?latitude=-37.4403&longitude=-72.4202&current=temperature_2m"
+ },
+ {
+  "ok": true,
+  "m": "G5 el selector muestra el predio",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G6 línea de estado indica consulta directa del punto",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G7 gráfico 24 h y 7 días del predio",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G8 marcador del predio en el mapa",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G9 con Clima abierto, pinchar el predio en el mapa muestra su pronóstico",
+  "x": "P-002 · Fundo Santa Clara"
+ },
+ {
+  "ok": true,
+  "m": "G10 con Meteoblue elegido, el predio muestra Open-Meteo con aviso",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G11 al volver a una ciudad se usa Meteoblue otra vez",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G12 si Open-Meteo falla para el predio, lo dice y ofrece Reintentar",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G13 Reintentar carga el pronóstico",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G14 el predio no reemplaza la ciudad guardada",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "G15 sin errores de página",
+  "x": ""
+ }
+]

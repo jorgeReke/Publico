@@ -6,7 +6,7 @@
    (clima/actualizar_clima.mjs). Open-Meteo también se consulta directo si no hay archivo o está viejo.
    Meteoblue solo llega por archivo: su clave queda guardada como secreto del repositorio, nunca en esta página.
    ===================================================================================== */
-TV.ver = '6.7 PLUS';
+TV.ver = '6.7.1 PLUS';
 const CLI = {
   BASE: 'datos/clima/', OM_URL: 'https://api.open-meteo.com/v1/forecast',
   OM_ACTUAL: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,is_day',
@@ -204,19 +204,22 @@ function cliHTML() {
 }
 function cliEstado(t) { const e = $('#cliEstado'); if (e) e.innerHTML = t; }
 function cliFuenteActiva() {
+  if (CLI.ciudad === 'punto') return 'om';
   if (CLI.modelo === 'mb' && CLI.mb[CLI.ciudad]) return 'mb';
   return 'om';
 }
 function cliRender() {
   const body = $('#cliBody'); if (!body) return;
   $('#cliCiudad').value = CLI.ciudad; $('#cliModelo').value = CLI.modelo;
-  // Meteoblue pedido pero sin datos → aviso y vuelta a Open-Meteo
-  if ((CLI.modelo === 'mb' || CLI.modelo === 'cmp') && !CLI.mb[CLI.ciudad]) {
+  // Meteoblue pedido pero sin datos → aviso y vuelta a Open-Meteo (un predio o punto siempre usa Open-Meteo, sin cambiar el modelo elegido)
+  if (CLI.ciudad === 'punto') cliOpcionPunto();
+  if (CLI.ciudad !== 'punto' && (CLI.modelo === 'mb' || CLI.modelo === 'cmp') && !CLI.mb[CLI.ciudad]) {
     const porque = CLI.aviso.mb || (Object.keys(CLI.mb).length ? `Meteoblue aún no tiene datos de ${cliCiudad().nombre} (se renuevan por turnos, una vez al día).` : 'Meteoblue no tiene datos: la tarea programada aún no corre o falta la clave de API en el repositorio.');
     toast(cliEsc(porque) + ' Se muestra Open-Meteo.', 'warn', 9000);
     CLI.modelo = 'om'; store.set('clima_modelo', 'om'); $('#cliModelo').value = 'om';
   }
-  const f = cliFuenteActiva(), x = (f === 'mb' ? CLI.mb : CLI.om)[CLI.ciudad];
+  const f = cliFuenteActiva(), x = CLI.ciudad === 'punto' ? CLI.punto && CLI.punto.datos : (f === 'mb' ? CLI.mb : CLI.om)[CLI.ciudad];
+  if (!x && CLI.ciudad === 'punto') { body.innerHTML = `<div class="cliVacio">${cliEsc(CLI.punto && CLI.punto.aviso || 'Consultando el pronóstico del predio…')}${CLI.punto && CLI.punto.aviso ? '<br><button class="btn" id="cliReint">Reintentar</button>' : ''}</div>`; cliEstado(''); cliMarcas(); return; }
   if (!x) { body.innerHTML = `<div class="cliVacio">${cliEsc(CLI.aviso.om || 'Sin datos de clima.')}<br><button class="btn" id="cliReint">Reintentar</button></div>`; cliEstado(''); cliMarcas(); return; }
   const a = cliActual(x), di = cliIdxDia(x), uv = cliUV(x.dias.uv[di]);
   const fuenteTxt = f === 'mb' ? 'Meteoblue · Learning MultiModel (mLM)' : 'Open-Meteo';
@@ -226,7 +229,7 @@ function cliRender() {
       <div class="cliCond">${cliEsc(cliTexto(a.codigo))} · Máx. ${cliT(x.dias.max[di])} · Mín. ${cliT(x.dias.min[di])}</div>
       <div class="cliFte">Fuente: ${cliEsc(fuenteTxt)}${a.estimado ? ' · valores de la hora en curso del pronóstico' : ''}</div>
     </section>`;
-  if (CLI.modelo === 'cmp') h += cliComparar();
+  if (CLI.modelo === 'cmp' && CLI.ciudad !== 'punto') h += cliComparar();
   const prob = x.horas.prob[cliIdxAhora(x)];
   h += `<section class="cliFichas" aria-label="Detalle actual">
       ${cliFicha('Sensación térmica', cliT(a.sens), a.sens != null && a.temp != null ? (a.sens < a.temp - 1 ? 'Se siente más frío' : a.sens > a.temp + 1 ? 'Se siente más cálido' : 'Similar a la real') : '')}
@@ -243,13 +246,14 @@ function cliRender() {
   h += cliSol(x, di);
   body.innerHTML = h;
   cli24(x);
-  const fe = cliEsc(fuenteTxt) + (f === 'om' ? (CLI.origen.om === 'archivo' ? ' (archivo del sitio, se renueva cada 3 h)' : CLI.origen.om === 'directo' ? ' (consulta directa)' : ' (últimos datos guardados en este equipo)')
+  const fe = cliEsc(fuenteTxt) + (CLI.ciudad === 'punto' ? ' (consulta directa para este punto)' : f === 'om' ? (CLI.origen.om === 'archivo' ? ' (archivo del sitio, se renueva cada 3 h)' : CLI.origen.om === 'directo' ? ' (consulta directa)' : ' (últimos datos guardados en este equipo)')
     : ' (archivo del sitio, se renueva una vez al día)');
-  const av = [CLI.aviso.om, f === 'mb' || CLI.modelo === 'cmp' ? CLI.aviso.mb : ''].filter(Boolean).map(t => `<span class="cliAv">⚠ ${cliEsc(t)}</span>`).join(' ');
+  const av = (CLI.ciudad === 'punto' ? [CLI.punto.aviso, CLI.modelo !== 'om' ? 'Meteoblue solo cubre las 10 ciudades (cupo del plan gratis); para el predio se muestra Open-Meteo.' : '']
+    : [CLI.aviso.om, f === 'mb' || CLI.modelo === 'cmp' ? CLI.aviso.mb : '']).filter(Boolean).map(t => `<span class="cliAv">⚠ ${cliEsc(t)}</span>`).join(' ');
   cliEstado(`<span>Última actualización: <b>${cliHoraCL(x.generado)}</b> (${cliHace(x.generado)}, hora de Chile continental)</span> · <span>Fuente de los datos: ${fe}</span>${x.corrida_modelo_utc ? ` · <span>Corrida del modelo: ${cliEsc(x.corrida_modelo_utc)} UTC</span>` : ''} ${av}`);
   cliMarcas();
 }
-const cliCiudad = (id = CLI.ciudad) => CLI.CIUDADES.find(c => c.id === id);
+const cliCiudad = (id = CLI.ciudad) => id === 'punto' ? CLI.punto : CLI.CIUDADES.find(c => c.id === id);
 const cliFicha = (t, v, s) => `<div class="cliFi"><span>${cliEsc(t)}</span><b>${v}</b><small>${cliEsc(s || '')}</small></div>`;
 
 function cli24(x) {
@@ -337,7 +341,7 @@ function cliMarcas() {
     CLI.capa = L.layerGroup().addTo(map);
     // la primera vez que se abre el módulo, si las ciudades no caben en la vista, se muestra Chile completo
     const b = L.latLngBounds(CLI.CIUDADES.map(c => [c.lat, c.lon]));
-    if (!CLI.encuadre && !map.getBounds().contains(b)) { CLI.encuadre = true; setTimeout(() => map.fitBounds(b, { padding: [30, 30], maxZoom: 6 }), 260); }
+    if (!CLI.encuadre && CLI.ciudad !== 'punto' && !map.getBounds().contains(b)) { CLI.encuadre = true; setTimeout(() => map.fitBounds(b, { padding: [30, 30], maxZoom: 6 }), 260); }
   }
   CLI.capa.clearLayers();
   const src = cliFuenteActiva() === 'mb' ? CLI.mb : CLI.om;
@@ -347,9 +351,58 @@ function cliMarcas() {
     L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'cliMkW', html, iconSize: null, iconAnchor: [14, 14] }), keyboard: true, title: c.nombre + ' — ver clima', zIndexOffset: c.id === CLI.ciudad ? 1000 : 0 })
       .on('click', () => cliElegir(c.id)).addTo(CLI.capa);
   }
+  if (CLI.punto && CLI.punto.datos) {   // predio o punto consultado
+    const a = cliActual(CLI.punto.datos), on = CLI.ciudad === 'punto';
+    const html = `<div class="cliMk pto${on ? ' on' : ''}">${cliIcono(a.codigo, a.dia !== false, 18)}<b>${cliT(a.temp)}</b><span>${cliEsc(CLI.punto.nombre)}</span></div>`;
+    L.marker([CLI.punto.lat, CLI.punto.lon], { icon: L.divIcon({ className: 'cliMkW', html, iconSize: null, iconAnchor: [14, 14] }), keyboard: true, title: CLI.punto.nombre + ' — ver clima', zIndexOffset: 1100 })
+      .on('click', () => cliElegir('punto')).addTo(CLI.capa);
+  }
+}
+
+/* ---------- 25.6b Pronóstico de un predio o punto del mapa (Open-Meteo, consulta directa) ---------- */
+function cliCercana(lat, lon) {
+  let best = null, dm = Infinity;
+  for (const c of CLI.CIUDADES) { const d = map.distance([lat, lon], [c.lat, c.lon]); if (d < dm) { dm = d; best = c; } }
+  return { c: best, km: dm / 1000 };
+}
+function cliOpcionPunto() {
+  const sel = $('#cliCiudad'); if (!sel || !CLI.punto) return;
+  let o = sel.querySelector('option[value="punto"]');
+  if (!o) { o = document.createElement('option'); o.value = 'punto'; sel.insertBefore(o, sel.firstChild); }
+  o.textContent = '📍 ' + CLI.punto.nombre; sel.value = CLI.ciudad;
+}
+async function cliPunto(lat, lon, nombre) {
+  lat = +lat; lon = +lon; if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return;
+  const k = lat.toFixed(3) + ',' + lon.toFixed(3), cer = cliCercana(lat, lon);
+  const prev = CLI.punto && CLI.punto.k === k && CLI.punto.datos && cliEdad(CLI.punto.datos) < 3600e3 ? CLI.punto.datos : null;
+  CLI.punto = { id: 'punto', k, lat, lon, nombre: nombre || 'Punto del mapa',
+    region: `Lat ${cliF(lat, 4)} · Lon ${cliF(lon, 4)}` + (cer.c ? ` · a ${cliF(cer.km)} km de ${cer.c.nombre}` : ''), datos: prev, aviso: '' };
+  CLI.ciudad = 'punto'; CLI.encuadre = true;
+  if (document.body.dataset.mod !== 'clima') showMod('clima', true);
+  cliRender();
+  if (prev) return;
+  const id = ++CLI.run;
+  const q = new URLSearchParams({ latitude: lat.toFixed(4), longitude: lon.toFixed(4), current: CLI.OM_ACTUAL, hourly: CLI.OM_HORA, daily: CLI.OM_DIA, timezone: 'auto', forecast_days: '7', wind_speed_unit: 'kmh' });
+  const r = await cliJSON(CLI.OM_URL + '?' + q);
+  if (CLI.punto.k !== k) return;
+  const j = r.ok ? (Array.isArray(r.json) ? r.json[0] : r.json) : null;
+  const x = j ? cliNormOM(j, { id: 'punto', nombre: CLI.punto.nombre, region: CLI.punto.region, lat, lon }, new Date().toISOString()) : null;
+  if (x && cliValido(x)) CLI.punto.datos = x;
+  else CLI.punto.aviso = 'Open-Meteo no respondió para este punto (' + (r.status === 429 ? 'límite de uso' : r.status ? 'error HTTP ' + r.status : 'sin conexión') + ').';
+  if (id === CLI.run && CLI.ciudad === 'punto') cliRender(); else cliMarcas();
+}
+// Al abrir la ficha de un predio: botón «Pronóstico del clima aquí»; con el módulo Clima abierto, el pronóstico se carga solo.
+function cliPredio(i) {
+  try {
+    const c = S.cent && S.cent[i]; if (!c) return;
+    const nom = fullLabel(i), pop = map._popup, html = pop && pop.getContent();
+    // se agrega al contenido (no al nodo) para que sobreviva si Leaflet vuelve a dibujar la ficha
+    if (typeof html === 'string' && !html.includes('cliPopBtn')) pop.setContent(html + `<button type="button" class="btn cliPopBtn" data-clip="${i}">🌤 Pronóstico del clima aquí</button>`);
+    if (document.body.dataset.mod === 'clima') cliPunto(c[1], c[0], nom);
+  } catch (e) { console.error(e); }
 }
 function cliElegir(id) {
-  if (!cliCiudad(id)) return; CLI.ciudad = id; store.set('clima_ciudad', id); cliRender();
+  if (!cliCiudad(id)) return; CLI.ciudad = id; if (id !== 'punto') store.set('clima_ciudad', id); cliRender();
 }
 
 /* ---------- 25.7 Montaje en el riel ---------- */
@@ -363,8 +416,14 @@ function cliElegir(id) {
   MODS.push('clima'); MOD_NAMES.clima = 'Clima en vivo';
   $('#cliCiudad').addEventListener('change', e => cliElegir(e.target.value));
   $('#cliModelo').addEventListener('change', e => { CLI.modelo = e.target.value; store.set('clima_modelo', CLI.modelo); cliCargar(); });
-  $('#cliAct').addEventListener('click', () => cliCargar({ directo: true, mb: CLI.modelo !== 'om' }));
-  $('#cliBody').addEventListener('click', e => { if (e.target.closest('#cliReint')) cliCargar({ directo: true }); });
+  $('#cliAct').addEventListener('click', () => { if (CLI.ciudad === 'punto' && CLI.punto) { const p = CLI.punto; p.datos = null; p.k = ''; cliPunto(p.lat, p.lon, p.nombre); } else cliCargar({ directo: true, mb: CLI.modelo !== 'om' }); });
+  $('#cliBody').addEventListener('click', e => { if (e.target.closest('#cliReint')) $('#cliAct').click(); });
+  map.getContainer().addEventListener('click', e => {
+    const b = e.target.closest('.cliPopBtn'); if (!b) return;
+    const i = +b.dataset.clip, c = S.cent && S.cent[i]; if (c) cliPunto(c[1], c[0], fullLabel(i));
+  });
+  const prevPopup = openPopup;
+  openPopup = function (i, latlng) { const r = prevPopup(i, latlng); cliPredio(i); return r; };   // envoltorio: ficha del predio + clima
   const prevRender = v6Render;
   v6Render = function (m = document.body.dataset.mod) {   // envoltorio: el módulo Clima se dibuja aquí; el resto sigue igual
     if (m === 'clima') { if (!Object.keys(CLI.om).length || Math.min(...Object.values(CLI.om).map(cliEdad)) > CLI.VIEJO_OM || (CLI.modelo !== 'om' && !Object.keys(CLI.mb).length)) cliCargar(); else cliRender(); }
