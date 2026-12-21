@@ -1,0 +1,57 @@
+# TerraVista · Clima en vivo: renueva automáticamente los datos de 10 ciudades (datos/clima/).
+# - Open-Meteo: cada 3 horas (gratis, una sola consulta para las 10 ciudades).
+# - Meteoblue (Learning MultiModel): una vez al día, para cuidar el cupo del plan gratis (MB_CUPO_ANUAL).
+#   La clave va en Settings → Secrets and variables → Actions → New repository secret: METEOBLUE_API_KEY.
+# Si una API falla, el script no toca los archivos (quedan los últimos datos buenos) y anota el error en estado.json.
+name: Clima en vivo
+
+on:
+  schedule:
+    - cron: '7 */3 * * *'    # Open-Meteo cada 3 horas (hora UTC)
+    - cron: '23 10 * * *'    # Meteoblue una vez al día (07:23 en Chile en verano, 06:23 en invierno)
+  workflow_dispatch:
+    inputs:
+      fuente:
+        description: 'Fuente a renovar'
+        type: choice
+        options: [openmeteo, meteoblue, ambas]
+        default: openmeteo
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clima
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Open-Meteo
+        if: github.event.schedule == '7 */3 * * *' || inputs.fuente == 'openmeteo' || inputs.fuente == 'ambas'
+        run: node clima/actualizar_clima.mjs openmeteo
+
+      - name: Meteoblue
+        if: github.event.schedule == '23 10 * * *' || inputs.fuente == 'meteoblue' || inputs.fuente == 'ambas'
+        env:
+          METEOBLUE_API_KEY: ${{ secrets.METEOBLUE_API_KEY }}
+          MB_CUPO_ANUAL: ${{ vars.MB_CUPO_ANUAL || '2500' }}
+          MB_RITMO: ${{ vars.MB_RITMO || 'cupo' }}
+        run: node clima/actualizar_clima.mjs meteoblue
+
+      - name: Guardar datos en el repositorio
+        run: |
+          git config user.name  "terravista-clima[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/clima
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "Clima en vivo: datos $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull --rebase --autostash && git push && exit 0; sleep 5; done
+          exit 1

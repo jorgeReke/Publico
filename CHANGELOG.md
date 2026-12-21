@@ -2,6 +2,27 @@
 
 Prop. Jorge Requena R.
 
+## v6.7 PLUS — 2026-12-21 · Clima en vivo
+
+Módulo nuevo (sección 25 del código); no se modificó ninguna función existente.
+
+### Nuevo (riel › Clima)
+- **Clima en vivo** de 10 ciudades de Chile (Arica, Antofagasta, La Serena, Valparaíso, Santiago, Concepción, Temuco, Valdivia, Puerto Montt y Punta Arenas), Santiago por defecto, selector de ciudad y ciudades en el mapa (clic = elegir).
+- Selector **Modelo**: Open-Meteo (por defecto, gratis), **Meteoblue IA** (Learning MultiModel, mLM) y **Comparar** (máxima y mínima diarias lado a lado; marca diferencias de 2 °C o más).
+- Encabezado con ciudad, región, temperatura, condición y fuente, con cielo de fondo según clima y día/noche; fichas (sensación térmica, humedad, viento, ráfagas, UV, lluvia); «Próximas 24 horas» (temperatura y probabilidad de lluvia en paneles apilados, con tabla); «Pronóstico de 7 días» con barra mínima–máxima en escala común; salida y puesta del sol; línea de estado con hora y fuente.
+- Pictocodes de Meteoblue convertidos a códigos de clima WMO (los de Open-Meteo), con los mismos íconos y textos.
+
+### Actualización automática
+- `clima/actualizar_clima.mjs` + `.github/workflows/clima.yml`: Open-Meteo cada 3 horas (una consulta para las 10 ciudades); Meteoblue una vez al día, repartiendo el cupo del plan gratis (`MB_CUPO_ANUAL`, `MB_RITMO`). La clave va como secreto `METEOBLUE_API_KEY`, nunca en el código.
+- Si una API falla (límite de uso, clave, red), se mantienen los últimos datos buenos y el panel lo avisa. Detalle en docs/v6_7/PASOS_clima.md.
+
+### Validación
+- Script: 20/20 pruebas (límite 429, sin red, ciudad incompleta, sin clave, clave rechazada, cupo, ritmo, la clave nunca queda escrita).
+- Panel: 37/37 pruebas en Chrome sin cabeza (docs/v6_7/pruebas/e2e67.js).
+- Regresión: 72/72, 98/98, 32/33 (la única falla es el criterio de tamaño de v6.5: el archivo pesa 86 KB menos que v6.4.1 en vez de 100 KB) y 1.119 controles sin error.
+- No verificado: respuesta real de Meteoblue (sin clave) y de Open-Meteo desde el entorno de pruebas (límite de la IP compartida); se probó con respuestas de la misma forma.
+- Versión anterior en versiones/v6_6.html y rama respaldo-v6.6.
+
 ## v6.6 PLUS — 2026-12-18 · Capas forestales, mapa de calor y enlace para compartir
 
 Todo se agrega como módulo nuevo (sección 24 del código); no se modificó ninguna función existente.

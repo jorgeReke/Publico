@@ -1,0 +1,76 @@
+OK    R1 Marca, versión 6.7 y «Prop. Jorge Requena R.» visibles
+OK    R2 Las 8 pestañas anteriores siguen y se agregan 5 (lyr, cmp, proy, exp, cfg) · resumen,filtros,tabla,dist,dibujo,capas,sat,dw,lyr,cmp,proy,exp,cfg
+OK    R3 Cada pestaña abre su panel (13/13; «Buscar capas» abre Capas activas)
+OK    R4 Datos de ejemplo cargados · 10 predios
+OK    R5 Módulos del riel siguen operativos (Ejecutivo, Operaciones, IA, Usuarios)
+OK    R6 Exportación GeoJSON existente (pestaña Filtros) sigue válida · Datos_de_ejemplo_ficticios__seleccion.geojson
+OK    R7 Dynamic World sin conexión sigue sin inventar valores
+OK    N1 Seis áreas en orden: Explorar, Analizar, Comparar, Gestionar, Exportar, Configurar
+OK    N2 Cada área muestra solo sus pestañas y abre una de ellas · [["explorar","resumen+tabla+lyr","resumen",true],["analizar","filtros+dist+sat+dw","filtros",true],["comparar","cmp","cmp",true],["gestionar","dibujo+proy","proy",true],["exportar","exp","exp",true],[
+OK    N3 Abrir una pestaña desde otra herramienta ajusta el área (Imágenes → Analizar)
+OK    N4 ARIA: role=tab, una sola aria-selected=true, paneles role=tabpanel enlazados
+OK    N5 Teclado: flecha derecha pasa a la pestaña visible siguiente (Imágenes → Dynamic World)
+OK    N6 Alt+3 abre el área Comparar
+OK    N7 Configurar › «todas las pestañas» muestra las 13 sin áreas, y se puede volver
+OK    P1 Ancho del panel ajustable (600 px), mínimo 300 px y el mapa se redimensiona · {"w":600,"wMin":300,"m0":1370,"m1":770,"st":"300"}
+OK    P2 Separador accesible: flechas cambian el ancho (+40 px) y queda guardado
+OK    P3 Arrastre con el ratón del separador (+150 px) · 488
+OK    P4 Doble clic restablece 410 px
+OK    P5 Alt+0 oculta y muestra el panel (espacio para el mapa)
+OK    U1 Búsqueda universal encuentra índices, herramientas nuevas, regiones, capas del mapa y lugares · {"ndvi":["GIS:Imágenes satelitales","Comparar:Análisis multitemporal (dos fechas)","Índice:Índice NDVI: Vigor de la plantación (NDVI)","Lugar:Buscar el lugar «ndvi» en OpenStreetMap","Buscar:Buscar «n
+OK    U2 Ctrl+K → «mapas sincronizados» → Enter abre Comparar
+OK    L1 Lista la cobertura cargada y la capa INFOR · Datos de ejemplo (ficticios) | Industria Forestal (INFOR 2025)
+OK    L2 Ocultar/mostrar INFOR desde Capas activas sincroniza el control del mapa · {"indOnAfterOff":false,"off":true,"on":true,"indOn":true}
+OK    L3 Opacidad de la cobertura = control existente (#rngOp) y estado S.opac · [0.4,"40"]
+OK    L4 Ocultar la cobertura la quita del mapa y volver a mostrarla la repone
+OK    L5 Un dibujo nuevo aparece solo en Capas activas (sincronía con el mapa) · Datos de ejemplo (ficticios) | Industria Forestal (INFOR 2025) | Dibujos
+OK    L6 Atributos de Dibujos en tabla (2 filas) y filtro por texto
+OK    L7 Filtro de atributos aplicado al mapa (3 de 5) y quitado (5) · [3,5]
+OK    L8 Ráster: orden (▲ sube z-index), ocultar grupo, reaparición automática al agregar una capa nueva y opacidad · {"z0":"350","z1":"351","hid":true,"back":true,"opv":"0.5"}
+OK    L9 Leyenda dinámica de INFOR (5 categorías)
+OK    C1 Wayback (catálogo simulado con la forma real): fechas válidas listadas, host no oficial descartado · Esri Wayback 2026-02-26 | Esri Wayback 2014-02-20
+OK    C2 Cortina activa: capa Wayback 2014 recortada a la derecha, barra y rótulos visibles · {"clip":"polygon(480px -1e+06px, 1e+06px -1e+06px, 1e+06px 1e+06px, 480px 1e+06px)","bar":"block","lab":["Mapa actual","Esri Wayback 2014-02-20"],"tiles":20}
+OK    C3 Cortina con teclado (← mueve 40 px)
+OK    C4 Quitar cortina limpia el recorte y la capa
+OK    C5 Mapas sincronizados en ambos sentidos (centro y zoom) y dibujos repetidos a la derecha · {"r1":[true,true,true],"back":[true,true],"vis":"block","vec":1}
+OK    C6 Cerrar mapas sincronizados
+OK    C6b Mapas sincronizados con fecha Wayback: la capa se dibuja en el mapa derecho y no hay error de JavaScript · {"lab":"Esri Wayback 2026-02-26","pane":"tilePane","enDom":true,"teselas":12} errores nuevos=0
+OK    C7 Multitemporal valida fechas invertidas, futuras y área sin selección · La fecha inicial debe ser anterior a la final. / La fecha final está en el futuro. / No hay predios seleccionados: seleccione uno en el mapa o elija otra opción.
+OK    C8 Multitemporal EVI 2025-01 → 2026-01 sobre el polígono: usa ese polígono, calcula Δ y, sin red, rotula EJEMPLO · {"out":"EJEMPLO: escenas sintéticas, no son datos del servicio.EVI entre 31-01-2025 y 31-01-2026 · Polígono dibujado: Rodal multitemporal\n    Δ medio +0,000 · descenso ≥ 0,1 en 0,0 % del área · aumen
+OK    A1 Interpreta las 10 peticiones de ejemplo con la herramienta correcta y no inventa una para «hola» · ["Buscar capas geográficas","Calcular NDVI","Comparar dos fechas","Exportar datos","Ir a un lugar","Medir área y perímetro","Ocultar capa","Guardar proyecto","Comparar dos fechas","Cambiar opacidad de
+OK    A2 Extrae parámetros: meses en texto, índice y área · Indicador=NDVI | Área=Polígono dibujado: Rodal multitemporal | Fechas=2025-03 → 2026-03
+OK    A3 Sin predio seleccionado el plan marca ✗ y «Ejecutar» queda deshabilitado (no ejecuta a ciegas) · Plan
+    Intención: Medir área y perímetroHerramienta: Analizar › medición geodésica (Turf, elipsoide aproximado por esfera)
+    Parámetros: ✗ Área: predio(s) seleccionado(s) · No hay predios seleccio
+OK    A4 Medir área del predio: resultado coincide con la superficie calculada de la cobertura · Predio P-004 · Parcela La Quebrada: 704,0 ha · perímetro 10,27 km. Cálculo geodésico esférico (error < 0,1 % en Biobío respecto del elipsoide WGS84). · S.area=704.0196783334794
+OK    A5 «Oculta la capa Industria Forestal» la oculta de verdad
+OK    A6 «Muestra la capa…» la vuelve a mostrar
+OK    A7 «Ir a Los Ángeles» geocodifica (Nominatim simulado) y centra el mapa; solo envía el nombre · https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cl&q=Los%20%C3%81ngeles
+OK    A8 «Exporta el resultado a GeoJSON» descarga un GeoJSON válido del último resultado disponible · Capa_buscada_Plantas_simuladas_.geojson · 5 elementos
+OK    A9 «Guarda el proyecto como Temporada 2026» lo guarda en IndexedDB
+OK    A10 Petición no reconocida: lo dice y lista lo que sabe hacer (sin chatbot decorativo)
+OK    A11 «Calcula el NDVI de este polígono»: usa el último polígono como área y ejecuta el asistente de Imágenes (sin red → rotula EJEMPLO, no inventa datos reales) · Polígono dibujado: Rodal multitemporal · ¿Cómo está el área dibujada hoy?EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO Vigor de la plantación (NDVI): 0,70 en promedio (vegetación densa) · vegetación en 89
+OK    PR1 Guardar dos veces crea versiones (v2) con dibujos y selección · {"nv":2,"v":2,"hasDraw":3,"sel":[3]}
+OK    PR2 Exportar proyecto: archivo .terravista.json con esquema y versión · proyecto.terravista.json
+OK    PR3 Importación validada: acepta el válido; rechaza esquema, versión, vista, coordenadas y área inválidos · aceptado,rechazado,rechazado,rechazado,rechazado,rechazado
+OK    PR4 Abrir proyecto restaura vista, selección (misma cobertura) y dibujos · {"notes":["se agregaron 3 dibujos a los 3 existentes","1 predios seleccionados"],"z":13,"c":[-37.469954,-72.354927],"view":{"lat":-37.469954,"lng":-72.354927,"z":13},"sel":[3],"draws":3}
+OK    PR5 Panel Proyectos lista proyectos con selector de versiones
+OK    PR6 Guardar área de interés con nombre y reutilizarla en Imágenes
+OK    E1 Predios a KML: XML bien formado, 3 Placemark (selección), coordenadas lon,lat · Datos_de_ejemplo_ficticios__seleccion.kml
+OK    E2 CSV con centroide y UTM (huso, este, norte) · centroide_lat;centroide_lon;utm_huso_wgs84;utm_este_m;utm_norte_m
+OK    E3 UTM del CSV = pyproj (EPSG:327xx) al metro · app 18S 728232 5853162 · pyproj 18 728232 5853162
+OK    E4 Seguridad CSV: «=HYPERLINK…» sale con apóstrofo (no se ejecuta en Excel); «-37,5» se mantiene · "'=HYPERLINK(""http://
+OK    E5 Validación tras exportar: muestra CRS, extensión y conteos
+OK    E6 Validador detecta anillo abierto, coordenada fuera de rango, autointersección, geometría nula y se niega a exportar coordenadas inválidas · {"ok":true,"open":1,"bad":2,"kink":1,"nul":1,"refuse":"rechazó"}
+OK    E7 Informe HTML: nombre, área, fuentes, mapa SVG con norte y escala, limitaciones · Informe_de_prueba_informe.html · 3507 bytes
+OK    ACT1 Las descargas de red quedan registradas con estado y sin la consulta (token/firmas no se muestran) · {"st":"error","det":"GET /ruta/datos","msg":"HTTP 503"}
+OK    ACT2 Cancelar una descarga en curso desde el Centro de actividad (AbortError, estado «cancelada») · ["AbortError","cancel"]
+OK    ACT3 Operaciones duplicadas bloqueadas (misma clave en curso → se ejecuta una vez) · ejecuciones=1
+OK    ACT4 Los avisos de error/advertencia quedan en el historial (R7 lo generó)
+OK    ACT5 Historial exportable a CSV
+OK    CF1 Configurar muestra memoria, almacenamiento local, cachés y atajos
+OK    CF2 Vaciar caché de búsquedas elimina solo tp4_stac_*
+OK    Z1 Sin errores de JavaScript en toda la prueba
+OK    Z2 Sin violaciones de CSP ni de integridad (SRI)
+
+72/72 aprobadas

@@ -1,0 +1,22 @@
+OK  U1 URL Open-Meteo una consulta / 10 ciudades / auto / 7 días
+OK  U1b variables actuales/horarias/diarias pedidas
+OK  U2 Open-Meteo guarda 10 ciudades válidas
+OK  U3 límite 429: se mantienen los últimos datos buenos y se anota el error
+OK  U4 sin red: archivos intactos
+OK  U5 ciudad incompleta: conserva su archivo anterior, renueva las demás
+OK  U6 pictocodes horarios 1–35 → WMO
+OK  U6b tablas completas (35 horarios, 17 diarios)
+OK  U7 Meteoblue normalizado (horas ISO, m/s→km/h, ráfagas, pictocode_detailed)
+OK  U7b salida/puesta HH:MM → fecha y hora local
+OK  U7c URL Meteoblue (paquetes, zona de Punta Arenas)
+OK  U8 sin clave: avisa y no consulta
+OK  U9 día 1: 7 consultas (2.500/365), Santiago primero
+OK  U9b día 2: primero las ciudades sin datos, cupo acumulado 14
+OK  U10 cupo agotado: no consulta, mantiene archivos
+OK  U11 ritmo «todas»: 10 consultas al día
+OK  U12 límite de Meteoblue: deja de consultar y guarda lo obtenido
+OK  U13 clave rechazada: 1 sola consulta, la clave no queda escrita
+OK  U14 nuevo período de 365 días reinicia el cupo
+OK  U15 la clave nunca se guarda en los archivos
+
+20/20 pruebas OK

@@ -1,0 +1,111 @@
+OK    R1 nombre «TerraVista» con logo, favicon, bajada «Inteligencia Territorial», versión 6.7 y «Prop. Jorge Requena R.» visibles
+OK    R2 las 7 pestañas anteriores siguen y se agrega Dynamic World · resumen,filtros,tabla,dist,dibujo,capas,sat,dw,lyr,cmp,proy,exp,cfg
+OK    R3 datos de ejemplo cargados (predios) · 10 predios
+OK    R4 cada pestaña abre su panel («Buscar capas» abre Capas activas desde v6.5)
+OK    R5 la pestaña Imágenes conserva el asistente v6.1
+OK    H1 sin conexión no calcula: avisa y no muestra valores · Datos de ejemplo (ficticios): 10 predios cargados. | Superficies: Conecte primero Google Earth Engine (sección 0).
+OK    H2 panel ejecutivo sin conexión = 7 «sin datos»
+OK    S1 ID de proyecto validado · [true,true,true,true]
+OK    S2 OAuth Client ID validado · [true,true,true]
+OK    S3 URL: solo https://earthengine.googleapis.com · [true,true,true,true,true,true]
+OK    S4 fechas: rango 2015-06-27…hoy y calendario real · [true,true,true,true,true]
+OK    S5 parámetros numéricos acotados (coma decimal aceptada) · [true,true,true]
+OK    S6 GeoJSON: válido aceptado; anillo abierto, fuera de rango, punto, texto y no-objeto rechazados; Z descartada · aceptado / rechazado: Hay un anillo que no está cerrado. / rechazado: Coordenadas no numéricas o fuera de rango. Se esperan grados WGS84 (longitud, latitud). / 
+OK    S7 conectar con proyecto inválido = error, no intenta · ID de proyecto no válido: 6 a 30 caracteres, minúsculas, números y guiones, y debe empezar con una letra.
+OK    S8 conectar con Client ID inválido = error
+OK    S9 CSP permite accounts.google.com (Google Identity) y nada más nuevo
+OK    C1 conexión: estado «Conectado» con prueba de catálogo · Conectado a Earth Engine · proyecto gis-biomasa-prueba. Prueba: 12 imágenes Dynamic World entre 2026-10-22 y 2026-12-21 sobre Los Ángeles (Biobío).
+OK    C2 proyecto y Client ID guardados en el navegador (sin tokens)
+OK    A1 área con 3 predios: superficie, bounding box, coordenadas y períodos · 3 predios seleccionados
+    Superficie total1.260,0 ha · 3 predios
+    Bounding boxO -72,71090 · S -37,70919 · E -72,26427 · N -37,42642
+    Coordenadas (centro
+OK    E1 superficies: árboles, cultivos, matorral, suelo, construida, agua (ha y %) · Claseha% del área con dato Superficie árboles15053,6 Superficie cultivos28,010,0 Superficie matorral32,011,4 Superficie suelo desnudo18,06,4 Superficie construi
+OK    E2 gráficos de torta y barras dibujados
+OK    E3 leyenda dinámica muestra ha y % por clase · Agua (Water)2,00 ha · 0,7 %Árboles (Trees)150 ha · 53,6 %Pastizal (Grass)45,0 ha · 16,1 %Vegetación inundada (Flooded Ve
+OK    A2 «Fecha de análisis» con fechas reales de las imágenes
+OK    E4 tabla por predio (una fila por predio)
+OK    P1 caché local: segunda consulta sale de caché
+OK    L1 capa Dynamic World en el mapa con teselas de Earth Engine · 20 teselas pedidas
+OK    L2 desactivar una clase rehace la capa con máscara (remap)
+OK    L3 cuatro representaciones (clase, sombreada, confianza, probabilidad de clase) · Probabilidad de Árboles · período final 2026-09-23 a 2026-12-21 · 27 imágenes. Las teselas se generan en Earth Engine solo para la zona visible.
+OK    Q1 consulta de píxel: clase dominante, probabilidad y confianza · Píxel -37,31994, -72,41089 · 2026-09-23 a 2026-12-21 · 22 imágenes
+      Clase dominante (moda): Árboles · Mayor probabilidad media: Árboles 71 % · Confianza: A
+OK    Q2 confianza del área en 5 niveles (Muy baja…Muy alta) · Nivel de confianzaProbabilidadha% Muy baja0,0–0,21,000,4 Baja0,2–0,49,003,2 Media0,4–0,640,014,3 Alta0,6–0,812042,9 Muy alta0,8–1,011039,3
+      Probabilidad me
+OK    T1 comparación estadística inicial vs final con Δ · ClaseInicial haFinal haΔ haΔ %Árboles180150-30,00-16,7Cultivos20,028,0+8,00+40,0Matorral30,032,0+2,00+6,7Suelo desnudo5,0018,0+13,0+260,0Construido3,005,00+2,00
+OK    T2 comparación visual: alterna ambos períodos
+OK    T3 detener alternancia
+OK    X1 cambios: 7 categorías con ha y % · Cambioha% del áreaPolígonos Pérdida de cobertura arbórea32,52,581 Ganancia de cobertura arbórea4,200,331 Expansión agrícola8,100,640 Nuevas superficies construi
+OK    X2 polígonos de cambio en el mapa
+OK    X3 franja angosta detectada como posible camino
+OK    X4 rótulo «Estimación sin calibrar» en cambios
+OK    K1 cosecha probable, confirmada y recuperación con ha · Resultadoha% del bosque inicial
+     Cosecha probable6,503,4 Cosecha confirmada18,29,6 Recuperación postcosecha4,102,2
+    Superficie afectada (total)28,815,2
+ 
+OK    K2 fecha estimada (mes) e intensidad · Fecha estimada: mes más frecuente 2025-10 (14,0 ha); detecciones entre 2025-10 y 2026-01
+OK    K3 cosecha rotulada sin calibrar
+OK    K4 usa DW + NDVI/EVI/GCI/MSAVI (expresiones construidas)
+OK    B1 estado de biomasa en 5 niveles + tendencia + variación · Estado de biomasaÍndiceha% Muy baja0,0–0,210,05,3 Baja0,2–0,425,013,2 Media0,4–0,660,031,6 Alta0,6–0,870,036,8 Muy alta0,8–1,025,013,2
+    Índice medio: inicial
+OK    B2 alertas generadas desde los datos
+OK    B3 biomasa rotulada sin calibrar y «no son toneladas»
+OK    W1 estrés leve, moderado y severo con superficies · NivelCriterioha% de la vegetación
+      Sin estrésNDMI ≥ 0,2021082,0
+       Estrés leveNDMI < 0,2030,011,7 Estrés moderadoNDMI < 0,1012,04,7 Estrés severoNDMI <
+OK    W2 umbrales incoherentes rechazados
+OK    Z1 series mensuales de árboles, cultivos, agua, matorral, suelo
+OK    Z2 meses sin imágenes quedan como huecos (no se inventan)
+OK    Z3 exportación de series PNG, CSV y JSON
+OK    D1 panel: 7 indicadores con valor · Cobertura forestal actual150 ha53,6 % del área con dato · 2026-09-23 a 2026-12-21Variación anual-30,00 havs. 2025-09-23 a 2025-12-21 (-16,7 %)Hectáreas cosechad
+OK    D2 «plantadas» aclara que DW no distingue plantación de regeneración
+OK    X5 CSV con secciones y aviso «sin calibrar»
+OK    X6 JSON con área, meta, resultados y aviso
+OK    X7 GeoJSON: área + polígonos de cambio y cosecha · 7 elementos
+OK    X8 PNG del mapa Dynamic World (thumbnail de Earth Engine) · dynamic_world_prob_2026-12-21.png
+OK    X9 PDF: reporte imprimible con Prop. Jorge Requena R. y gráficos
+OK    X10 GeoTIFF: enlace de descarga de Earth Engine validado
+OK    A3 área desde polígono dibujado · Polígono dibujado: Polígono 1
+OK    A4 cambiar el área borra resultados (no quedan valores de otra zona)
+OK    I1 «Usar área en Imágenes ↗» define el mismo AOI en la pestaña Imágenes
+OK    I2 área desde la pestaña Imágenes
+OK    N1 elegir «Polígono dibujado» aplica el área y actualiza el resumen sin presionar «Definir área» · {"v":"Vista actual del mapa","d":"Polígono dibujado: Polígono 1","info":"Polígono dibujado: Polígono 1\n    Superficie total98,34 ha\n    Bounding boxO -72,6745
+OK    N2 cambiar el polígono en la lista aplica el nuevo polígono (superficie cambia) · {"n":2,"a0":983355.5679760812,"a1":8837225.38202142,"src":"Polígono dibujado: Polígono 2"}
+OK    N3 opción que no se puede aplicar (sin predios): aviso visible y se mantiene el área en uso · ⚠ La opción elegida no se aplicó: No hay predios seleccionados. Seleccione uno o más predios en el mapa. El área en uso sigue siendo: Polígono dibujado: Polígon
+OK    N4 al aplicar un área el aviso desaparece; botón «Usar área en Imágenes ↗» explica que los análisis siguen en Dynamic World · {"hid":true,"lbl":"Usar área en Imágenes ↗","tt":"Envía esta misma área a la pestaña Imágenes satelitales (Sentinel-2) y cambia a esa pestaña. Los análisis de D
+OK    N5 al volver a la pestaña con otra selección de predios: avisa que el área en uso es distinta · {"src":"Predio P-001 · Fundo El Roble","w":"⚠ La opción elegida no se aplicó: «Predio P-002 · Fundo Santa Clara» cambió o es distinta del área en uso; presione 
+OK    A5 área desde archivo GeoJSON validado
+OK    A6 GeoJSON inválido rechazado con mensaje
+OK    F1 fechas sin espacio para dos ventanas = error y sin cálculo
+OK    A7 área mayor a 20.000 km² rechazada y se conserva la anterior
+OK    P2 área grande dividida en teselas y resultados sumados · 12206 km² → 36 teselas · árboles 5400 {"km2":12206.237200001111,"parts":36,"z":10,"src":"Vista actual del mapa","sz":{"x":960,"y":864}}
+OK    P3 análisis con índices rechaza áreas > 2.000 km² con mensaje
+OK    P4 «Cancelar» descarta el cálculo en curso
+OK    P5 «Liberar caché y capas» vacía caché local y memoria
+OK    U1 ayuda contextual por sección
+OK    U2 ayuda completa con «Qué puede y qué no puede hacer»
+OK    L1 botón «🧹 Limpiar» en las 8 pestañas GIS y en los 4 módulos restantes · {"tabs":8,"mods":4}
+OK    L2 el primer clic solo pide confirmación (no borra nada) · {"n0":3,"n1":3,"lbl":"¿Seguro? Clic otra vez"}
+OK    L3 Dibujo: segundo clic borra todos los dibujos y el botón vuelve a su texto
+OK    L4 Dynamic World: quita área, capa y resultados; conserva proyecto y Client ID · {"aoi":null,"res":0,"lyr":false,"cfg":"{\"project\":\"gis-biomasa-prueba\",\"client\":\"123456789012-abcdefghij0123456789abcdefghijkl.apps.googleusercontent.com
+OK    L5 Imágenes: quita el AOI, escenas y resultados
+OK    L6 Filtros: quita filtros, búsqueda rápida y selección
+OK    L7 Capas, Distancias y Tabla se limpian sin errores
+OK    L8 Operaciones: parámetros a valores iniciales y CSV quitados; escenarios guardados se conservan · {"y":"","t":"","rows":0,"esc":1,"inp":""}
+OK    L9 Motor IA: borra pregunta y respuesta
+OK    L10 Usuarios: limpia sin borrar usuarios ni auditoría
+OK    L11 Resumen: quita la cobertura y vuelve a «Comience cargando una cobertura» · {"n":0,"empty":true,"sum":true,"name":"","layers":0}
+OK    L12 Ejecutivo sin cobertura muestra «sin datos» (no valores viejos)
+OK    L13 después de limpiar se puede cargar otra cobertura
+OK    L14 «Nueva sesión (limpiar todo)»: todo limpio y la configuración de Earth Engine se conserva · {"n":0,"d":0,"aoi":false,"cfg":"{\"project\":\"gis-biomasa-prueba\",\"client\":\"123456789012-abcdefghij0123456789abcdefghijkl.apps.googleusercontent.com\"}"}
+OK    M0 IDs del catálogo oficial: GOOGLE/DYNAMICWORLD/V1, COPERNICUS/S2_SR_HARMONIZED, GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED · GOOGLE/DYNAMICWORLD/V1 GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED COPERNICUS/S2_SR_HARMONIZED
+OK    M1 funciones dentro de .map de Earth Engine ejecutan sin errores
+OK    M2 sin errores de página ni de consola (CSP/SRI)
+OK    G1 librería oficial Earth Engine 1.7.56 carga con SRI bajo la CSP · {"ee":"object","data":true,"st":"No se pudo conectar: access_denied: prueba sin cuenta Google no entregó el permiso: use una cuenta con acceso a Earth Engine, a
+OK    G2 librerías precargadas al abrir la pestaña: el clic abre Google directo; ante un rechazo queda «Iniciar sesión con Google» para reintentar · No se pudo conectar: access_denied: prueba sin cuenta Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en
+OK    G3 ventana de Google cerrada: avisa, no queda colgado y ofrece reintentar · No se pudo conectar: Se cerró la ventana de Google antes de terminar. Vuelva a presionar «Conectar con Google» y complete todos los pasos (en «Google no ha veri
+OK    G4 permiso rechazado: mensaje con la causa · No se pudo conectar: access_denied: prueba sin cuenta Google no entregó el permiso: use una cuenta con acceso a Earth Engine, agregada como usuario de prueba en
+OK    G5 token recibido: pasa a inicializar Earth Engine y, si falla, muestra el error (no se cuelga) · No se pudo conectar: Response was too large to parse. Hint: Use limit() to fetch fewer elements of a collection.
+
+98/98 casos OK

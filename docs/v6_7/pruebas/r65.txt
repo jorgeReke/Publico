@@ -1,0 +1,34 @@
+OK    V1 Versión 6.7 visible, «Prop. Jorge Requena R.» y riel sin Usuarios (pasa a Configurar); IA se llama «Asistente»
+OK    C1 La pestaña «Buscar capas» ya no se muestra; abrirla lleva a Capas activas con la búsqueda desplegada (consola, voz, URL e historial incluidos) · {"hidden":true,"lyrOn":true,"capOn":false,"open":true,"form":true,"mic":true,"hist":true,"url":true,"visTabs":"resumen,tabla,lyr"}
+OK    C2 La búsqueda en catálogos funciona desde Capas activas (resultados listados) · 3 resultados
+OK    C3 La capa buscada aparece en la única lista «Capas en el mapa» con GeoJSON, KML y Quitar · {"k":2,"btns":"geojson,kml,rm","lists":1}
+OK    C4 Descarga GeoJSON de la capa buscada desde Capas activas; el registro INFOR con coordenadas imposibles se omite con aviso (1.206 de 1.207) · Industria_Forestal_INFOR_2025_incluida_en_el_tablero_.geojson · 1206
+OK    C5 Descarga KML de la capa buscada desde Capas activas · Industria_Forestal_INFOR_2025_incluida_en_el_tablero_.kml
+OK    C6 «Quitar» saca la capa buscada del mapa · [1,0]
+OK    A1 Las 5 preguntas rápidas están en el Asistente junto al Asistente GIS (no en Imágenes); Imágenes abre el modo paso a paso · {"wizInIa":true,"wizInSat":false,"qs":5,"tv":true,"title":"Asistente","expert":true}
+OK    A2 «¿Cómo está mi predio hoy?» funciona desde el Asistente: usa el predio seleccionado, rotula EJEMPLO sin red y deja la respuesta visible en el Asistente · {"mod":"ia","out":"¿Cómo está mi predio hoy?EJEMPLO - DATOS NO OBTENIDOS DEL SERVICIO\n    Vigor de la plantación (NDVI): 0,68 en promedio (vegetación densa) · vegetación en 92 % del área · biomasa relativa (IBI) altaIma
+OK    U1 El área elegida en Imágenes/Asistente pasa sola a Dynamic World y se muestra en la barra «Área de interés» · {"satSrc":"Predio P-004 · Parcela La Quebrada","dwSame":true,"radio":"sat","chip":"📍 Área de interés: Predio P-004 · Parcela La Quebrada · 704,0 ha Zoom · Guardar"}
+OK    U2 Un área definida en Dynamic World llega a Imágenes y la búsqueda de escenas la respeta (antes la cambiaba por la vista del mapa) · {"same":true,"ext":true,"src":"Desde DW prueba","afterSearch":"Desde DW prueba","keep":true,"extAfterUser":false}
+OK    U3 Si el usuario elige otra opción de área en Imágenes, vuelve a mandar su elección
+OK    K1 Comparar contiene Antes/Después, cambios, cosecha, series (Imágenes y Dynamic World); ya no están repetidos en Imágenes ni en Dynamic World · {"sat":true,"chg":true,"dw":true,"notInSat":true,"notInDw":true,"st":"2 escenas encontradas en Imágenes satelitales para «Desde DW prueba». Elija «Antes» y «Después». | Requiere conexión a Google Earth Engine: Dynamic Wo
+OK    K2 Comparar informa qué falta para cada fuente (escenas, conexión a Earth Engine) · 2 escenas encontradas en Imágenes satelitales para «Desde DW prueba». Elija «Antes» y «Después». | Requiere conexión a Google Earth Engine: Dynamic World › 0. Conexión.
+OK    K3 El aviso en Imágenes abre Comparar en la sección correcta · {"on":true,"open":true}
+OK    K4 La ayuda de las secciones de Dynamic World sigue funcionando fuera de su pestaña
+OK    B1 Dynamic World calcula el estado de biomasa con el mismo IBI que Imágenes (pesos y rangos idénticos; 2.000 valores al azar coinciden) · diferencias=0
+OK    B2 Los textos de Dynamic World explican que es el IBI de Imágenes sobre superficie arbolada
+OK    E1 La exportación GeoJSON de Filtros queda validada y registrada en el Centro de actividad · Exportación validada: Datos_de_ejemplo_ficticios__seleccion.geojson · 10 elementos · EPSG:4326
+OK    E2 Descargas rápidas: los elementos con coordenadas imposibles se omiten con aviso; si no queda ninguno válido, no se descarga · {"rech":true,"omit":true}
+OK    E3 Cada sección con descargas enlaza a la pestaña Exportar
+OK    H1 Búsquedas y auditoría quedan también en el Centro de actividad (un solo historial) · {"b":true,"a":true}
+OK    Q1 Ctrl+K ofrece buscar en catálogos públicos e imágenes, tiene micrófono y encuentra Usuarios · {"has":true,"t":"Buscar capas en catálogos públicos (texto o voz)","mic":true,"users":true}
+OK    Q2 La acción de Ctrl+K abre Capas activas y lanza la búsqueda · {"lyr":true,"open":true,"q":"humedales"}
+OK    X1 El panel ejecutivo forestal de Dynamic World está en el módulo Ejecutivo (no repetido en la pestaña) · {"exec":true,"notInDw":true}
+OK    X2 Configurar reúne rendimiento de Dynamic World, ayudas y acceso a Usuarios y licencias (demostración) · {"perf":true,"perfTxt":410,"help":4,"users":true}
+OK    X3 Los enlaces de Planet y otras fuentes quedan en «Otras fuentes» (sin sección propia) · {"inLic":true,"btn":true,"sec8":false}
+OK    T1 «Ver análisis» con Transparencia 95 %: avisa «casi invisible», vuelve a 0 % y la capa NDVI queda en el mapa con opacidad 1 · {"demo":true,"active":true,"hint":"95 % · casi invisible","ovOp95":0.050000000000000044,"mode":"NDVI","op":"0","layerOp":1,"onMap":true,"hint2":"0 %","toast":true,"keep50":"50","mode2":"EVI","layerOp50":0.5}
+OK    T2 Una transparencia elegida bajo 80 % (50 %) se respeta al cambiar de índice · {"demo":true,"active":true,"hint":"95 % · casi invisible","ovOp95":0.050000000000000044,"mode":"NDVI","op":"0","layerOp":1,"onMap":true,"hint2":"0 %","toast":true,"keep50":"50","mode2":"EVI","layerOp50":0.5}
+OK    I1 Datos INFOR 2025 íntegros tras compactarlos (1.207 plantas, mismos textos) · 1207 · Papelera Dos S.A.
+FALLA I2 El archivo pesa menos que v6.4.1 (1.239.842 bytes) · 1153495 bytes
+OK    Z1 Sin errores de JavaScript en toda la prueba
+OK    Z2 Sin violaciones de CSP ni de integridad (SRI)
+32/33 aprobadas

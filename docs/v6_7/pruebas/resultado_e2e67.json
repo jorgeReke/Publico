@@ -1,0 +1,187 @@
+[
+ {
+  "ok": true,
+  "m": "A1 botón «Clima» en el riel",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A2 abre el módulo y dibuja el encabezado",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A3 Santiago por defecto con región, temperatura y fuente",
+  "x": " SantiagoRegión Metropolitana de SantiagoDespejado 19° Despejado · Máx. 25° · Mín. 13° Fuente: Open-Meteo "
+ },
+ {
+  "ok": true,
+  "m": "A4 cielo de fondo según clima y día/noche",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A5 seis fichas (sensación, humedad, viento, ráfagas, UV, lluvia)",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A6 gráfico 24 h: temperatura + probabilidad de lluvia en paneles apilados",
+  "x": "{\"n\":24,\"ds\":[\"Temperatura\",\"Probabilidad de lluvia\"],\"st\":[\"cli\",\"cli\"],\"pmax\":100}"
+ },
+ {
+  "ok": true,
+  "m": "A7 el gráfico parte en la hora local actual de la ciudad",
+  "x": "{\"h\":\"2026-12-21T09:00\",\"lab\":\"09:00\",\"now\":\"09\"}"
+ },
+ {
+  "ok": true,
+  "m": "A8 7 días con ícono, prob. de lluvia y barra en escala común",
+  "x": "Hoy21/12 Despejado 💧 10 % 13° 25°"
+ },
+ {
+  "ok": true,
+  "m": "A9 franja de salida y puesta del sol",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A10 línea de estado con hora y fuente",
+  "x": "Última actualización: 21-12, 09:49 a. m. (hace 2 min, hora de Chile continental) · Fuente de los datos: Open-Meteo (archivo del sitio, se renueva cada 3 h) "
+ },
+ {
+  "ok": true,
+  "m": "A11 con archivos frescos no consulta Open-Meteo directo",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A12 10 ciudades en el mapa con temperatura",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A13 selector de ciudad (Punta Arenas) y se recuerda",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A14 clic en la ciudad del mapa la selecciona",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A15 modelo Meteoblue IA: fuente «Learning MultiModel (mLM)»",
+  "x": "Fuente: Meteoblue · Learning MultiModel (mLM)"
+ },
+ {
+  "ok": true,
+  "m": "A16 estado indica Meteoblue diario y corrida del modelo",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A17 ráfagas de Meteoblue en km/h",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A18 modo Comparar muestra tabla",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A19 7 días lado a lado y diferencias ≥ 2 °C marcadas",
+  "x": "{\"filas\":7,\"dif\":13,\"txt\":\"Hoy 21/1223°25°+2,5 ⚠11°13°+2,5 ⚠\"}"
+ },
+ {
+  "ok": true,
+  "m": "A20 cantidad de marcas = diferencias reales ≥ 2 °C",
+  "x": "13 = 13"
+ },
+ {
+  "ok": true,
+  "m": "A21 «Actualizar» consulta Open-Meteo directo (1 sola consulta para 10 ciudades)",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A22 al volver a GIS se quitan las ciudades",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A23 Ejecutivo sigue funcionando",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A24 modo oscuro dibuja el panel",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A25 orden del riel",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A26 sin errores de página",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "A27 sin errores de consola (salvo recursos simulados ausentes)",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "B1 sin datos de Meteoblue: avisa y vuelve a Open-Meteo",
+  "x": "Meteoblue no tiene datos: la tarea programada aún no corre o falta la clave de API en el repositorio. Se muestra Open-Meteo."
+ },
+ {
+  "ok": true,
+  "m": "B2 muestra Open-Meteo",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "B3 sin errores de página",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "C1 Meteoblue con límite: muestra los últimos datos buenos y avisa",
+  "x": "eva una vez al día) · Corrida del modelo: 2026-12-21 00:00 UTC ⚠ Meteoblue: límite de uso alcanzado: API limit exceeded — se mantienen los últimos datos buenos."
+ },
+ {
+  "ok": true,
+  "m": "C2 sin errores de página",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "D1 sin archivos: una consulta directa a Open-Meteo",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "E1 Open-Meteo 429: se mantienen los últimos datos buenos y se avisa",
+  "x": "eteo (últimos datos guardados en este equipo) ⚠ Open-Meteo no respondió (límite de uso de Open-Meteo). Se muestran los últimos datos buenos."
+ },
+ {
+  "ok": true,
+  "m": "E2 sin archivos, sin caché y 429: mensaje claro con «Reintentar»",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "E3 sin errores de página",
+  "x": ""
+ },
+ {
+  "ok": true,
+  "m": "F1 cielo y textos por código WMO y día/noche",
+  "x": "cielo-despejado-noche,cielo-lluvia-dia,cielo-tormenta-noche,cielo-nieve-dia,cielo-niebla-dia,Aguanieve,Chubascos débiles,parcial"
+ }
+]
