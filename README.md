@@ -1,48 +1,93 @@
-# Publico
-Depositorio publicos mis proyectos
+# TerraVista · Inteligencia Territorial
 
-## TerraVista · Inteligencia Territorial (v6.3.1 PLUS)
+**Versión vigente: v6.7.1 PLUS** (21-12-2026) · Prop. Jorge Requena R.
 
-Prop. Jorge Requena R.
+**Abrir la aplicación:** https://jorgereke.github.io/Publico/
 
-Tablero web de predios forestales para la gestión de biomasa en la región del Biobío.
-Es un único archivo HTML (`index.html`) que funciona en el navegador, sin servidor.
+TerraVista es un visor GIS web para gestionar predios forestales y biomasa en la región del Biobío, Chile. Permite cargar una cobertura de predios, analizarla con filtros, distancias e imágenes satelitales, comparar fechas, cruzarla con la industria forestal y exportar resultados. Es **un único archivo HTML** (`index.html`): funciona en el navegador, sin instalación ni servidor propio.
 
-**v6.3.1 PLUS:** logo «Valle» en el encabezado, favicon e ícono de app; bajada «Inteligencia Territorial».
+![TerraVista: resumen de una cobertura de ejemplo](docs/capturas/01_explorar_resumen.png)
 
-**v6.3 PLUS:** la aplicación pasa a llamarse TerraVista (antes «GIS Gestión BIOMASA»). Solo cambia el nombre; funciones y datos guardados se mantienen.
+*Captura con los 10 predios ficticios de «Datos de ejemplo», sin mapa base.*
 
-**v6.2.4 PLUS:** botón «🧹 Limpiar» en cada módulo y pestaña para dejarlo listo para una nueva sesión, y «Nueva sesión (limpiar todo)» en el Ejecutivo. Conserva la configuración, los usuarios y los escenarios guardados.
+## Qué hace
 
-**v6.2.3 PLUS:** en Dynamic World el área se aplica sola al cambiar la opción o el polígono; aviso si no se puede aplicar; botón «Usar área en Imágenes ↗».
+| Módulo | Para qué sirve |
+|---|---|
+| **GIS › Explorar** | Cargar shapefile, KML o KMZ; ver indicadores, gráficos y tabla; administrar las capas del mapa; buscar capas públicas por texto o voz |
+| **GIS › Analizar** | Filtros y selección, distancias y rutas, imágenes Sentinel-2, Landsat y radar con índices de vegetación, cobertura de suelo Dynamic World |
+| **GIS › Comparar** | Cortina deslizante, dos mapas sincronizados, análisis multitemporal, cambios, cosecha estimada y series |
+| **GIS › Gestionar** | Dibujos, proyectos con versiones y áreas de interés |
+| **GIS › Exportar** | GeoJSON, KML, CSV con UTM, GeoTIFF e informe HTML imprimible |
+| **GIS › Configurar** | Tema, rendimiento, cachés, atajos, usuarios de demostración |
+| **Ejecutivo** | Indicadores de predios, oferta, demanda, plantas cercanas y monitoreo satelital |
+| **Operaciones** | Oferta, demanda, abastecimiento, logística, transporte, planificación, escenarios y reportes |
+| **Asistente** | Peticiones en lenguaje natural con plan previo, cinco preguntas rápidas y Motor IA opcional |
+| **Clima** | Pronóstico de 10 ciudades de Chile y del predio que se pinche |
 
-**v6.2.2 PLUS:** ID correcto de Dynamic World en Earth Engine (`GOOGLE/DYNAMICWORLD/V1`).
+## Empezar en un minuto
 
-**v6.2.1 PLUS:** arreglo del inicio de sesión de Google en Dynamic World (avisa si la ventana se cierra o se bloquea y permite reintentar).
+1. Abra https://jorgereke.github.io/Publico/ en Chrome o Edge.
+2. Presione **Datos de ejemplo** para probar con 10 predios ficticios, o **Cargar cobertura** para usar su archivo (`.zip` con shapefile, archivos sueltos, `.kml` o `.kmz`).
+3. Pinche un predio para ver su ficha y recorra las seis áreas del módulo GIS.
 
-**v6.2 PLUS:** nueva pestaña **Dynamic World** (cobertura y uso de suelo 10 m de Google) consultada en Google Earth Engine con la cuenta Google de cada usuario (proyecto Cloud + OAuth Client ID ingresados en la pestaña; sin conexión no se muestra ningún valor). Cosecha, estado de biomasa y estrés hídrico se rotulan «Estimación sin calibrar». Documentación en [docs/v6_2/](docs/v6_2/DOCUMENTACION_v6_2.md).
+El paso a paso completo está en el [manual de usuario](docs/MANUAL_USUARIO.md).
 
-**v6.1 PLUS:** asistente «¿Qué quiere saber?» en la pestaña Imágenes y dibujo de polígono desde el asistente.
+## Qué funciona directo y qué necesita configuración
 
-**v6.0.1 PLUS:** arreglos de la auditoría de la pestaña Imágenes (desfase de Sentinel-2 en AOI nubosos, Landsat legible en modo automático, serie temporal, lecturas cancelables, SRI y CSP). Detalle en [CHANGELOG.md](CHANGELOG.md).
+| Función | Requisito | Estado al 22-12-2026 |
+|---|---|---|
+| Coberturas, filtros, distancias, dibujo, proyectos y exportación | Ninguno | Disponible |
+| Imágenes Sentinel-2, Landsat y radar; pérdida de bosque; relieve | Internet | Disponible |
+| Clima con Open-Meteo | Internet | Disponible; el repositorio lo renueva solo |
+| Clima con Meteoblue | Secreto `METEOBLUE_API_KEY` en GitHub | Falta la clave |
+| Dynamic World y altura de dosel | Cuenta Google, proyecto Cloud registrado en Earth Engine y Client ID | Cada usuario conecta la suya |
+| Motor IA (pregunta libre) | Servicio propio publicado por el usuario | Opcional; el Asistente funciona sin él |
+| Usuarios, roles y licencias | Servidor con autenticación | **Solo demostración: no protege datos** |
 
-**v6.0 PLUS (modelo híbrido):** riel de módulos con **Dashboard Ejecutivo** (KPI solo con datos reales; «sin datos» si faltan), **Centro de Operaciones** (oferta, demanda, abastecimiento, logística, transporte, planificación, escenarios y reportes, con CSV del usuario), **GIS Corporativo** (todo lo anterior), **Motor IA** preparado (sin servicio conectado) y **Usuarios y licencias** en demostración local (no es seguridad real). Búsqueda universal con Ctrl+K. La arquitectura segura con Supabase (Auth, PostgreSQL/PostGIS, RLS) está documentada en [docs/v6plus/](docs/v6plus/).
+## Privacidad
 
-**Ver en línea:** https://jorgereke.github.io/Publico/
+Los archivos que se cargan se procesan en el navegador y **no se suben a ningún servidor**. Algunas herramientas consultan servicios externos y les envían lo mínimo para responder, como el recuadro del área o las coordenadas de un punto. El detalle por servicio está en [Datos y servicios](docs/DATOS_Y_SERVICIOS.md#qué-sale-del-navegador).
 
-### Funciones principales
-- Carga de coberturas de predios: shapefile (.zip o archivos sueltos) y KML/KMZ, con reproyección a WGS84 y corrección de codificación (tildes y ñ).
-- Mapas base Esri (satélite, satélite con etiquetas, topográfico, calles, gris claro).
-- Dashboard: indicadores de superficie, gráficos por categoría, histograma, simbología temática y tabla de atributos.
-- Filtros por campo, búsqueda rápida, selección por clic, rectángulo o radio, y exportación a GeoJSON y CSV.
-- Distancias: línea recta, ruta por camino (OSRM), medición libre, distancia media de predios a un punto, y origen A con varios destinos para encontrar el más cercano por camino.
-- Herramientas de mapa: desplazamiento, identificar (atributos de todo lo que hay bajo un clic), medir área, ir a coordenada, mi ubicación, pantalla completa e imprimir.
-- Dibujo: crear puntos, líneas y polígonos con nombre, notas y color; editar vértices; área de influencia (buffer en km); seleccionar los predios que toca un dibujo; exportar a GeoJSON/KML e importar GeoJSON.
-- **Imágenes satelitales y biomasa** (nuevo en v4.4): área de interés, búsqueda Sentinel-2/Landsat en Earth Search con respaldo en Planetary Computer, visualización de color verdadero, falso color e índices (NDVI, EVI, GCI, MSAVI, NDMI, SAVI, NBR), comparador swipe y split, estadísticas, indicador integrado de biomasa, estrés hídrico, cobertura, cambios, áreas cosechadas y series temporales (las categorías son estimaciones heurísticas), y descargas GeoTIFF, PNG+PGW, CSV y JSON. Ver [CHANGELOG.md](CHANGELOG.md) e [INFORME_v4.4.md](INFORME_v4.4.md). La v5.04 agrega índices en el comparador, botón para desactivarlo y Visualización en dos recuadros (RGB y análisis vegetacionales). La v5.03 corrige la búsqueda de escenas bloqueada por exceso de peticiones a Planetary Computer. La v5.02 corrige «Ver» cuando la escena no se desplegaba. La v5.01 despliega y descarga las escenas a resolución nativa y analiza los índices de cada escena en Comparar. La v5.00 agrega la capa Relieve (DTM) activable, altitud del punto y Vista 3D del terreno con MapLibre. La v4.7 agrega ayuda y tutorial en cada sección de Imágenes satelitales. La v4.6 agrega radar Sentinel-1, Maxar Open Data, mosaicos propios (GeoTIFF/COG, PNG+PGW, XYZ, WMS) y visualización a resolución completa. La v4.5 agrega enlaces a Planet (Explorer, Insights, mosaicos) con copia de coordenadas y AOI en GeoJSON. La v4.4.1 es una revisión exhaustiva con correcciones (reflectancia Sentinel-2 en Earth Search, AOI, intérprete de búsqueda).
-- **Búsqueda de capas por voz o texto** (v4.3): pestaña Capas y buscador en el encabezado. Interpreta instrucciones habladas (Web Speech API, español de Chile), extrae tipo de capa, región, provincia/comuna, organismo, formato y año; consulta ArcGIS Online, datos.gob.cl, OpenStreetMap (Overpass), Natural Earth y la capa INFOR local; muestra fichas con fuente, fecha, escala, sistema de coordenadas, extensión y enlaces; filtros por región, formato, institución, año y tipo; pregunta cuando la consulta es ambigua; visualiza resultados en el mapa con transparencia, zoom e identificar; descarga directa cuando la fuente la ofrece o genera GeoJSON/KML. Otros catálogos (IDE Chile, IDE Minagri, CONAF, SAG, CIREN, MMA, FAO, Copernicus, Global Forest Watch) se ofrecen como enlaces. Botón «Limpiar búsqueda» (borra consulta, resultados, filtros y capas buscadas, sin tocar la cobertura, la Industria Forestal ni los dibujos). Tema claro/oscuro e historial de búsquedas.
-- Capa **Industria Forestal** (INFOR 2025): Pulpa y Papel, Tableros y Chapas, Aserraderos, Astillas, Postes y Polines; activable por categoría y región.
+## Limitaciones importantes
 
-Fuentes: INFOR, Mapa de la Industria Forestal 2025 (wef.infor.cl). Rutas: OSRM (router.project-osrm.org). Búsqueda: ArcGIS Online, datos.gob.cl, OpenStreetMap/Overpass, Nominatim, Natural Earth. El reconocimiento de voz requiere Chrome o Edge y permiso de micrófono.
+- El indicador de biomasa (IBI), el estrés hídrico, la clasificación y la cosecha son **estimaciones heurísticas sin calibrar en terreno**. No reemplazan un inventario ni son una medición oficial.
+- Las rutas usan el servidor público de demostración de OSRM, sin garantía de disponibilidad.
+- Las pruebas automatizadas se hicieron en Chrome. Firefox, Safari y teléfonos no están verificados.
+- Varios servicios gratuitos **no permiten uso comercial** en su modalidad libre. Revise [licencias y condiciones](docs/DATOS_Y_SERVICIOS.md#licencias-y-condiciones-de-uso) antes de usar la aplicación en una empresa.
 
-### Versiones anteriores
-Respaldadas en la carpeta [versiones/](versiones/) (v4.3 y v4.2) y en la rama `respaldo-v4.3`.
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [Esquema del proyecto](docs/ESQUEMA_PROYECTO.md) | Objetivo, componentes, carpetas, archivos y estado |
+| [Manual de usuario](docs/MANUAL_USUARIO.md) | Cómo usar cada módulo |
+| [Arquitectura](docs/ARQUITECTURA.md) | Cómo está hecha la aplicación por dentro |
+| [Metodología](docs/METODOLOGIA.md) | Fórmulas, umbrales y límites de cada cálculo |
+| [Datos y servicios](docs/DATOS_Y_SERVICIOS.md) | Fuentes, formatos, plantillas CSV, privacidad y licencias |
+| [Desarrollo y publicación](docs/DESARROLLO_Y_PUBLICACION.md) | Compilar, probar, versionar, publicar y volver atrás |
+| [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
+| [Versiones anteriores](versiones/README.md) | Copias que se pueden abrir en línea |
+
+El [índice de docs](docs/README.md) incluye también los documentos técnicos de cada versión.
+
+## Estructura del repositorio
+
+```text
+Publico/
+├── index.html              Aplicación vigente (la que publica GitHub Pages)
+├── README.md               Este archivo
+├── CHANGELOG.md            Historial de cambios
+├── INFORME_v4.4.md         Informe histórico del módulo de imágenes
+├── clima/                  Script que descarga el pronóstico
+├── datos/clima/            Pronósticos guardados (se renuevan solos)
+├── docs/                   Documentación, fuentes y pruebas por versión
+├── versiones/              Copias completas de versiones anteriores
+└── .github/workflows/      Tarea programada del clima
+```
+
+## Créditos y derechos
+
+TerraVista es propiedad de Jorge Requena R. El repositorio no declara una licencia de código abierto: que sea público no autoriza por sí solo a reutilizar el código. Los datos, imágenes y librerías de terceros conservan sus propias licencias, resumidas en [Datos y servicios](docs/DATOS_Y_SERVICIOS.md).
+
+Hasta la v6.2.4 la aplicación se llamó «GIS Gestión BIOMASA».

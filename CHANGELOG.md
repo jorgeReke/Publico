@@ -2,6 +2,12 @@
 
 Prop. Jorge Requena R.
 
+## Documentación — 2026-12-22 (sin cambios en la aplicación)
+
+- README reescrito para la v6.7.1 (seguía en la v6.3.1) y seis documentos nuevos en `docs/`: esquema del proyecto, manual de usuario, arquitectura, metodología, datos y servicios, desarrollo y publicación.
+- Índice completo de `versiones/` con las 28 copias.
+- Comprobado: los scripts de `docs/` reproducen byte a byte la v6.4.1, la v6.5, la v6.6 y la v6.7.1.
+
 ## v6.7.1 PLUS — 2026-12-21 · Pronóstico del clima de un predio
 
 - Al pinchar un predio, su ficha trae el botón **«🌤 Pronóstico del clima aquí»**. Con el módulo Clima abierto, pinchar un predio carga su pronóstico de inmediato. Antes, el panel solo mostraba las 10 ciudades y pinchar un predio no hacía nada en Clima.
