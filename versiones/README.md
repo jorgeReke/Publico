@@ -6,6 +6,7 @@ La versión vigente está siempre en [`index.html`](../index.html) y en línea e
 
 | Versión | Contenido | Publicada | Abrir |
 |---|---|---|---|
+| v6.7.1 PLUS | Pronóstico del clima de un predio | 2026-12-21 | [v6_7_1.html](https://jorgereke.github.io/Publico/versiones/v6_7_1.html) |
 | v6.7 PLUS | Clima en vivo, 10 ciudades | 2026-12-21 | [v6_7.html](https://jorgereke.github.io/Publico/versiones/v6_7.html) |
 | v6.6 PLUS | Pérdida de bosque, altura de dosel, mapa de calor, compartir | 2026-12-18 | [v6_6.html](https://jorgereke.github.io/Publico/versiones/v6_6.html) |
 | v6.5 PLUS | Módulos depurados, con corrección de transparencia | 2026-12-18 | [v6_5.html](https://jorgereke.github.io/Publico/versiones/v6_5.html) |

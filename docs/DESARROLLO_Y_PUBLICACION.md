@@ -29,9 +29,10 @@ Para usar Dynamic World en local, agregue `http://localhost:8000` a los orígene
 | v6.5 | `versiones/v6_4_1.html` | `docs/v6_5/fuentes/patch65.py` |
 | v6.6 | `versiones/v6_5.html` | `docs/v6_6/fuentes/patch66.py` |
 | v6.7.1 | `versiones/v6_6.html` | `docs/v6_7/fuentes/patch67.py` |
+| v6.7.2 | `versiones/v6_7_1.html` | `docs/v6_7_2/fuentes/patch672.py` |
 
 ```bash
-python3 -I docs/v6_7/fuentes/patch67.py versiones/v6_6.html /tmp/index.html
+python3 -I docs/v6_7_2/fuentes/patch672.py versiones/v6_7_1.html /tmp/index.html
 cmp /tmp/index.html index.html && echo "idéntico"
 ```
 
@@ -75,6 +76,10 @@ node crawl67.js ../../../index.html /tmp/crawl.json        # recorre los control
 
 `e2e67` y `e2e671` necesitan los datos simulados. Con `datos/clima` del repositorio fallan, porque falta Meteoblue.
 
+### Resultados de la v6.7.2
+
+El 28-12-2026: capas de OpenStreetMap 16/16 (`docs/v6_7_2/pruebas/e2e672.js`, servidores simulados) y regresión v6.4 72/72. Las demás no se repitieron.
+
 ### Resultados de la v6.7.1
 
 | Prueba | Resultado | Ejecutada |
@@ -104,7 +109,7 @@ GitHub Pages publica la rama `main`. Todo cambio en `main` queda en línea en po
 
 ```bash
 git pull --rebase
-cp versiones/v6_7.html index.html
+cp versiones/v6_7_1.html index.html
 git add index.html && git commit -m "Volver a v6.7" && git push
 ```
 

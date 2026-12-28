@@ -1,6 +1,6 @@
 # Manual de usuario de TerraVista
 
-Versión v6.7.1 PLUS. Las capturas usan los predios ficticios de «Datos de ejemplo» y no llevan mapa base.
+Versión v6.7.2 PLUS. Las capturas usan los predios ficticios de «Datos de ejemplo» y no llevan mapa base.
 
 **Contenido:** [Antes de empezar](#1-antes-de-empezar) · [Pantalla](#2-la-pantalla) · [Explorar](#3-explorar) · [Analizar](#4-analizar) · [Comparar](#5-comparar) · [Gestionar](#6-gestionar) · [Exportar](#7-exportar) · [Configurar](#8-configurar) · [Ejecutivo](#9-ejecutivo) · [Operaciones](#10-operaciones) · [Asistente](#11-asistente) · [Clima](#12-clima) · [Compartir](#13-compartir-una-vista) · [Atajos](#14-atajos-de-teclado) · [Problemas](#15-problemas-frecuentes)
 
@@ -52,7 +52,7 @@ Tabla de atributos paginada, ordenable y con búsqueda. Un clic en una fila acer
 - **Pérdida de bosque 2001–2025:** elija los años en «Desde» y «Hasta». «Hectáreas por año en el área de interés» entrega gráfico y CSV.
 - **Altura de dosel (1 m):** requiere conectar Earth Engine en Dynamic World.
 - **Mapa de calor:** agrupa predios, plantas, capas buscadas o dibujos en hexágonos de 1, 2, 5, 10 o 20 km.
-- **Agregar capas:** escriba o dicte, por ejemplo, «Buscar humedales en la Región del Biobío». También acepta un servicio WMS o ArcGIS REST por URL.
+- **Agregar capas:** escriba o dicte, por ejemplo, «Buscar humedales en la Región del Biobío». También acepta un servicio WMS o ArcGIS REST por URL. Las capas de OpenStreetMap se consultan solo en la zona visible: acerque el mapa y, si lo mueve, vuelva a pulsar el botón de la capa.
 
 ## 4. Analizar
 

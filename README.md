@@ -1,6 +1,6 @@
 # TerraVista · Inteligencia Territorial
 
-**Versión vigente: v6.7.1 PLUS** (21-12-2026) · Prop. Jorge Requena R.
+**Versión vigente: v6.7.2 PLUS** (28-12-2026) · Prop. Jorge Requena R.
 
 **Abrir la aplicación:** https://jorgereke.github.io/Publico/
 

@@ -1,6 +1,6 @@
 # Esquema del proyecto TerraVista
 
-Versión vigente: **v6.7.1 PLUS** · Actualizado: 22-12-2026 · Prop. Jorge Requena R.
+Versión vigente: **v6.7.2 PLUS** · Actualizado: 28-12-2026 · Prop. Jorge Requena R.
 
 ## 1. Ficha
 
@@ -74,11 +74,11 @@ flowchart TD
 | `datos/clima/meteoblue/*.json` | Igual, con Meteoblue. Aún no existe: falta la clave | No |
 | `datos/clima/estado.json` | Último intento, último éxito, errores y consumo del cupo | No |
 | `docs/*.md` | Documentación vigente | Sí |
-| `docs/v6_4/` a `docs/v6_7/` | `fuentes/` (código que se agrega) y `pruebas/` de cada versión | Solo al crear una versión |
+| `docs/v6_4/` a `docs/v6_7_2/` | `fuentes/` (código que se agrega) y `pruebas/` de cada versión | Solo al crear una versión |
 | `docs/v6_2/` | Documentación y prueba de Dynamic World | No |
 | `docs/v6plus/` | Diseño del servidor futuro: 15 tablas con seguridad por fila | Al iniciar esa fase |
 | `docs/capturas/` | Pantallas usadas en la documentación | Al cambiar la interfaz |
-| `versiones/*.html` | 28 copias de versiones anteriores | No |
+| `versiones/*.html` | 29 copias de versiones anteriores | No |
 
 Además hay una rama `respaldo-vX` por cada versión publicada desde la v4.3.
 
@@ -97,7 +97,8 @@ La carpeta privada del proyecto guarda lo que no corresponde publicar: datos de 
 | v6.4 y v6.4.1 | 17-12-2026 | Seis áreas, comparador, Asistente, proyectos |
 | v6.5 | 18-12-2026 | Funciones repetidas reunidas en un solo lugar |
 | v6.6 | 18-12-2026 | Pérdida de bosque, altura de dosel, mapa de calor, compartir vista |
-| v6.7 y **v6.7.1** | 21-12-2026 | Clima en vivo y pronóstico por predio |
+| v6.7 y v6.7.1 | 21-12-2026 | Clima en vivo y pronóstico por predio |
+| **v6.7.2** | 28-12-2026 | Corrección de las capas de OpenStreetMap |
 
 ## 7. Pendientes conocidos
 

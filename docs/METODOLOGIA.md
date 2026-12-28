@@ -1,6 +1,6 @@
 # Metodología de cálculo
 
-Fórmulas y umbrales de la v6.7.1, tomados del código. Los resultados satelitales son **estimaciones heurísticas con umbrales fijos, sin calibración de terreno**, salvo que se indique otra cosa.
+Fórmulas y umbrales de la v6.7.2, tomados del código. Los resultados satelitales son **estimaciones heurísticas con umbrales fijos, sin calibración de terreno**, salvo que se indique otra cosa.
 
 ## 1. Superficie y distancia
 

@@ -1,6 +1,6 @@
 # Arquitectura técnica
 
-Descripción de `index.html` v6.7.1: cerca de 10.900 líneas, 1,16 MB.
+Descripción de `index.html` v6.7.2: cerca de 10.900 líneas, 1,16 MB.
 
 ## 1. Principios
 

@@ -1,6 +1,6 @@
 # Documentación de TerraVista
 
-Corresponde a la **v6.7.1 PLUS**. Vuelva al [README principal](../README.md).
+Corresponde a la **v6.7.2 PLUS**. Vuelva al [README principal](../README.md).
 
 ## Por dónde empezar
 
@@ -19,6 +19,7 @@ Son registros de su momento. Si algo difiere de los documentos de arriba, valen 
 
 | Carpeta | Contenido |
 |---|---|
+| [v6_7_2/](v6_7_2/) | Corrección de las capas de OpenStreetMap: fuentes y pruebas |
 | [v6_7/](v6_7/) | Clima en vivo y pronóstico por predio: [guía de activación](v6_7/PASOS_clima.md), fuentes y pruebas |
 | [v6_6/](v6_6/) | Capas forestales, mapa de calor y compartir: fuentes y pruebas |
 | [v6_5/](v6_5/) | Depuración de módulos: fuentes y pruebas |

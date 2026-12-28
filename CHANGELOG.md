@@ -2,6 +2,14 @@
 
 Prop. Jorge Requena R.
 
+## v6.7.2 PLUS — 2026-12-28 · Capas de OpenStreetMap
+
+- Corregido: «Ver en mapa» en las capas de OpenStreetMap fallaba con «sin conexión o bloqueado (CORS)». Con el mapa alejado se pedía todo Chile a un servidor gratuito que se satura.
+- Ahora se consulta solo la zona visible (hasta 8 grados²), con un segundo servidor de respaldo. Con el mapa movido, volver a pulsar consulta la zona nueva.
+- Los mensajes distinguen servidor saturado, falta de internet y mapa demasiado alejado. Una respuesta incompleta ya no se informa como «sin elementos».
+- Límites: ambos servidores son públicos y pueden fallar; la capa no separa plantaciones de bosque nativo.
+- Validación: 16/16 pruebas nuevas y 72/72 de regresión, con servidores simulados. v6.7.1 respaldada en versiones/v6_7_1.html.
+
 ## Documentación — 2026-12-22 (sin cambios en la aplicación)
 
 - README reescrito para la v6.7.1 (seguía en la v6.3.1) y seis documentos nuevos en `docs/`: esquema del proyecto, manual de usuario, arquitectura, metodología, datos y servicios, desarrollo y publicación.

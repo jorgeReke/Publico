@@ -1,6 +1,6 @@
 # Datos y servicios
 
-Fuentes que usa la v6.7.1, formatos, almacenamiento, privacidad y condiciones de uso.
+Fuentes que usa la v6.7.2, formatos, almacenamiento, privacidad y condiciones de uso.
 
 ## 1. Fuentes de datos
 
@@ -16,7 +16,7 @@ Fuentes que usa la v6.7.1, formatos, almacenamiento, privacidad y condiciones de
 | Relieve | Terrain Tiles en AWS Open Data | Cerca de 30 m en Chile | No |
 | Industria forestal | INFOR, Mapa de la Industria Forestal 2025 | 1.207 registros, incluidos en `index.html` | No |
 | Rutas | OSRM, servidor público de demostración | Red de OpenStreetMap | No |
-| Búsqueda de capas | ArcGIS Online, datos.gob.cl, Overpass (OpenStreetMap), Natural Earth | Según cada capa | No |
+| Búsqueda de capas | ArcGIS Online, datos.gob.cl, Overpass (OpenStreetMap), Natural Earth | Según cada capa. Overpass es gratuito y puede saturarse: se consulta la zona visible, con `overpass.private.coffee` de respaldo; `landuse=forest` no separa plantaciones de bosque nativo | No |
 | Búsqueda de lugares | Nominatim (OpenStreetMap) | Chile | No |
 | Clima | Open-Meteo; Meteoblue mLM opcional | 7 días | Meteoblue: clave |
 
